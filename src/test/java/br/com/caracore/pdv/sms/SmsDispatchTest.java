@@ -6,6 +6,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -166,6 +171,53 @@ public class SmsDispatchTest {
         assertEquals(1, radio.enviadas.size());
         assertEquals(1, fila.cotasConsumidas);
         assertEquals(1, fila.registrados.size());
+    }
+
+    @Test
+    public void oMesmoPedidoQueChegaPorWifiEDepoisPorEmailDisparaUmaVez() {
+        SmsDispatch.Ack wifi = enviar("pedido-multicanal", 0L, NUMERO, TEXTO);
+        SmsDispatch.Ack email = enviar("pedido-multicanal", 0L, NUMERO, TEXTO);
+
+        assertTrue(wifi.ok());
+        assertTrue(email.ok());
+        assertTrue(email.repetido());
+        assertEquals(1, radio.enviadas.size());
+        assertEquals(1, fila.cotasConsumidas);
+    }
+
+    @Test
+    public void pedidosSimultaneosPelosDoisCanaisNaoDisparamDuasVezes() throws Exception {
+        CountDownLatch radioAcionado = new CountDownLatch(1);
+        CountDownLatch liberarRadio = new CountDownLatch(1);
+        SmsDispatch.Radio radioLento = new SmsDispatch.Radio() {
+            @Override
+            public void enviar(String numero, String texto, String jobId) throws Exception {
+                radio.enviar(numero, texto, jobId);
+                radioAcionado.countDown();
+                if (!liberarRadio.await(5, TimeUnit.SECONDS)) {
+                    throw new AssertionError("o teste nao liberou o radio");
+                }
+            }
+        };
+        ExecutorService canais = Executors.newFixedThreadPool(2);
+        try {
+            Future<SmsDispatch.Ack> wifi = canais.submit(
+                    () -> SmsDispatch.enviar(fila, radioLento, "pedido-concorrente", 0L, NUMERO, TEXTO));
+            assertTrue("o primeiro canal chegou ao radio", radioAcionado.await(5, TimeUnit.SECONDS));
+            Future<SmsDispatch.Ack> email = canais.submit(
+                    () -> SmsDispatch.enviar(fila, radioLento, "pedido-concorrente", 0L, NUMERO, TEXTO));
+            liberarRadio.countDown();
+
+            assertTrue(wifi.get(5, TimeUnit.SECONDS).ok());
+            SmsDispatch.Ack repetido = email.get(5, TimeUnit.SECONDS);
+            assertTrue(repetido.ok());
+            assertTrue(repetido.repetido());
+            assertEquals(1, radio.enviadas.size());
+            assertEquals(1, fila.cotasConsumidas);
+        } finally {
+            liberarRadio.countDown();
+            canais.shutdownNow();
+        }
     }
 
     @Test

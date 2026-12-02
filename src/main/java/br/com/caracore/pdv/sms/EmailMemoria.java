@@ -7,8 +7,9 @@ import java.util.List;
 
 /**
  * O que a ponte aprendeu entre uma volta e outra, guardado em texto sobre
- * {@link ChaveValor}. Sao tres coisas: ate onde a caixa foi lida, quais recados
- * ja abriram e quais comprovantes ainda faltam sair.
+ * {@link ChaveValor}. Guarda o cursor da caixa, o UID que espera pareamento, se a
+ * recuperacao inicial terminou, quais recados ja abriram e quais comprovantes
+ * ainda faltam sair.
  *
  * Os tetos e a ordem de descarte sao os mesmos do Gaspar no computador
  * (gaspar/messaging/transports/smtp_email.py): os mais velhos saem primeiro. Uma
@@ -24,11 +25,13 @@ import java.util.List;
 public final class EmailMemoria implements EmailBridge.Memoria {
 
     /** Carimbos de recado ja aberto: os mais velhos caem depois deste tanto. */
-    static final int LIMITE_CARIMBOS = 400;
+    static final int LIMITE_CARIMBOS = EmailBridge.LIMITE_RELEITURA_UIDS;
     /** Comprovantes a devolver pela saida. */
     static final int LIMITE_FILA = 200;
 
     private static final String CHAVE_UID = "gaspar.email.uid";
+    private static final String CHAVE_UID_PENDENTE = "gaspar.email.uid_pendente";
+    private static final String CHAVE_RECUPERACAO = "gaspar.email.recuperacao_concluida";
     private static final String CHAVE_CARIMBOS = "gaspar.email.carimbos";
     private static final String CHAVE_FILA = "gaspar.email.fila";
 
@@ -36,6 +39,8 @@ public final class EmailMemoria implements EmailBridge.Memoria {
     private final List<String> carimbos = new ArrayList<>();
     private final List<EmailBridge.Comprovante> fila = new ArrayList<>();
     private int uidLido;
+    private int uidPendente;
+    private boolean recuperacaoConcluida;
     /** true quando a guarda tinha linha que nao abriu: ela sai na proxima escrita. */
     private boolean linhaRuim;
 
@@ -58,6 +63,45 @@ public final class EmailMemoria implements EmailBridge.Memoria {
         if (uid > uidLido) {
             uidLido = uid;
             store.gravarTexto(CHAVE_UID, String.valueOf(uid));
+        }
+    }
+
+    @Override
+    public int uidPendente() {
+        recarregar();
+        return uidPendente;
+    }
+
+    @Override
+    public void marcarUidPendente(int uid) {
+        recarregar();
+        if (uid > 0 && (uidPendente == 0 || uid < uidPendente)) {
+            uidPendente = uid;
+            store.gravarTexto(CHAVE_UID_PENDENTE, String.valueOf(uid));
+        }
+    }
+
+    @Override
+    public void limparUidPendente() {
+        recarregar();
+        if (uidPendente > 0) {
+            uidPendente = 0;
+            store.gravarTexto(CHAVE_UID_PENDENTE, null);
+        }
+    }
+
+    @Override
+    public boolean precisaRecuperarHistorico() {
+        recarregar();
+        return !recuperacaoConcluida;
+    }
+
+    @Override
+    public void marcarRecuperacaoConcluida() {
+        recarregar();
+        if (!recuperacaoConcluida) {
+            recuperacaoConcluida = true;
+            store.gravarTexto(CHAVE_RECUPERACAO, "1");
         }
     }
 
@@ -131,6 +175,8 @@ public final class EmailMemoria implements EmailBridge.Memoria {
 
     private void recarregar() {
         uidLido = inteiro(store.texto(CHAVE_UID));
+        uidPendente = inteiro(store.texto(CHAVE_UID_PENDENTE));
+        recuperacaoConcluida = "1".equals(store.texto(CHAVE_RECUPERACAO));
         carimbos.clear();
         carimbos.addAll(GuardaDeLinhas.ler(store.texto(CHAVE_CARIMBOS)));
         GuardaDeLinhas.aparar(carimbos, LIMITE_CARIMBOS);

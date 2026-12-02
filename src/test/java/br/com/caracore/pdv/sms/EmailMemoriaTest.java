@@ -61,6 +61,8 @@ public class EmailMemoriaTest {
     public void comecaSemNadaLidoENenhumaFila() {
         EmailMemoria guarda = new EmailMemoria(new Guarda());
         assertEquals(0, guarda.ultimoUid());
+        assertEquals(0, guarda.uidPendente());
+        assertTrue(guarda.precisaRecuperarHistorico());
         assertFalse(guarda.jaLido("<pdv-0001@gaspar.local>"));
         assertTrue(guarda.comprovantesPendentes().isEmpty());
     }
@@ -76,6 +78,25 @@ public class EmailMemoriaTest {
         assertEquals("a caixa passa a procurar depois do ultimo lido", "7", store.texto("gaspar.email.uid"));
         assertEquals("o uid mais baixo nao reescreve nada", escritas + 1, store.escritas);
         assertEquals("o reinicio lee o mesmo numero", 7, new EmailMemoria(store).ultimoUid());
+    }
+
+    @Test
+    public void uidSemPareamentoEARecuperacaoSobrevivemAoReinicio() {
+        Guarda store = new Guarda();
+        EmailMemoria memoria = new EmailMemoria(store);
+        memoria.marcarUid(7);
+        memoria.marcarUidPendente(7);
+        EmailMemoria depois = new EmailMemoria(store);
+
+        assertEquals(7, depois.ultimoUid());
+        assertEquals(7, depois.uidPendente());
+        assertTrue(depois.precisaRecuperarHistorico());
+        depois.marcarRecuperacaoConcluida();
+        depois.limparUidPendente();
+
+        EmailMemoria recuperada = new EmailMemoria(store);
+        assertFalse(recuperada.precisaRecuperarHistorico());
+        assertEquals(0, recuperada.uidPendente());
     }
 
     @Test

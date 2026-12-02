@@ -79,7 +79,8 @@ public final class SmsDispatch {
     private SmsDispatch() {
     }
 
-    public static Ack enviar(Estado estado, Radio radio, String jobId, long sequencia, String numero, String texto) {
+    public static synchronized Ack enviar(
+            Estado estado, Radio radio, String jobId, long sequencia, String numero, String texto) {
         String identificador = jobId == null ? "" : jobId.trim();
         if (identificador.isEmpty()) {
             return recusa(ERRO_SEM_IDENTIFICADOR);

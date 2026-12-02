@@ -9,16 +9,21 @@ import java.util.List;
 /**
  * A conversa da ponte de e-mail, do mesmo jeito que o Gaspar no computador a conversa.
  *
- * Cada volta faz duas coisas: le a caixa atras do ultimo UID lido, abre o que tem a
- * nossa marca e entrega ao radio do celular; e devolve os comprovantes que ainda
- * faltam, pela saida SMTP. As recusas do servidor se separam das duvidas: o que ele
- * recusou pode tentar de novo, o que entrou sem responder nao reenvia nunca.
+ * Cada volta le a caixa depois do ultimo UID, segura o primeiro recado sem
+ * pareamento para tentar de novo e devolve os comprovantes que faltam pela saida
+ * SMTP. Na primeira volta apos uma atualizacao, tambem confere os UIDs recentes
+ * que uma versao anterior pode ter avancado sem chave. As recusas do servidor se
+ * separam das duvidas: o que ele recusou pode tentar de novo, o que entrou sem
+ * responder nao reenvia nunca.
  *
  * Nada aqui toca em API do Android. As pecas de fora (soquetes, segredos por origem,
  * memoria e despacho) entram por interfaces, para dar para conferir a conversa inteira
  * com servidores falsos na maquina de testes.
  */
 public final class EmailBridge {
+
+    /** A volta de compatibilidade cabe na guarda de carimbos usada para idempotencia. */
+    static final int LIMITE_RELEITURA_UIDS = 400;
 
     /** Onde fica cada servidor e quem assina os recados. Nenhum segredo aqui. */
     public static final class Configuracao {
@@ -86,6 +91,16 @@ public final class EmailBridge {
         int ultimoUid();
 
         void marcarUid(int uid);
+
+        int uidPendente();
+
+        void marcarUidPendente(int uid);
+
+        void limparUidPendente();
+
+        boolean precisaRecuperarHistorico();
+
+        void marcarRecuperacaoConcluida();
 
         boolean jaLido(String mensagemId);
 
@@ -163,28 +178,50 @@ public final class EmailBridge {
         return tratados;
     }
 
-    /** Le a caixa atras do ultimo UID. Um recado ruim nao derruba a volta. */
+    /** Le a caixa, recupera UIDs recentes de versoes antigas e segura o que espera pareamento. */
     public int lerCaixa() throws IOException {
         int tratados = 0;
+        int cursor = memoria.ultimoUid();
+        boolean recuperarHistorico = memoria.precisaRecuperarHistorico();
+        int pendente = memoria.uidPendente();
+        int desde = recuperarHistorico
+                ? Math.max(1, cursor - LIMITE_RELEITURA_UIDS + 1)
+                : cursor + 1;
+        if (pendente > 0) {
+            desde = Math.min(desde, pendente);
+        }
         ImapClient caixa = new ImapClient(fabricas.caixa(), ajustes.hostDaCaixa,
                 ajustes.portaDaCaixa, ajustes.tempoLimiteMs);
         try {
             caixa.login(ajustes.usuario, credenciais.senhaDeApp());
             caixa.selecionar(ajustes.caixa);
-            // o que ja foi lido nao se rele: se comecasse no ultimo, o mesmo recado voltaria para sempre
-            List<Integer> uids = caixa.buscarUid(memoria.ultimoUid() + 1);
+            List<Integer> uids = caixa.buscarUid(desde);
             Collections.sort(uids);
+            if (pendente > 0 && !uids.contains(pendente)) {
+                memoria.limparUidPendente();
+            }
             for (Integer uid : uids) {
-                if (uid == null) {
+                if (uid == null || uid <= 0) {
                     continue;
                 }
                 byte[] bruto = caixa.corpoDoUid(uid);
+                ResultadoRecado resultado = tratar(bruto);
+                if (resultado == ResultadoRecado.SEM_PAREAMENTO) {
+                    memoria.marcarUidPendente(uid);
+                    break;
+                }
+                if (uid == memoria.uidPendente()) {
+                    memoria.limparUidPendente();
+                }
                 if (uid > memoria.ultimoUid()) {
                     memoria.marcarUid(uid);
                 }
-                if (tratar(bruto)) {
+                if (resultado == ResultadoRecado.CONSUMIDO) {
                     tratados++;
                 }
+            }
+            if (recuperarHistorico) {
+                memoria.marcarRecuperacaoConcluida();
             }
             ultimoErro = "";
         } catch (IOException caiu) {
@@ -225,22 +262,22 @@ public final class EmailBridge {
 
     // ------------------------------------------------------------------ leitura
 
-    /** true quando o recado era nosso, abriu e virou trabalho. */
-    private boolean tratar(byte[] bruto) {
+    /** Diz se o recado foi entregue, ignorado com seguranca ou espera uma chave de pareamento. */
+    private ResultadoRecado tratar(byte[] bruto) {
         EmailRecado recado = EmailRecado.ler(bruto);
         String assunto = recado.assunto();
         if (!EmailEnvelope.ehDaPonte(assunto)) {
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         recadosDaPonte++;
         if (memoria.jaLido(recado.mensagemId())) {
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         String origem = EmailEnvelope.origemNoAssunto(assunto);
         GatewayCrypto cifra = cifrarDe(origem);
         if (cifra == null) {
             origensSemPareamento++;
-            return false;
+            return ResultadoRecado.SEM_PAREAMENTO;
         }
         JSONObject corpo;
         try {
@@ -248,31 +285,37 @@ public final class EmailBridge {
         } catch (EmailEnvelope.Recusa | RuntimeException recusou) {
             // a marca e nossa e o conteudo nao abriu: alguem escrevendo no nosso formato
             corposSemAbertura++;
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         memoria.marcarLido(recado.mensagemId());
         if (!EmailEnvelope.TIPO_PEDIDO.equals(EmailEnvelope.texto(corpo, "tipo"))) {
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         String referencia = EmailEnvelope.texto(corpo, "referencia");
         if (referencia.isEmpty()) {
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         // a origem do envelope tem de bater com a do assunto: senao um pedido do Hub entraria pela fila do PDV
         String origemDoEnvelope = EmailEnvelope.texto(corpo, "origem");
         if (!origemDoEnvelope.isEmpty() && !origemDoEnvelope.equals(origem)) {
             origensSemPareamento++;
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         String para = EmailEnvelope.texto(corpo, "para");
         String estado = despacho.executar(origem, referencia, para, EmailEnvelope.texto(corpo, "texto"),
                 recado.enderecoDe());
         if (estado == null) {
-            return false;
+            return ResultadoRecado.IGNORADO;
         }
         memoria.anotarComprovante(new Comprovante(origem, referencia, para, estado,
                 recado.enderecoDe(), System.currentTimeMillis() / 1000L));
-        return true;
+        return ResultadoRecado.CONSUMIDO;
+    }
+
+    private enum ResultadoRecado {
+        CONSUMIDO,
+        IGNORADO,
+        SEM_PAREAMENTO
     }
 
     /** A chave do pareamento, aberta pelo mesmo base64 do resto da ponte; o que nao decodifica nao esta pareado. */

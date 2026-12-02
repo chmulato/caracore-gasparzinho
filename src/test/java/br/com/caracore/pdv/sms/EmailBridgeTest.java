@@ -37,6 +37,8 @@ public class EmailBridgeTest {
 
     private static final class MemoriaFalsa implements EmailBridge.Memoria {
         int ultimoUid;
+        int uidPendente;
+        boolean recuperacaoConcluida;
         final List<String> lidos = new ArrayList<>();
         final List<EmailBridge.Comprovante> fila = new ArrayList<>();
 
@@ -48,6 +50,33 @@ public class EmailBridgeTest {
         @Override
         public void marcarUid(int uid) {
             ultimoUid = uid;
+        }
+
+        @Override
+        public int uidPendente() {
+            return uidPendente;
+        }
+
+        @Override
+        public void marcarUidPendente(int uid) {
+            if (uidPendente == 0 || uid < uidPendente) {
+                uidPendente = uid;
+            }
+        }
+
+        @Override
+        public void limparUidPendente() {
+            uidPendente = 0;
+        }
+
+        @Override
+        public boolean precisaRecuperarHistorico() {
+            return !recuperacaoConcluida;
+        }
+
+        @Override
+        public void marcarRecuperacaoConcluida() {
+            recuperacaoConcluida = true;
         }
 
         @Override
@@ -231,26 +260,33 @@ public class EmailBridgeTest {
         assertEquals(0, ponte(caixa, saida, memoria, despacho, soPdv()).lerCaixa());
 
         assertTrue("o Hub nao esta pareado neste celular", despacho.chamadas.isEmpty());
-        assertEquals("o recado recusado nao pode voltar para ser lido de novo", 7, memoria.ultimoUid);
+        assertEquals("o UID sem pareamento fica para depois", 0, memoria.ultimoUid);
+        assertEquals(7, memoria.uidPendente);
         caixa.esperar(1);
     }
 
     @Test
-    public void parearDepoisNaoReprocessaEmailCujoUidJaFoiAvancado() throws Exception {
+    public void parearDepoisRecuperaEmailCujoUidJaTinhaAvancado() throws Exception {
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
                 .adicionar(7, pedidoDaPonte("HUB", "HUB", "hub-0001", CHAVE_HUB))
                 .atender();
         Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa();
         MemoriaFalsa memoria = new MemoriaFalsa();
+        memoria.ultimoUid = 7;
         DespachoFalso despacho = new DespachoFalso();
         CredenciaisFalsas credenciais = soPdv();
         EmailBridge ponte = ponte(caixa, saida, memoria, despacho, credenciais);
 
         assertEquals(0, ponte.lerCaixa());
+        assertEquals(7, memoria.ultimoUid);
+        assertEquals(7, memoria.uidPendente);
         credenciais.chaves.put("HUB", CHAVE_HUB);
-        assertEquals(0, ponte.lerCaixa());
-        assertTrue(despacho.chamadas.isEmpty());
-        assertTrue(caixa.falas.contains("a3 UID SEARCH UID 8:*"));
+        assertEquals(1, ponte.lerCaixa());
+        assertEquals(java.util.Collections.singletonList(
+                "HUB|hub-0001|" + NUMERO + "|" + TEXTO), despacho.chamadas);
+        assertEquals(0, memoria.uidPendente);
+        assertTrue(caixa.falas.contains("a3 UID SEARCH UID 1:*"));
+        assertTrue(caixa.falas.contains("a3 UID SEARCH UID 7:*"));
         caixa.esperar(2);
     }
 
