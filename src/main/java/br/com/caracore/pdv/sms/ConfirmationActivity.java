@@ -138,10 +138,12 @@ public class ConfirmationActivity extends FragmentActivity {
             mostrarResultado(getString(R.string.confirm_negado_ok) + "\n" + getString(R.string.confirm_enviando));
         }
         new Thread(() -> {
-            final boolean ok = ConfirmationResponder.enviar(ConfirmationActivity.this, pedido, status, metodo);
+            final int volta = ConfirmationResponder.entregar(ConfirmationActivity.this, pedido, status, metodo);
             runOnUiThread(() -> {
-                if (ok) {
+                if (volta == ConfirmationResponder.CHEGOU) {
                     mostrarResultado(getString(R.string.confirm_enviado));
+                } else if (volta == ConfirmationResponder.SEM_PORTA) {
+                    mostrarResultado(getString(R.string.confirm_sem_porta));
                 } else {
                     mostrarResultado(getString(R.string.confirm_guardado));
                 }

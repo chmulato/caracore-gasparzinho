@@ -12,44 +12,81 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Devolve ao Gaspar a decisão tomada no celular, cifrada com a chave do pareamento.
- * Se o computador estiver desligado, a decisão fica guardada e é reenviada depois.
+ *
+ * A decisão nunca se perde em silêncio: fica guardada neste celular e é reenviada
+ * enquanto o pedido tem validade. O que decide aqui é o resultado da volta, medido
+ * na porta do computador (gaspar/sms/server.py), que atende receipt, key e
+ * diagnostic:
+ *
+ * - chegou: o computador leu a decisão e ela sai da fila de reenvio;
+ * - tentar depois: o computador está desligado ou ocupado, e a fila continua dele;
+ * - sem porta: o computador respondeu que esta rota não existe, e insistir não muda
+ *   nada — a decisão fica marcada com o motivo e sai da fila sem ser apagada.
+ *
+ * A volta é só pelo Wi-Fi: a ponte de e-mail leva estado do rádio e resposta do
+ * cliente, nunca decisão de confirmação (EmailEnvelope não tem este tipo). Por isso o
+ * reenvio acontece na subida do serviço e sempre que o computador dá sinal de vida no
+ * soquete, e o que não coube no prazo sai da fila com o motivo no histórico.
  */
 public final class ConfirmationResponder {
+
+    /** A decisão chegou ao computador. */
+    static final int CHEGOU = 0;
+    /** O computador não atendeu agora; a fila para neste item e tenta na próxima vez. */
+    static final int TENTA_DEPOIS = 1;
+    /** O computador não tem esta porta: insistir no mesmo endereço não faz a decisão chegar. */
+    static final int SEM_PORTA = 2;
 
     private ConfirmationResponder() {
     }
 
     public static boolean enviar(Context context, ConfirmationRequest pedido, String status, String metodo) {
+        return entregar(context, pedido, status, metodo) == CHEGOU;
+    }
+
+    static int entregar(Context context, ConfirmationRequest pedido, String status, String metodo) {
         if (pedido.ehTeste()) {
-            return true;
+            return CHEGOU;
         }
         SmsPreferences prefs = new SmsPreferences(context);
         String baseUrl = prefs.getPdvBaseUrl();
         String secret = prefs.getGatewaySharedSecret();
         if (baseUrl == null || baseUrl.isEmpty() || secret == null || secret.isEmpty()) {
-            return false;
+            return TENTA_DEPOIS;
         }
         GatewayCrypto crypto = GatewayCrypto.fromBase64(secret);
         if (crypto == null) {
-            return false;
+            return TENTA_DEPOIS;
         }
         String endpoint = baseUrl.replaceAll("/+$", "") + "/api/mobile/confirmacao";
-        boolean ok = post(endpoint, crypto, pedido.id, status, metodo);
-        if (ok) {
+        int resposta = post(endpoint, crypto, pedido.id, status, metodo);
+        if (resposta >= 200 && resposta < 300) {
             ConfirmationStore.marcarEnviado(context, pedido.id);
+            return CHEGOU;
         }
-        return ok;
+        if (resposta == 404 || resposta == 405) {
+            ConfirmationStore.marcarDescarte(context, pedido.id,
+                    "o computador não recebe decisões por esta porta");
+            return SEM_PORTA;
+        }
+        return TENTA_DEPOIS;
     }
 
     public static void reenviarPendentes(Context context) {
+        long agora = System.currentTimeMillis();
         for (ConfirmationStore.Envio envio : ConfirmationStore.filaDeEnvio(context)) {
-            if (!enviar(context, envio.pedido, envio.status, envio.metodo)) {
+            if (envio.pedido.expirado(agora)) {
+                ConfirmationStore.marcarDescarte(context, envio.pedido.id, "o prazo do pedido venceu");
+                continue;
+            }
+            if (entregar(context, envio.pedido, envio.status, envio.metodo) == TENTA_DEPOIS) {
                 break;
             }
         }
     }
 
-    private static boolean post(String endpoint, GatewayCrypto crypto, String id, String status, String metodo) {
+    /** O código HTTP da volta, ou -1 quando a conversa nem chegou ao computador. */
+    private static int post(String endpoint, GatewayCrypto crypto, String id, String status, String metodo) {
         HttpURLConnection conn = null;
         try {
             JSONObject payload = new JSONObject();
@@ -73,11 +110,10 @@ public final class ConfirmationResponder {
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(bytes);
             }
-            int code = conn.getResponseCode();
-            return code >= 200 && code < 300;
+            return conn.getResponseCode();
         } catch (Exception e) {
             PdvSmsLogger.i("ConfirmationSender", "decisao: " + e.getMessage());
-            return false;
+            return -1;
         } finally {
             if (conn != null) conn.disconnect();
         }

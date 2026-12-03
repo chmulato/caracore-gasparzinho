@@ -64,6 +64,23 @@ public class ConfirmationStoreTest {
     }
 
     @Test
+    public void decisaoDescartadaNaoContaComoGuardada() {
+        ConfirmationStore.enfileirar(guarda.contexto, pedido("p1", "PDV"));
+        ConfirmationStore.decidir(guarda.contexto, "p1", "aprovado", "manual");
+        assertTrue(ConfirmationStore.haDecisoesGuardadas(guarda.contexto));
+        ConfirmationStore.marcarDescarte(guarda.contexto, "p1", "o computador nao recebe decisoes por esta porta");
+        assertFalse("descartado nao volta a bater na porta", ConfirmationStore.haDecisoesGuardadas(guarda.contexto));
+        assertFalse(ConfirmationStore.marcadoEnviado(guarda.contexto, "p1"));
+        assertTrue("o descarte nao apaga a decisao", ConfirmationStore.conhecido(guarda.contexto, "p1"));
+        ConfirmationStore.enfileirar(guarda.contexto, pedido("p2", "PDV"));
+        ConfirmationStore.decidir(guarda.contexto, "p2", "negado", "manual");
+        assertTrue("o descarte de um pedido nao fecha a fila dos outros",
+                ConfirmationStore.haDecisoesGuardadas(guarda.contexto));
+        ConfirmationStore.marcarEnviado(guarda.contexto, "p2");
+        assertFalse(ConfirmationStore.haDecisoesGuardadas(guarda.contexto));
+    }
+
+    @Test
     public void historicoConservaAsCemDecisoesMaisRecentes() {
         for (int i = 0; i < 101; i++) {
             String id = "p" + i;

@@ -122,31 +122,50 @@ public final class ConfirmationStore {
     }
 
     public static synchronized void marcarEnviado(Context context, String id) {
+        marcar(context, id, "enviado", true);
+    }
+
+    /**
+     * Tira a decisão da fila de reenvio dizendo por que ela não vai chegar: o prazo do
+     * pedido venceu ou o computador não tem a porta. A decisão continua no histórico,
+     * com o motivo, e nunca é apagada nem fingida como entregue.
+     */
+    public static synchronized void marcarDescarte(Context context, String id, String motivo) {
+        marcar(context, id, "descarte", motivo);
+    }
+
+    private static synchronized void marcar(Context context, String id, String campo, Object valor) {
         SharedPreferences p = prefs(context);
         JSONArray pendentes = lerArray(p, KEY_PENDENTES);
-        for (int i = 0; i < pendentes.length(); i++) {
-            JSONObject o = pendentes.optJSONObject(i);
-            if (o != null && id.equals(o.optString("id"))) {
-                try {
-                    o.put("enviado", true);
-                } catch (JSONException ignored) {
-                }
-            }
-        }
         JSONArray historico = lerArray(p, KEY_HISTORICO);
-        for (int i = 0; i < historico.length(); i++) {
-            JSONObject o = historico.optJSONObject(i);
-            if (o != null && id.equals(o.optString("id"))) {
-                try {
-                    o.put("enviado", true);
-                } catch (JSONException ignored) {
-                }
-            }
-        }
+        escrever(pendentes, id, campo, valor);
+        escrever(historico, id, campo, valor);
         p.edit()
                 .putString(KEY_PENDENTES, pendentes.toString())
                 .putString(KEY_HISTORICO, historico.toString())
                 .apply();
+    }
+
+    private static void escrever(JSONArray lista, String id, String campo, Object valor) {
+        for (int i = 0; i < lista.length(); i++) {
+            JSONObject o = lista.optJSONObject(i);
+            if (o == null || !id.equals(o.optString("id"))) {
+                continue;
+            }
+            try {
+                o.put(campo, valor);
+            } catch (JSONException ignored) {
+            }
+        }
+    }
+
+    /**
+     * true quando existe decisao guardada a espera do computador. O descarte limpo nao
+     * conta: o que ja tem porta fechada ou prazo vencido ficou no historico e nao volta
+     * a bater.
+     */
+    public static synchronized boolean haDecisoesGuardadas(Context context) {
+        return !filaDeEnvio(context).isEmpty();
     }
 
     /** Decisão decidida que ainda não chegou ao computador. */
@@ -168,6 +187,7 @@ public final class ConfirmationStore {
         for (int i = 0; i < historico.length(); i++) {
             JSONObject o = historico.optJSONObject(i);
             if (o == null || o.optBoolean("enviado")) continue;
+            if (!o.optString("descarte").isEmpty()) continue;
             if ("teste".equals(o.optString("origem"))) continue;
             fila.add(new Envio(paraPedido(o), o.optString("status"), o.optString("metodo")));
         }
@@ -221,9 +241,11 @@ public final class ConfirmationStore {
             String metodo = o.optString("metodo", "");
             String quando = android.text.format.DateFormat.format("dd/MM HH:mm",
                     new java.util.Date(o.optLong("decididoEm", System.currentTimeMillis()))).toString();
+            String descarte = o.optString("descarte", "");
             linhas.add(quando + " — " + pedido.tituloTipo() + " " + pedido.valorFormatado()
                     + " (" + pedido.referencia + "): " + status
-                    + (metodo.isEmpty() ? "" : " via " + metodo));
+                    + (metodo.isEmpty() ? "" : " via " + metodo)
+                    + (descarte.isEmpty() ? "" : " — não chegou: " + descarte));
         }
         return linhas;
     }

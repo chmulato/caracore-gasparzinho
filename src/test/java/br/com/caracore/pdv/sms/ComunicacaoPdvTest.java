@@ -156,6 +156,35 @@ public class ComunicacaoPdvTest {
     }
 
     @Test
+    public void portaSemConfirmacaoParaOBaterDeNovoSemPerderADecisao() throws Exception {
+        parear();
+        ConfirmationRequest pedido = new ConfirmationRequest("pedido-2", "desconto", "venda",
+                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "PDV");
+        ConfirmationStore.enfileirar(guarda.contexto, pedido);
+        ConfirmationStore.decidir(guarda.contexto, pedido.id, "aprovado", "manual");
+        codigo.set(404);
+        ConfirmationResponder.reenviarPendentes(guarda.contexto);
+        assertEquals("/api/mobile/confirmacao", proxima()[1]);
+        assertTrue(ConfirmationStore.filaDeEnvio(guarda.contexto).isEmpty());
+        assertFalse("descartar nao e dizer que chegou", ConfirmationStore.marcadoEnviado(guarda.contexto, pedido.id));
+        ConfirmationResponder.reenviarPendentes(guarda.contexto);
+        assertTrue("a decisao sem porta nao bate na porta de novo", recebidos.isEmpty());
+    }
+
+    @Test
+    public void decisaoDePedidoVencidoSaiDaFilaSemChamarOPdv() {
+        parear();
+        long agora = System.currentTimeMillis();
+        ConfirmationRequest pedido = new ConfirmationRequest("pedido-3", "sangria", "caixa",
+                100, "", agora - 1000L, agora - 60_000L, "PDV");
+        ConfirmationStore.enfileirar(guarda.contexto, pedido);
+        ConfirmationStore.decidir(guarda.contexto, pedido.id, "expirado", "prazo");
+        ConfirmationResponder.reenviarPendentes(guarda.contexto);
+        assertTrue("pedido vencido nao tem mais para onde voltar", recebidos.isEmpty());
+        assertTrue(ConfirmationStore.filaDeEnvio(guarda.contexto).isEmpty());
+    }
+
+    @Test
     public void pedidoDeTesteNaoEnviaDadosParaPdv() {
         ConfirmationRequest teste = new ConfirmationRequest("teste", "desconto", "venda",
                 100, "", 1_800_000_000_000L, 1_700_000_000_000L, "teste");

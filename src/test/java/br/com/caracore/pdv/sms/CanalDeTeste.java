@@ -83,7 +83,7 @@ final class CanalDeTeste {
         return dado;
     }
 
-    /** O asset android-apk que a ferramenta do canal vai passar a escrever. */
+    /** O asset android-apk: os mesmos cinco campos que a ferramenta do canal escreve no manifesto. */
     static JSONObject apk(int codigo, String nome, String url, String sha256, long bytes) {
         JSONObject pacote = new JSONObject();
         poe(pacote, "version_code", codigo);

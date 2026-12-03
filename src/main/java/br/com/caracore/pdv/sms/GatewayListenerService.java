@@ -25,6 +25,7 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Serviço em primeiro plano que escuta o PDV na rede Wi‑Fi (Soberania Digital).
@@ -43,6 +44,8 @@ public class GatewayListenerService extends Service {
     private volatile boolean running = true;
     private Thread udpThread;
     private Thread tcpThread;
+    /** Um dreno da fila por vez: o mesmo pedido não sai duas vezes porque chegaram dois comandos. */
+    private final AtomicBoolean drenoEmAndamento = new AtomicBoolean();
 
     @Override
     public void onCreate() {
@@ -68,7 +71,7 @@ public class GatewayListenerService extends Service {
             PdvSmsLogger.i("GatewayListener", "chave de ponta a ponta: " + e.getMessage());
         }
         new Thread(() -> E2EKeySender.send(this)).start();
-        new Thread(() -> ConfirmationResponder.reenviarPendentes(this)).start();
+        drenarDecisoesGuardadas();
 
         if (udpThread == null || !udpThread.isAlive()) {
             udpThread = new Thread(() -> runUdpDiscovery());
@@ -91,6 +94,28 @@ public class GatewayListenerService extends Service {
     public void onDestroy() {
         running = false;
         super.onDestroy();
+    }
+
+    /**
+     * Gasta o que ficou guardado: cada decisão decidida e ainda sem volta vai ao
+     * computador numa linha separada, uma fila dreno por vez. Chamado na subida do
+     * serviço e sempre que o computador da sinal de vida no soquete Wi-Fi, para a
+     * decisao tomada fora da cobertura nao esperar uma reinicio do aplicativo.
+     */
+    private void drenarDecisoesGuardadas() {
+        if (!ConfirmationStore.haDecisoesGuardadas(this)) {
+            return;
+        }
+        if (!drenoEmAndamento.compareAndSet(false, true)) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                ConfirmationResponder.reenviarPendentes(this);
+            } finally {
+                drenoEmAndamento.set(false);
+            }
+        }, "gaspar-confirm-reenvio").start();
     }
 
     private void runUdpDiscovery() {
@@ -226,6 +251,8 @@ public class GatewayListenerService extends Service {
             }
             if (base != null && !base.isEmpty()) {
                 prefs.setPdvBaseUrl(base);
+                // o computador acabou de dizer onde esta: e a hora do que ficou guardado voltar
+                drenarDecisoesGuardadas();
             }
             if ("confirmar_operacao".equals(action)) {
                 return dispatchConfirmacao(ack, jobId, entrada, productora, prefs);

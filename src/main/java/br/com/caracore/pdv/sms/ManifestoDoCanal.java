@@ -29,10 +29,10 @@ public final class ManifestoDoCanal {
     public static final String ASSET = "android-apk";
 
     /**
-     * A metade publica do par que assina o canal, crua em hexadecimal. O par inteiro
-     * mora fora do repositorio; o DER correspondente esta em
-     * assets/gaspar-update-public.pem, e o gate do computador confere que este pin e
-     * aquele arquivo sao a mesma chave.
+     * A metade publica do par que assina o canal, crua em hexadecimal. A parte privada
+     * mora fora de todo repositorio. O DER publico esta commitado no repo do
+     * computador (caracore-mascote/assets/gaspar-update-public.pem): sao 44 bytes de
+     * DER, e os 32 ultimos sao exatamente esta string.
      */
     public static final String CHAVE_PUBLICA_HEX =
             "0b62a165ea7c4a05a2183aa13c954a22df0bb75dd128e0f5d2a04c7493a94731";

@@ -19,7 +19,7 @@ import java.util.Locale;
  * - O hash e calculado enquanto o arquivo desce, em pedaços, porque o APK tem megabytes
  *   e nao cabe na memoria do celular junto com o resto.
  * - O nome do arquivo tem de ser o que o proprio build produz
- *   ({@code pdv-sms-enviar-<versao>-release.apk}, android/build.gradle:71). Pacote com
+ *   ({@code pdv-sms-enviar-<versao>-release.apk}, build.gradle:76). Pacote com
  *   outro nome, apontando para o servidor certo, e recusa: a assinatura do manifesto
  *   cobre o anuncio, mas nao o conteudo de um arquivo plantado em outro caminho.
  * - O que nao confere nao fica no celular: o trecho parcial e apagado na hora, igual ao

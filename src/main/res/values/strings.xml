@@ -142,6 +142,7 @@
     <string name="confirm_enviando">Enviando a decisão ao computador…</string>
     <string name="confirm_enviado">Computador avisado.</string>
     <string name="confirm_guardado">Decisão guardada neste celular. O computador recebe quando voltar a responder.</string>
+    <string name="confirm_sem_porta">O computador não recebe decisões por aqui. A decisão ficou guardada neste celular e aparece no histórico.</string>
     <string name="confirm_teste_resultado">Pedido de teste: decisão registrada só no celular. Nada foi enviado.</string>
     <string name="confirm_pedido_inexistente">Pedido não encontrado ou já decidido.</string>
     <string name="confirm_negado_titulo">Negar este pedido?</string>
