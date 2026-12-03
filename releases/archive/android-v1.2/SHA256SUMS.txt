@@ -1,0 +1,2 @@
+59def238a17d94bb66e57d1d45d4b2e4de86366823388b18f19acf6f0cbaa7c5 *pdv-sms-enviar-1.2-release.aab
+cea5b97383998295d6a2cd99308c04210610e9d8884365f95a64d2b0d811bb1e *pdv-sms-enviar-1.2-release.apk
