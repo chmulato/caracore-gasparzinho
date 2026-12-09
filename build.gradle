@@ -1,3 +1,14 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        // O Instrumenter precisa estar no classpath do script para costurar as
+        // sondas. Mesma versao do toolVersion declarado abaixo.
+        classpath 'org.jacoco:org.jacoco.core:0.8.12'
+    }
+}
+
 plugins {
     id 'com.android.application' version '8.7.3'
     id 'jacoco'
@@ -65,6 +76,13 @@ android {
         abortOnError true
     }
 
+    testOptions {
+        unitTests {
+            // Robolectric precisa dos recursos do app (layouts, strings) para inflar telas.
+            includeAndroidResources = true
+        }
+    }
+
     applicationVariants.all { variant ->
         if (variant.name == 'debug') {
             variant.outputs.all { output ->
@@ -88,6 +106,12 @@ dependencies {
     // O android.jar dos testes so tem esqueletos que estouram; a leitura do envelope
     // precisa do org.json de verdade para os testes da ponte rodarem na maquina.
     testImplementation 'org.json:json:20240303'
+    // Telas, servicos e receptores precisam do framework Android de verdade para rodar
+    // na JVM; sem isto o android.jar estoura em "not mocked" e essas linhas ficam mortas.
+    testImplementation 'org.robolectric:robolectric:4.16'
+    // Runtime da instrumentacao offline: as classes ja sondadas chamam esta biblioteca
+    // para gravar a cobertura, porque o agente ao vivo nao enxerga o Robolectric.
+    testRuntimeOnly 'org.jacoco:org.jacoco.agent:0.8.12:runtime'
 }
 
 def classesDeProducao = fileTree(
@@ -95,6 +119,50 @@ def classesDeProducao = fileTree(
         excludes: ['**/R.class', '**/R$*.class', '**/BuildConfig.class', '**/Manifest.class', '**/Manifest$*.class']
 )
 def execucaoDeTestes = layout.buildDirectory.file('jacoco/testDebugUnitTest.exec')
+
+// --- Instrumentacao offline do JaCoCo ------------------------------------
+// Medido nesta oficina: um run sozinho de teste Robolectric gravou ZERO classes
+// do app no arquivo de execucao, enquanto o mesmo arquivo guardou as classes de
+// um run de teste JVM puro. O Robolectric define as classes do app pelo proprio
+// SandboxClassLoader e o agente ao vivo nunca as ve; por isso telas, servicos e
+// receptores ficavam cravados em 0% por mais teste que se escrevesse.
+// A instrumentacao offline costura as sondas dentro do proprio bytecode, entao a
+// cobertura e contada sem depender do agente. As classes sondadas vao para
+// build/jacoco-instrumentado e nunca para os intermediarios do app: o APK continua
+// com bytecode limpo e sem dependencia da biblioteca de runtime.
+def classesCompiladas = layout.buildDirectory.dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')
+def classesSondadas = layout.buildDirectory.dir('jacoco-instrumentado/classes')
+
+def instrumentarClasses = tasks.register('instrumentarClassesParaTestes') {
+    dependsOn 'compileDebugJavaWithJavac'
+    inputs.dir(classesCompiladas)
+    outputs.dir(classesSondadas)
+    doLast {
+        def origem = classesCompiladas.get().asFile
+        def destino = classesSondadas.get().asFile
+        destino.deleteDir()
+        destino.mkdirs()
+        def instrumentador = new org.jacoco.core.instr.Instrumenter(
+                new org.jacoco.core.runtime.OfflineInstrumentationAccessGenerator())
+        def total = 0
+        origem.eachFileRecurse { arquivo ->
+            if (!arquivo.name.endsWith('.class')) {
+                return
+            }
+            def relativo = origem.toPath().relativize(arquivo.toPath()).toString().replace('\\', '/')
+            def sondado = new File(destino, relativo)
+            sondado.parentFile.mkdirs()
+            sondado.bytes = instrumentador.instrument(arquivo.bytes, relativo)
+            total++
+        }
+        println "Classes sondadas para os testes: ${total}"
+    }
+}
+
+def classesMedidas = fileTree(
+        dir: classesSondadas,
+        excludes: ['**/R.class', '**/R$*.class', '**/BuildConfig.class', '**/Manifest.class', '**/Manifest$*.class']
+)
 
 def conferirDadosDeCobertura = tasks.register('conferirDadosDeCobertura') {
     dependsOn 'testDebugUnitTest'
@@ -114,12 +182,18 @@ def conferirDadosDeCobertura = tasks.register('conferirDadosDeCobertura') {
         if (classesDeProducao.isEmpty()) {
             throw new GradleException('Classes de producao Android ausentes para medir a cobertura.')
         }
+        if (classesMedidas.isEmpty()) {
+            throw new GradleException('Classes instrumentadas ausentes: rode instrumentarClassesParaTestes.')
+        }
     }
 }
 
 def relatorioDeCobertura = tasks.register('jacocoDebugUnitTestReport', JacocoReport) {
     dependsOn conferirDadosDeCobertura
     executionData.from(execucaoDeTestes)
+    // O JaCoCo so analisa classe nao instrumentada: o relatorio le as classes de
+    // producao originais, e o id de cada uma no arquivo de execucao e o das
+    // originais, gravado pelas sondas na hora da instrumentacao offline.
     classDirectories.from(classesDeProducao)
     sourceDirectories.from(files('src/main/java'))
     reports {
@@ -175,4 +249,22 @@ afterEvaluate {
             }
         }
     }
+}
+
+// Liga a instrumentacao offline aos testes unitarios.
+afterEvaluate {
+    def testes = tasks.findByName('testDebugUnitTest')
+    if (testes == null) {
+        return
+    }
+    testes.dependsOn instrumentarClasses
+    // As classes sondadas vao primeiro: e a primeira copia que a JVM e o
+    // SandboxClassLoader do Robolectric encontram, entao sao as sondas que rodam.
+    def original = testes.classpath
+    testes.classpath = files(classesSondadas) + original
+    // O agente ao vivo fica desligado: ele escreveria no mesmo arquivo e com ids
+    // de bytecode que nao batem com as classes sondadas.
+    testes.jacoco.enabled = false
+    testes.systemProperty 'jacoco-agent.destfile', execucaoDeTestes.get().asFile.absolutePath
+    testes.systemProperty 'jacoco-agent.append', 'false'
 }
