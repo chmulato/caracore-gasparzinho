@@ -14,6 +14,10 @@ import java.util.List;
  * porque a loja esta na rua) e o comprovante se perderia.
  *
  * O que nao tem trilha e o comportamento de sempre: o pareamento unico pelo Wi-Fi.
+ *
+ * O numero de telefone nao fica em claro na barra: entra cifrado pela chave do aparelho
+ * ({@link TelefoneGuardado}) e sai de volta quando o comprovante precisa sair. O identificador,
+ * a origem e o canal continuam legiveis, porque sao o que a tela mostra sem segredo nenhum.
  */
 public final class TrilhaDoPedido {
 
@@ -48,10 +52,16 @@ public final class TrilhaDoPedido {
     }
 
     private final ChaveValor store;
+    private final CarimboDeFormato.Cifra cifra;
     private final List<Registro> trilhas = new ArrayList<>();
 
-    public TrilhaDoPedido(ChaveValor store) {
+    /**
+     * @param store a guarda de texto das preferencias do app
+     * @param cifra a cifra do numero de telefone: em producao a do Keystore, no teste a da maquina
+     */
+    public TrilhaDoPedido(ChaveValor store, CarimboDeFormato.Cifra cifra) {
         this.store = store;
+        this.cifra = cifra;
         recarregar();
     }
 
@@ -122,7 +132,7 @@ public final class TrilhaDoPedido {
             corpo.put("i", r.jobId);
             corpo.put("o", r.origem);
             corpo.put("c", r.canal);
-            corpo.put("n", r.para);
+            corpo.put("n", TelefoneGuardado.selar(cifra, r.para));
             corpo.put("d", r.destino);
         } catch (org.json.JSONException nuncaAcontece) {
             return "{}";
@@ -140,7 +150,7 @@ public final class TrilhaDoPedido {
                 return null;
             }
             return new Registro(id, corpo.optString("o", ""), canal,
-                    corpo.optString("n", ""), corpo.optString("d", ""));
+                    TelefoneGuardado.abrir(cifra, corpo.optString("n", "")), corpo.optString("d", ""));
         } catch (Exception naoAbriu) {
             return null;
         }

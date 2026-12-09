@@ -31,15 +31,15 @@ public final class SmsDispatch {
     public interface Estado {
         boolean ativo();
 
-        boolean jaConhecido(String jobId);
+        boolean jaConhecido(String origem, String jobId);
 
-        long ultimaSequencia();
+        long ultimaSequencia(String origem);
 
-        boolean consumirCota();
+        boolean consumirCota(String origem);
 
         boolean podeEnviarSms();
 
-        void registrar(String jobId, long sequencia);
+        void registrar(String origem, String jobId, long sequencia);
     }
 
     /** O radio do celular, ja com os comprovantes de entrega armados. */
@@ -79,8 +79,14 @@ public final class SmsDispatch {
     private SmsDispatch() {
     }
 
+    /**
+     * O portao dos dois canais, agora com a origem na mao: teto do dia, sequencia e lista
+     * de pedidos ja vistos sao da origem que mandou, nao do celular inteiro. Null ou origem
+     * que a barra nao conhece vale pelo contador comum de sempre.
+     */
     public static synchronized Ack enviar(
-            Estado estado, Radio radio, String jobId, long sequencia, String numero, String texto) {
+            Estado estado, Radio radio, String origem, String jobId, long sequencia,
+            String numero, String texto) {
         String identificador = jobId == null ? "" : jobId.trim();
         if (identificador.isEmpty()) {
             return recusa(ERRO_SEM_IDENTIFICADOR);
@@ -98,19 +104,21 @@ public final class SmsDispatch {
         if (destino.length() < NUMERO_MINIMO || destino.length() > NUMERO_MAXIMO) {
             return recusa(ERRO_NUMERO);
         }
-        if (texto.length() > TEXTO_MAXIMO) {
+        // a barra e de caracteres, nao de unidades UTF-16: um emoji conta um, como no
+        // computador e no PDV, e nao dois como media o length() de antes
+        if (texto.codePointCount(0, texto.length()) > TEXTO_MAXIMO) {
             return recusa(ERRO_TEXTO);
         }
-        if (estado.jaConhecido(identificador)) {
+        if (estado.jaConhecido(origem, identificador)) {
             return new Ack(true, STATUS_REPETIDO, null);
         }
-        if (sequencia > 0 && sequencia <= estado.ultimaSequencia()) {
+        if (sequencia > 0 && sequencia <= estado.ultimaSequencia(origem)) {
             return recusa(ERRO_REPETIDO);
         }
         if (!estado.podeEnviarSms()) {
             return recusa(ERRO_SEM_PERMISSAO);
         }
-        if (!estado.consumirCota()) {
+        if (!estado.consumirCota(origem)) {
             return recusa(ERRO_COTA);
         }
         try {
@@ -118,7 +126,7 @@ public final class SmsDispatch {
         } catch (Exception falha) {
             return recusa(ERRO_RADIO);
         }
-        estado.registrar(identificador, sequencia);
+        estado.registrar(origem, identificador, sequencia);
         return new Ack(true, STATUS_ACEITO, null);
     }
 

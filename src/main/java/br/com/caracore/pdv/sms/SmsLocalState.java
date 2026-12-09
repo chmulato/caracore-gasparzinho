@@ -22,18 +22,18 @@ public final class SmsLocalState implements SmsDispatch.Estado {
     }
 
     @Override
-    public boolean jaConhecido(String jobId) {
-        return prefs.isKnownJobId(jobId);
+    public boolean jaConhecido(String origem, String jobId) {
+        return prefs.isKnownJobId(origem, jobId);
     }
 
     @Override
-    public long ultimaSequencia() {
-        return prefs.getLastSequence();
+    public long ultimaSequencia(String origem) {
+        return prefs.getLastSequence(origem);
     }
 
     @Override
-    public boolean consumirCota() {
-        return prefs.consumeSmsQuota();
+    public boolean consumirCota(String origem) {
+        return prefs.consumeSmsQuota(origem);
     }
 
     @Override
@@ -42,10 +42,10 @@ public final class SmsLocalState implements SmsDispatch.Estado {
     }
 
     @Override
-    public void registrar(String jobId, long sequencia) {
-        prefs.rememberJobId(jobId);
+    public void registrar(String origem, String jobId, long sequencia) {
+        prefs.rememberJobId(origem, jobId);
         if (sequencia > 0) {
-            prefs.setLastSequence(sequencia);
+            prefs.setLastSequence(origem, sequencia);
         }
     }
 }

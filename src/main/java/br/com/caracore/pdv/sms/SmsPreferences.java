@@ -13,10 +13,17 @@ import java.util.regex.Pattern;
 /**
  * Preferências da aplicação (ativo/inativo, licença, configurações).
  * Por padrão o app inicia ativo para manter compatibilidade com instalações existentes.
+ *
+ * Os segredos (pareamento e token do backup) não moram aqui em claro: vão para o
+ * {@link CofreDeSegredos}, cifrados pela chave do Keystore deste aparelho, e o que uma
+ * versão anterior gravou em claro migra na primeira leitura. O resto — cota, sequência,
+ * licença, endereço do PDV — é configuração, não segredo, e continua nestas preferências.
  */
 public final class SmsPreferences {
 
     private static final String PREFS_NAME = "pdv_sms_prefs";
+    /** O arquivo só dos segredos, ao lado das preferências normais. */
+    private static final String PREFS_SEGS = "pdv_sms_segs";
     private static final String KEY_ATIVO = "ativo";
     private static final String KEY_CHAVE_LICENCA = "chave_licenca";
     private static final String KEY_LAST_BACKUP_TIMESTAMP = "last_backup_timestamp";
@@ -48,9 +55,46 @@ public final class SmsPreferences {
     private static final Pattern PREFIX_LICENCA = Pattern.compile("^CC-(\\d{6})-[0-9a-fA-F]{8}$");
 
     private final SharedPreferences prefs;
+    private final CofreDeSegredos cofre;
 
     public SmsPreferences(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this(context, CifraDoKeystore.doAparelho());
+    }
+
+    /** A cifra entra por parâmetro nos testes: sem celular no meio, não existe Keystore. */
+    SmsPreferences(Context context, CarimboDeFormato.Cifra cifra) {
+        Context alvo = context.getApplicationContext();
+        this.prefs = alvo.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.cofre = new CofreDeSegredos(
+                new ChaveValorDePreferencias(alvo.getSharedPreferences(PREFS_SEGS, Context.MODE_PRIVATE)),
+                new ChaveValorDePreferencias(this.prefs),
+                cifra);
+    }
+
+    /** Uma preferência do app vista como texto por chave, para o cofre não depender do Android. */
+    private static final class ChaveValorDePreferencias implements ChaveValor {
+
+        private final SharedPreferences prefs;
+
+        ChaveValorDePreferencias(SharedPreferences prefs) {
+            this.prefs = prefs;
+        }
+
+        @Override
+        public String texto(String chave) {
+            return prefs.getString(chave, null);
+        }
+
+        @Override
+        public void gravarTexto(String chave, String valor) {
+            SharedPreferences.Editor editor = prefs.edit();
+            if (valor == null) {
+                editor.remove(chave);
+            } else {
+                editor.putString(chave, valor);
+            }
+            editor.apply();
+        }
     }
 
     /**
@@ -131,25 +175,25 @@ public final class SmsPreferences {
 
     /** Token que o PDV inclui no aviso de backup; sem ele o receptor recusa o aviso. */
     public String getBackupToken() {
-        return prefs.getString(KEY_BACKUP_TOKEN, null);
+        return cofre.abrir(KEY_BACKUP_TOKEN);
     }
 
     public void setBackupToken(String token) {
-        prefs.edit().putString(KEY_BACKUP_TOKEN, token).apply();
+        cofre.guardar(KEY_BACKUP_TOKEN, token);
     }
 
     public String getGatewaySharedSecret() {
-        return prefs.getString(KEY_GATEWAY_SHARED_SECRET, null);
+        return cofre.abrir(KEY_GATEWAY_SHARED_SECRET);
     }
 
     public void setGatewaySharedSecret(String secret) {
         String novo = secret != null ? secret.trim() : null;
         String atual = getGatewaySharedSecret();
         boolean mudou = novo == null ? atual != null : !novo.equals(atual);
+        cofre.guardar(KEY_GATEWAY_SHARED_SECRET, novo);
         if (mudou) {
-            prefs.edit().remove(KEY_LAST_SEQUENCE).remove(KEY_SEEN_JOBS).apply();
+            limparRepeticoes(null);
         }
-        prefs.edit().putString(KEY_GATEWAY_SHARED_SECRET, novo).apply();
     }
 
     /** A chave daquela origem; na falta dela vale o pareamento unico de antes. */
@@ -164,8 +208,8 @@ public final class SmsPreferences {
         if (chave == null) {
             return null;
         }
-        String valor = prefs.getString(chave, null);
-        if (valor == null || (valor = valor.trim()).isEmpty()) {
+        String valor = cofre.abrir(chave);
+        if (valor == null || valor.trim().isEmpty()) {
             return null;
         }
         return valor;
@@ -180,32 +224,42 @@ public final class SmsPreferences {
         if (novo != null && novo.isEmpty()) {
             novo = null;
         }
-        String atual = prefs.getString(chave, null);
+        String atual = cofre.abrir(chave);
         boolean mudou = novo == null ? atual != null : !novo.equals(atual);
-        SharedPreferences.Editor editor = prefs.edit();
-        if (novo == null) {
-            editor.remove(chave);
-        } else {
-            editor.putString(chave, novo);
-        }
+        cofre.guardar(chave, novo);
         if (mudou) {
-            editor.remove(KEY_LAST_SEQUENCE).remove(KEY_SEEN_JOBS);
+            // re-parear uma origem nao apaga a fala da outra: a outra continua com a sua chave
+            limparRepeticoes(origem);
         }
-        editor.apply();
     }
 
     /** O nome da preferencia daquela origem; null para o que nao e origem conhecida. */
     private static String chaveDeOrigem(String origem) {
+        String nome = nomeDeOrigem(origem);
+        return nome == null ? null : KEY_GATEWAY_POR_ORIGEM + nome;
+    }
+
+    /** PDV ou HUB em minusculo; null quando nao e uma origem que a barra conhece. */
+    private static String nomeDeOrigem(String origem) {
         if (origem == null) {
             return null;
         }
         String nome = origem.trim().toUpperCase(Locale.US);
         for (String conhecida : PareamentoPorOrigem.ORIGENS) {
             if (conhecida.equals(nome)) {
-                return KEY_GATEWAY_POR_ORIGEM + nome.toLowerCase(Locale.US);
+                return nome.toLowerCase(Locale.US);
             }
         }
         return null;
+    }
+
+    /**
+     * A chave daquela origem numa lista do app; sem origem conhecida e a chave comum de
+     * sempre, a mesma que uma instalacao antiga ja usava para a loja inteira.
+     */
+    private static String comOrigem(String base, String origem) {
+        String nome = nomeDeOrigem(origem);
+        return nome == null ? base : base + "_" + nome;
     }
 
     public String getE2ePrivateKey() {
@@ -257,36 +311,55 @@ public final class SmsPreferences {
         }
     }
 
-    /** Consome uma unidade da cota local do dia; false quando o celular atingiu o teto. */
+    /** Consome uma unidade da cota comum do dia; false quando o celular atingiu o teto. */
     public synchronized boolean consumeSmsQuota() {
-        Calendar cal = Calendar.getInstance();
-        int hoje = cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR);
-        int dia = prefs.getInt(KEY_QUOTA_DAY, 0);
-        int usados = dia == hoje ? prefs.getInt(KEY_QUOTA_COUNT, 0) : 0;
+        return consumeSmsQuota(null);
+    }
+
+    /**
+     * Consome uma unidade da cota do dia daquela origem; false quando ela atingiu o teto.
+     * Assim um PDV falante nao esgota o dia do Hub, e vice-versa.
+     *
+     * A origem que ainda nao contou nada neste aparelho herda a contagem da loja inteira,
+     * para a isolacao nao devolver cota a quem ja a gastou hoje. Null ou origem
+     * desconhecida e o contador comum de sempre: vale o do celular, o do envio feito na
+     * propria tela.
+     */
+    public synchronized boolean consumeSmsQuota(String origem) {
+        int hoje = diaDeHoje();
+        String chaveDia = comOrigem(KEY_QUOTA_DAY, origem);
+        String chaveUso = comOrigem(KEY_QUOTA_COUNT, origem);
+        boolean herda = !chaveDia.equals(KEY_QUOTA_DAY) && !prefs.contains(chaveDia);
+        int dia = prefs.getInt(herda ? KEY_QUOTA_DAY : chaveDia, 0);
+        int usados = dia != hoje ? 0 : prefs.getInt(herda ? KEY_QUOTA_COUNT : chaveUso, 0);
         if (usados >= DAILY_LIMIT) {
             return false;
         }
-        prefs.edit().putInt(KEY_QUOTA_DAY, hoje).putInt(KEY_QUOTA_COUNT, usados + 1).commit();
+        prefs.edit().putInt(chaveDia, hoje).putInt(chaveUso, usados + 1).commit();
         return true;
     }
 
-    public long getLastSequence() {
+    public long getLastSequence(String origem) {
+        String chave = comOrigem(KEY_LAST_SEQUENCE, origem);
+        if (prefs.contains(chave)) {
+            return prefs.getLong(chave, 0L);
+        }
         return prefs.getLong(KEY_LAST_SEQUENCE, 0L);
     }
 
-    public void setLastSequence(long sequencia) {
+    public void setLastSequence(String origem, long sequencia) {
         if (sequencia > 0) {
-            prefs.edit().putLong(KEY_LAST_SEQUENCE, sequencia).apply();
+            prefs.edit().putLong(comOrigem(KEY_LAST_SEQUENCE, origem), sequencia).apply();
         }
     }
 
-    /** True quando o identificador do pedido ja foi aceito por este celular. */
-    public synchronized boolean isKnownJobId(String id) {
+    /** True quando o identificador do pedido ja foi aceito por esta origem. */
+    public synchronized boolean isKnownJobId(String origem, String id) {
         String texto = id != null ? id.trim() : "";
         if (texto.isEmpty()) {
             return false;
         }
-        for (String visto : readSeenJobs()) {
+        for (String visto : readSeenJobs(origem)) {
             if (visto.equals(texto)) {
                 return true;
             }
@@ -294,13 +367,13 @@ public final class SmsPreferences {
         return false;
     }
 
-    public synchronized void rememberJobId(String id) {
+    public synchronized void rememberJobId(String origem, String id) {
         String texto = id != null ? id.trim() : "";
         if (texto.isEmpty()) {
             return;
         }
         ArrayList<String> ids = new ArrayList<>();
-        for (String visto : readSeenJobs()) {
+        for (String visto : readSeenJobs(origem)) {
             if (!visto.equals(texto)) {
                 ids.add(visto);
             }
@@ -309,15 +382,34 @@ public final class SmsPreferences {
         while (ids.size() > SEEN_JOBS_LIMIT) {
             ids.remove(0);
         }
-        prefs.edit().putString(KEY_SEEN_JOBS, TextUtils.join("|", ids)).apply();
+        prefs.edit().putString(comOrigem(KEY_SEEN_JOBS, origem), TextUtils.join("|", ids)).apply();
     }
 
-    private String[] readSeenJobs() {
-        String texto = prefs.getString(KEY_SEEN_JOBS, "");
+    /** A lista de ids daquela origem; na primeira vez dela vale a lista comum de antes. */
+    private String[] readSeenJobs(String origem) {
+        String chave = comOrigem(KEY_SEEN_JOBS, origem);
+        String texto = prefs.contains(chave) || chave.equals(KEY_SEEN_JOBS)
+                ? prefs.getString(chave, "")
+                : prefs.getString(KEY_SEEN_JOBS, "");
         if (texto == null || texto.isEmpty()) {
             return new String[0];
         }
         return texto.split("\\|");
+    }
+
+    /**
+     * Esquece a fala da origem que acabou de mudar de chave; a das outras fica. Em vez de
+     * apagar as chaves, escreve-as vazias: uma lista que nao existe ainda herda a da loja
+     * inteira, e o que um pareamento novo precisa e de comeco, nao da heranca.
+     */
+    private void limparRepeticoes(String origem) {
+        prefs.edit().putLong(comOrigem(KEY_LAST_SEQUENCE, origem), 0L)
+                .putString(comOrigem(KEY_SEEN_JOBS, origem), "").apply();
+    }
+
+    private static int diaDeHoje() {
+        Calendar cal = Calendar.getInstance();
+        return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR);
     }
 
     public String getPdvBaseUrl() {

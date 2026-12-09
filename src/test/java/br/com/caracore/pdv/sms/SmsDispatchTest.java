@@ -26,10 +26,13 @@ import static org.junit.Assert.assertTrue;
 public class SmsDispatchTest {
 
     private static final String ID = "pdv-0001";
+    private static final String ORIGEM = "PDV";
     private static final String NUMERO = "+55 (41) 99999-8888";
     // O celular so tira espaco, parenteses e traco: o sinal de mais do codigo do pais fica.
     private static final String NUMERO_LIMPO = "+5541999998888";
     private static final String TEXTO = "Sua nota fiscal 77 esta pronta.";
+    /** Um emoji escrito como par surrogate: dois caracteres UTF-16, um so para a barra. */
+    private static final String EMOJI = "\uD83D\uDE00";
 
     private static final class Fila implements SmsDispatch.Estado {
         boolean ativo = true;
@@ -41,6 +44,8 @@ public class SmsDispatchTest {
         int cotasConsumidas = 0;
         final List<String> registrados = new ArrayList<>();
         final Set<String> idsConhecidos = new HashSet<>();
+        /** As origens que passaram pelos portoes, na ordem, para conferir o isolamento. */
+        final List<String> origens = new ArrayList<>();
 
         @Override
         public boolean ativo() {
@@ -48,17 +53,18 @@ public class SmsDispatchTest {
         }
 
         @Override
-        public boolean jaConhecido(String jobId) {
+        public boolean jaConhecido(String origem, String jobId) {
             return conhecido || idsConhecidos.contains(jobId);
         }
 
         @Override
-        public long ultimaSequencia() {
+        public long ultimaSequencia(String origem) {
             return ultimaSequencia;
         }
 
         @Override
-        public boolean consumirCota() {
+        public boolean consumirCota(String origem) {
+            origens.add("cota:" + origem);
             cotasConsumidas++;
             return cotaLibera;
         }
@@ -69,8 +75,9 @@ public class SmsDispatchTest {
         }
 
         @Override
-        public void registrar(String jobId, long sequencia) {
+        public void registrar(String origem, String jobId, long sequencia) {
             registrados.add(jobId + "@" + sequencia);
+            origens.add("reg:" + origem);
             idsConhecidos.add(jobId);
             if (sequencia > 0) {
                 ultimaSequencia = sequencia;
@@ -95,7 +102,7 @@ public class SmsDispatchTest {
     private final Radio radio = new Radio();
 
     private SmsDispatch.Ack enviar(String id, long sequencia, String numero, String texto) {
-        return SmsDispatch.enviar(fila, radio, id, sequencia, numero, texto);
+        return SmsDispatch.enviar(fila, radio, ORIGEM, id, sequencia, numero, texto);
     }
 
     @Test
@@ -108,6 +115,32 @@ public class SmsDispatchTest {
         assertEquals(NUMERO_LIMPO + "|" + TEXTO + "|" + ID, radio.enviadas.get(0));
         assertEquals(1, fila.cotasConsumidas);
         assertEquals(java.util.Arrays.asList(ID + "@7"), fila.registrados);
+    }
+
+    @Test
+    public void origemChegaAosPortoesDeCotaERegistro() {
+        SmsDispatch.Ack ack = enviar(ID, 3L, NUMERO, TEXTO);
+        assertTrue(ack.ok());
+        assertTrue("a cota contada e a da origem que mandou: " + fila.origens,
+                fila.origens.contains("cota:" + ORIGEM));
+        assertTrue("o pedido entra na lista da origem que mandou: " + fila.origens,
+                fila.origens.contains("reg:" + ORIGEM));
+    }
+
+    @Test
+    public void barraDeTextoContaCaracteresNaoUnidadesUtf16() {
+        StringBuilder emojis = new StringBuilder();
+        StringBuilder letras = new StringBuilder();
+        for (int i = 0; i < 240; i++) {
+            emojis.append(EMOJI);
+            letras.append('a');
+        }
+        String noLimite = emojis + letras.toString();
+        assertEquals("480 caracteres medem 720 em UTF-16", 720, noLimite.length());
+        assertTrue("a barra e de 480 caracteres, nao de 480 unidades",
+                enviar("pdv-limite", 0L, NUMERO, noLimite).ok());
+        assertEquals("mensagem acima de 480 caracteres",
+                enviar("pdv-passo", 0L, NUMERO, noLimite + "a").erro());
     }
 
     @Test
@@ -202,10 +235,10 @@ public class SmsDispatchTest {
         ExecutorService canais = Executors.newFixedThreadPool(2);
         try {
             Future<SmsDispatch.Ack> wifi = canais.submit(
-                    () -> SmsDispatch.enviar(fila, radioLento, "pedido-concorrente", 0L, NUMERO, TEXTO));
+                    () -> SmsDispatch.enviar(fila, radioLento, ORIGEM, "pedido-concorrente", 0L, NUMERO, TEXTO));
             assertTrue("o primeiro canal chegou ao radio", radioAcionado.await(5, TimeUnit.SECONDS));
             Future<SmsDispatch.Ack> email = canais.submit(
-                    () -> SmsDispatch.enviar(fila, radioLento, "pedido-concorrente", 0L, NUMERO, TEXTO));
+                    () -> SmsDispatch.enviar(fila, radioLento, ORIGEM, "pedido-concorrente", 0L, NUMERO, TEXTO));
             liberarRadio.countDown();
 
             assertTrue(wifi.get(5, TimeUnit.SECONDS).ok());

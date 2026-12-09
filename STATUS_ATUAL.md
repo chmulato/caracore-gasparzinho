@@ -2,7 +2,48 @@
 
 Documento de acompanhamento do estado da aplicação e da evolução. Atualizado conforme mudanças relevantes.
 
-> **Medido em 20/11/2026 (árvore de trabalho, NADA commitado):** a versão em
+> **Medido em 09/12/2026 (`master`, com o lote deste bloco commitado):** a versão
+> em desenvolvimento continua sendo a **2.0 (código 9)** e **nada está publicado a
+> partir deste repositório** — 0 etiquetas (local e remoto) e o único pacote desta
+> medição é o de teste `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk`
+> (2.555.988 B, sem assinar). Gate local verde: `assembleDebug` e **261 testes
+> unitários** em 26 classes (0 falhas, 0 erros, 0 pulados) em 52 s. Cobertura de
+> linhas medida: **2023 de 4106 = 49,27%**; o verificador do projeto exige mais de
+> 80% e **reprova** — falha conhecida, declarada (ver [REGRAS-TESTES.md](REGRAS-TESTES.md)).
+> O que este lote mudou no aparelho:
+>
+> - **Segredos cifrados em repouso**: `gateway_shared_secret`,
+>   `gateway_shared_secret_pdv` / `_hub` e `backup_token` saem das preferências em
+>   claro e passam para um cofre próprio (`CofreDeSegredos` + `CifraDoKeystore`,
+>   AES-256-GCM com chave do Android Keystore, arquivo `pdv_sms_segs`), no padrão
+>   de `WifiCredentialStore` e `EmailKeystore`. O que uma versão anterior gravou
+>   em claro migra na primeira leitura, sem pedir nada ao lojista.
+> - **Número de telefone cifrado em repouso** na trilha de pedidos e na fila dos
+>   comprovantes (`TelefoneGuardado`): as linhas antigas, com número em claro,
+>   continuam abrindo, e uma troca de chave devolve a trilha **sem** o número.
+> - **Cota e anti-repetição por origem**: o teto de 300 SMS do dia, a sequência e a
+>   lista de pedidos já vistos contam separados para PDV e Hub (sufixos `_pdv` /
+>   `_hub`). Uma origem que ainda não contou nada herda a conta da loja inteira,
+>   para a separação não devolver cota já gasta, e re-parear uma origem não apaga a
+>   fala da outra. **Consequência declarada:** o teto deixa de ser do celular e
+>   passa a ser por programa — no pior caso 300 do PDV mais 300 do Hub no mesmo dia.
+> - **Barra do texto longo contada por caractere** (`codePointCount`, não
+>   `length()`): 480 caracteres, emoji valendo 1 — como no computador e no PDV.
+>   Antes, um emoji valia 2 e a mensagem era cortada antes da hora.
+>
+> **Do lado do computador, medido agora:** o tronco do mascote `2615099` (a rota
+> entrou com `655a42f`, PR #28) **já recebe** `POST /api/mobile/confirmacao`
+> (`gaspar/sms/server.py:366`), então a devolução cifrada da decisão feita neste
+> app tem com quem falar. O computador ainda **não envia** `confirmar_operacao`: no
+> tronco do mascote essa palavra só aparece em documento, não em código.
+>
+> Ficam **não exercitados**: aparelho físico (o gate acima é de máquina — Keystore,
+> rádio SMS, biometria, notificação com tela bloqueada, QR lido pela câmera), caixa
+> de e-mail real (a ponte foi testada contra endereço que não existe, de propósito)
+> e a ida e volta da confirmação com o computador pedindo a operação.
+>
+> **Medido em 20/11/2026 (árvore de trabalho da época — superado pelo bloco
+> acima: a 2.0 está no tronco deste repositório, `build.gradle:30-31`):** a versão em
 > desenvolvimento é a **2.0 (código 9)** e **não está publicada** — o que está no
 > ar continua sendo a 1.7 (código 8). Gate local verde: build, **109 testes
 > unitários** (12 classes, 0 falhas, 0 erros, 0 pulados) e lint sem erros.
@@ -100,9 +141,10 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   Wi‑Fi (4G, casa). O computador escreve o pedido cifrado na caixa de e-mail da
   loja e o celular lê de lá a cada 30 s, em qualquer rede; o pedido entra pelo
   **mesmo portão** do pedido do Wi‑Fi (`EmailDespacho` → `SmsDispatch`): mesma
-  licença, mesmo teto de 300 SMS do dia, mesma conferência de repetição. O
-  aviso do rádio volta cifrado para o mesmo servidor de saída e fica em fila no
-  aparelho até o computador responder (`EmailMemoria`, teto de 200). Nada é
+  licença, mesmo teto de 300 SMS do dia **daquela origem**, mesma conferência de
+  repetição. O aviso do rádio volta cifrado para o mesmo servidor de saída e fica
+  em fila no aparelho até o computador responder (`EmailMemoria`, teto de 200, com
+  o número do destinatário cifrado desde 09/12/2026). Nada é
   lido fora da caixa que o dono indicar, a senha do aplicativo mora no Android
   Keystore e o serviço é de primeiro plano, reaberto pelo `BootReceiver`.
 - **Uma chave por programa** (`PareamentoPorOrigem`): o celular guarda o
@@ -111,7 +153,11 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   declarada dentro do pedido ainda tem de bater com ela. O pareamento antigo,
   de chave única, continua aceito (limitação declarada: nesse caso a origem é
   a que o comando diz). A mesma chave vale para as duas portas, Wi‑Fi e e-mail,
-  então parear uma vez não cria duas verdades.
+  então parear uma vez não cria duas verdades. Desde 09/12/2026 as duas chaves e
+  o token do backup **moram cifrados** no cofre do Keystore, e a cota do dia, a
+  sequência e a lista de pedidos já vistos são contadas **por origem** — um
+  programa falante não esgota o dia do outro nem perde a memória quando a outra
+  loja é re-pareada.
 - **Painel Wi‑Fi da loja** (`WifiActivity`): guarda nome e senha da rede da loja
   cifrados por chave do Android Keystore (`WifiCredentialStore`); mostra e copia
   a senha somente depois da confirmação do dono (digital/rosto ou PIN do
@@ -207,8 +253,12 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
 - Criptografia: `GatewayCrypto` (canal AES-GCM com o segredo do pareamento),
   `PareamentoPorOrigem` (uma chave por programa, PDV e HUB, com o pareamento
   único antigo ainda aceito), `E2ECrypto` (envelope por pedido),
-  `WifiCredentialStore` e `EmailKeystore` (AES-GCM com chave do Android Keystore
-  para a senha do Wi‑Fi e para a senha do aplicativo).
+  `CofreDeSegredos` + `CifraDoKeystore` (chave do Keystore própria deste app,
+  alias `gaspar_sms_key`, para as chaves de pareamento e o token do backup),
+  `TelefoneGuardado` (mesma chave para o número na trilha e na fila),
+  `CarimboDeFormato` (carimbo + sonda ao lado de cada blob, para dizer por que
+  não abriu), `WifiCredentialStore` e `EmailKeystore` (AES-GCM com chave do
+  Android Keystore para a senha do Wi‑Fi e para a senha do aplicativo).
 - Permissões: SEND_SMS, INTERNET, CAMERA, FOREGROUND_SERVICE,
   FOREGROUND_SERVICE_REMOTE_MESSAGING, POST_NOTIFICATIONS,
   RECEIVE_BOOT_COMPLETED, USE_BIOMETRIC, USE_FINGERPRINT.
@@ -249,7 +299,7 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   Enquanto o QR for a porta de entrada, a chave única (que atende as duas
   origens) continua sendo o caminho mais curto — e é ela que o pareamento antigo
   já tem.
-- **Do lado do computador a escolha passou a existir no arquivo, não na tela.** Até a Onda B5, `smtp_email` e `android_lan` existiam com testes e o `TransportRegistry` sabia ligar cada origem a um motorista, mas ele nasce vazio e nada fora do pacote `gaspar/messaging` o construía: o `state_path` da ponte vinha vazio de fábrica e `MessagingService` não era iniciado por nada do app do mascote. **Corrigido em 2026-11-21 (Onda B6-A):** `gaspar/messaging/transports/factory.py` monta o motorista que o `messaging.json` escolher por origem (`transports`), com os ajustes do motorista em `transport_settings`; sem `state_path` no bloco, o estado da ponte de e-mail vai para `<pasta de dados>/bridge-smtp.state`; e `gaspar/app.py` lê o arquivo e liga a barra quando `enabled: true`. Continua valendo desta nota: o segredo de pareamento não migra sozinho do `sms_config.json` da 1.7, o Gaspar/PDV ainda não envia `confirmar_operacao` nem recebe `/api/mobile/confirmacao`, e enquanto o QR for a porta de entrada a chave única (que atende as duas origens) continua sendo o caminho mais curto. **Deixou de valer nesta parte:** «nenhuma tela faz isso ainda» — desde a **Onda B6-6 (21/11/2026)** a aba **Celular / SMS** do mascote tem o seletor por origem, a janela que sela a senha com o cofre da fila e o botão **Testar acesso**; o lojista não precisa mais editar `messaging.json` (ver «A tela do lojista — Onda B6-6» no guia técnico). Enquanto isso, a confirmação pratica só o fluxo local pelo botão **Pedido de teste**; o teste de ligação do painel Wi‑Fi só mede alcance TCP até o endereço do pareamento. Regra de convivência gravada: com o motor 2.0 ligado e uma origem em `android_lan`, a ponte 1.7 cede o celular — ver «Convivência com o motor 2.0 (a porta 49998)» no [guia técnico](../manual-tecnico/tecnico.md).
+- **Do lado do computador a escolha passou a existir no arquivo, não na tela.** Até a Onda B5, `smtp_email` e `android_lan` existiam com testes e o `TransportRegistry` sabia ligar cada origem a um motorista, mas ele nasce vazio e nada fora do pacote `gaspar/messaging` o construía: o `state_path` da ponte vinha vazio de fábrica e `MessagingService` não era iniciado por nada do app do mascote. **Corrigido em 2026-11-21 (Onda B6-A):** `gaspar/messaging/transports/factory.py` monta o motorista que o `messaging.json` escolher por origem (`transports`), com os ajustes do motorista em `transport_settings`; sem `state_path` no bloco, o estado da ponte de e-mail vai para `<pasta de dados>/bridge-smtp.state`; e `gaspar/app.py` lê o arquivo e liga a barra quando `enabled: true`. Continua valendo desta nota: o segredo de pareamento não migra sozinho do `sms_config.json` da 1.7, o computador ainda não envia `confirmar_operacao` (a rota `/api/mobile/confirmacao`, essa, passou a existir no tronco do mascote — medida em 09/12/2026 em `gaspar/sms/server.py:366` do commit `2615099`), e enquanto o QR for a porta de entrada a chave única (que atende as duas origens) continua sendo o caminho mais curto. **Deixou de valer nesta parte:** «nenhuma tela faz isso ainda» — desde a **Onda B6-6 (21/11/2026)** a aba **Celular / SMS** do mascote tem o seletor por origem, a janela que sela a senha com o cofre da fila e o botão **Testar acesso**; o lojista não precisa mais editar `messaging.json` (ver «A tela do lojista — Onda B6-6» no guia técnico). Enquanto isso, a confirmação pratica só o fluxo local pelo botão **Pedido de teste**; o teste de ligação do painel Wi‑Fi só mede alcance TCP até o endereço do pareamento. Regra de convivência gravada: com o motor 2.0 ligado e uma origem em `android_lan`, a ponte 1.7 cede o celular — ver «Convivência com o motor 2.0 (a porta 49998)» no [guia técnico](../manual-tecnico/tecnico.md).
 - **PDV precisa mandar o token do backup**: o aviso de backup da 1.7 só é
   aceito quando chega endereçado ao app (`-p br.com.caracore.pdv.sms`) e com o
   token do painel. Um PDV antigo continua funcionando com a 1.6 publicada, mas
@@ -259,6 +309,16 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   app só a devolve depois da confirmação do dono (`senha(context, true)`), mas a
   trava é de tela: um aparelho sem PIN/senha/biometria não é aceito para revelar
   a senha. Não há vínculo de hardware exigindo autenticação a cada leitura.
+- **Cofre do app preso ao aparelho** (desde 09/12/2026): as chaves de pareamento,
+  o token de backup e o número guardado na trilha usam a chave do Keystore deste
+  app. Reinstalar com **outra assinatura** ou restaurar noutro celular troca a
+  chave, e o que foi gravado antes não abre mais — o app diz `CHAVE_TROCADA` e pede
+  para parear/digitar de novo em vez de regravar calado. Não há como recuperar o
+  valor antigo, nem por backup: `allowBackup="false"`.
+- **Teto por programa, não por celular**: com as duas origens pareadas, a cota de
+  300 SMS do dia é contada à parte para PDV e Hub. No pior caso o celular envia
+  600 mensagens num dia. A contagem antiga, da loja inteira, vale para uma origem
+  que ainda não contou nada (para a separação não devolver cota já gasta).
 - AccessDenied em .dex no Windows: em alguns ambientes (antivírus, IDE) o erro pode ocorrer. Mitigações: `build.bat clean`, fechar o Android Studio, `--max-workers=1`, `org.gradle.workers.max=1`. Como último recurso, o administrador da máquina libera a pasta do projeto no painel do antivírus; o repositório não traz script que altere o antivírus.
 - Envio depende de chip/SIM e permissão SEND_SMS. O switch **App ativo** é
   checado no serviço de rede; pedido com o app pausado é recusado com aviso.
@@ -274,9 +334,9 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
 
 ## Possível evolução
 
-- Implementar no Gaspar/PDV o envio de `confirmar_operacao` e a rota
-  `/api/mobile/confirmacao`, com prazo e trilha de auditoria no computador, e o
-  envio do token no aviso de backup.
+- Implementar no Gaspar/PDV o envio de `confirmar_operacao` — a rota
+  `/api/mobile/confirmacao` já existe no tronco do mascote (09/12/2026) — com prazo
+  e trilha de auditoria no computador, e o envio do token no aviso de backup.
 - Testar em aparelho real: biometria, PIN, SMS com chip, QR lido por outro
   celular, notificação com tela bloqueada e reenvio da decisão com o PC
   desligado.

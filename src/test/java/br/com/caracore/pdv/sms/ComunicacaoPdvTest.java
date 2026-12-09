@@ -33,6 +33,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
 
 public class ComunicacaoPdvTest {
+    /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
+    private static final CifraDaBanca CASA = new CifraDaBanca("chave-do-aparelho");
+
     private static final String SEGREDO = "Z2FzcGFyLXBvbnRlLWN1cnRh";
     private final PreferenciasDeTeste guarda = new PreferenciasDeTeste();
     private final LinkedBlockingQueue<String[]> recebidos = new LinkedBlockingQueue<>();
@@ -43,6 +46,7 @@ public class ComunicacaoPdvTest {
     private final AtomicReference<Exception> erroServidor = new AtomicReference<>();
     private MockedStatic<Base64> base64;
     private MockedStatic<PdvSmsLogger> logs;
+    private MockedStatic<CifraDoKeystore> cifra;
 
     @Before
     public void iniciar() throws Exception {
@@ -52,6 +56,10 @@ public class ComunicacaoPdvTest {
         base64.when(() -> Base64.encodeToString(any(byte[].class), anyInt()))
                 .thenAnswer(c -> java.util.Base64.getEncoder().encodeToString((byte[]) c.getArgument(0)));
         logs = mockStatic(PdvSmsLogger.class);
+        // as classes de produto constroem as preferencias sozinhas: aqui elas usam a cifra
+        // da maquina em vez do Keystore, que nao existe num teste de maquina.
+        cifra = mockStatic(CifraDoKeystore.class);
+        cifra.when(() -> CifraDoKeystore.doAparelho()).thenReturn(CASA);
         servidor = new ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"));
         linha = new Thread(this::atender, "pdv-http-de-teste");
         linha.setDaemon(true);
@@ -70,6 +78,7 @@ public class ComunicacaoPdvTest {
                 throw new AssertionError("servidor de teste falhou", erroServidor.get());
             }
         } finally {
+            if (cifra != null) cifra.close();
             if (logs != null) logs.close();
             if (base64 != null) base64.close();
         }
@@ -124,7 +133,7 @@ public class ComunicacaoPdvTest {
         assertFalse(E2EKeySender.send(guarda.contexto));
         parear();
         assertFalse(E2EKeySender.send(guarda.contexto));
-        new SmsPreferences(guarda.contexto).setE2eKeys("privada-ficticia", "publica-ficticia", null, null);
+        new SmsPreferences(guarda.contexto, CASA).setE2eKeys("privada-ficticia", "publica-ficticia", null, null);
         assertTrue(E2EKeySender.send(guarda.contexto));
         String[] chamada = proxima();
         assertEquals("/api/mobile/key", chamada[1]);
@@ -193,7 +202,7 @@ public class ComunicacaoPdvTest {
     }
 
     private void parear() {
-        SmsPreferences prefs = new SmsPreferences(guarda.contexto);
+        SmsPreferences prefs = new SmsPreferences(guarda.contexto, CASA);
         prefs.setPdvBaseUrl(url() + "/");
         prefs.setGatewaySharedSecret(SEGREDO);
     }

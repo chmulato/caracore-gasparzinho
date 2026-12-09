@@ -286,10 +286,10 @@ public class GatewayListenerService extends Service {
                 }
             }
             SmsDispatch.Ack resultado = SmsDispatch.enviar(
-                    new SmsLocalState(this), new PhoneRadio(this), jobId, seq, number, message);
+                    new SmsLocalState(this), new PhoneRadio(this), productora, jobId, seq, number, message);
             if (resultado.ok()) {
                 // o comprovante do radio volta por aqui, nao pela ponte de e-mail
-                new TrilhaDoPedido(new PreferenciasChaveValor(this))
+                new TrilhaDoPedido(new PreferenciasChaveValor(this), CifraDoKeystore.doAparelho())
                         .registrar(jobId, productora, TrilhaDoPedido.CANAL_WIFI, number, "");
                 ack.put("ok", true);
                 ack.put("status", resultado.status());

@@ -22,6 +22,8 @@ import static org.junit.Assert.assertTrue;
  * a do Hub.
  */
 public class EmailBridgeTest {
+    /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
+    private static final CifraDaBanca CIFRA = new CifraDaBanca("chave-do-aparelho");
 
     /** As mesmas chaves de teste dos vetores da cifra: nada aqui e segredo de producao. */
     private static final String CHAVE_PDV = "csQIe53lPqgTl+lCJvdRNPUUlSPRQR6Vi5a/w6EjR0w=";
@@ -515,7 +517,7 @@ public class EmailBridgeTest {
                 .atender();
         Bancada.SaidaFalsa recusada = new Bancada.SaidaFalsa().atender();
         recusada.respostaDoDestinatario = "550 5.7.1 caixa cheia";
-        EmailMemoria memoria = new EmailMemoria(store);
+        EmailMemoria memoria = new EmailMemoria(store, CIFRA);
         DespachoFalso despacho = new DespachoFalso();
         assertEquals(2, ponte(caixa, recusada, memoria, despacho, soPdv()).umaVolta());
         assertEquals("o que o servidor recusou fica na fila", 2, memoria.comprovantesNaFila());
@@ -523,7 +525,7 @@ public class EmailBridgeTest {
         recusada.esperar(1);
 
         // o android mata o servico e comeca tudo de novo, com a mesma guarda
-        EmailMemoria depois = new EmailMemoria(store);
+        EmailMemoria depois = new EmailMemoria(store, CIFRA);
         assertEquals(2, depois.comprovantesNaFila());
         Bancada.CaixaFalsa vazia = new Bancada.CaixaFalsa().atender();
         Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();

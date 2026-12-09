@@ -21,6 +21,10 @@ import java.util.List;
  * leitura e cada mudanca voltam na guarda antes de mexer: sem isto o servico poderia
  * reescrever a fila do jeito que a viu e deitar fora o comprovante que acabou de
  * entrar.
+ *
+ * O numero de telefone da fila nao fica em claro: entra cifrado pela chave do aparelho
+ * ({@link TelefoneGuardado}) e volta a ser numero quando o comprovante sai. A referencia,
+ * o estado e a caixa de destino continuam legiveis, porque sao o que a tela mostra.
  */
 public final class EmailMemoria implements EmailBridge.Memoria {
 
@@ -36,6 +40,7 @@ public final class EmailMemoria implements EmailBridge.Memoria {
     private static final String CHAVE_FILA = "gaspar.email.fila";
 
     private final ChaveValor store;
+    private final CarimboDeFormato.Cifra cifra;
     private final List<String> carimbos = new ArrayList<>();
     private final List<EmailBridge.Comprovante> fila = new ArrayList<>();
     private int uidLido;
@@ -44,8 +49,13 @@ public final class EmailMemoria implements EmailBridge.Memoria {
     /** true quando a guarda tinha linha que nao abriu: ela sai na proxima escrita. */
     private boolean linhaRuim;
 
-    public EmailMemoria(ChaveValor store) {
+    /**
+     * @param store a guarda de texto das preferencias da ponte
+     * @param cifra a cifra do numero de telefone: em producao a do Keystore, no teste a da maquina
+     */
+    public EmailMemoria(ChaveValor store, CarimboDeFormato.Cifra cifra) {
         this.store = store;
+        this.cifra = cifra;
         recarregar();
     }
 
@@ -217,7 +227,7 @@ public final class EmailMemoria implements EmailBridge.Memoria {
         try {
             corpo.put("o", c.origem);
             corpo.put("r", c.referencia);
-            corpo.put("p", c.para);
+            corpo.put("p", TelefoneGuardado.selar(cifra, c.para));
             corpo.put("e", c.estado);
             corpo.put("d", c.destino);
             corpo.put("q", c.quandoEmSegundos);
@@ -236,7 +246,7 @@ public final class EmailMemoria implements EmailBridge.Memoria {
                 return null;
             }
             return new EmailBridge.Comprovante(corpo.optString("o", ""), referencia,
-                    corpo.optString("p", ""), corpo.optString("e", ""),
+                    TelefoneGuardado.abrir(cifra, corpo.optString("p", "")), corpo.optString("e", ""),
                     corpo.optString("d", ""), (long) corpo.optDouble("q", 0d));
         } catch (Exception naoAbriu) {
             // no Android o JSONException e de execucao; na maquina de testes e verificado

@@ -169,7 +169,8 @@ public class EmailActivity extends Activity {
                     ativa && ajustes.estaConfigurada() ? R.color.status_on : R.color.status_off, getTheme()));
         }
         if (textFila != null) {
-            int naFila = new EmailMemoria(new PreferenciasChaveValor(this)).comprovantesNaFila();
+            int naFila = new EmailMemoria(new PreferenciasChaveValor(this),
+                    CifraDoKeystore.doAparelho()).comprovantesNaFila();
             textFila.setText(naFila == 0 ? getString(R.string.email_fila_vazia)
                     : getString(R.string.email_fila, naFila));
         }

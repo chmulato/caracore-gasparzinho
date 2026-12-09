@@ -24,7 +24,22 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
-## Estado da bancada em 2026-12-01
+## Estado da bancada em 2026-12-09
+
+* A suite `testDebugUnitTest`, executada na arvore deste lote (sem configuracao de
+  assinatura), terminou com **261 testes, nenhuma falha, nenhum erro e nenhum
+  ignorado**, em 26 classes de teste. O `assembleDebug` rodou junto e gerou so o
+  APK de teste `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (2.555.988 B, nao
+  assinado).
+* O relatorio JaCoCo unitario registrou **2023 de 4106 linhas (49,269362%)**. A
+  verificacao de cobertura falhou corretamente: o alvo e **mais de 80%**.
+* Esta matriz registra 96 cenarios: 41 implementados, 29 parciais e 26 pendentes.
+  Os seis novos (RN-46 a RN-51) cobrem o lote medido nesta data: segredo e numero
+  cifrados em repouso, cota e anti-repeticao por origem, barra contada por caractere.
+* A bancada de maquina nao cobre Keystore de verdade, radio, biometria, instalador
+  nem servico real; o que antes dependia de Robolectric segue pendente.
+
+## Estado da bancada em 2026-12-01 (historico, superado pelo bloco acima)
 
 * A suite `testDebugUnitTest`, executada em copia isolada sem configuracao de
   assinatura, terminou com **241 testes, nenhuma falha e nenhum ignorado**.
@@ -58,7 +73,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-05a | Boot com gateway pareado e ativo ou sem uma dessas condicoes | Inicializacao do servico gateway | Pendente |
 | RN-05b | Boot com ponte de e-mail ativa ou inativa | Inicializacao do servico da ponte | Pendente |
 | RN-06 | Chaves e origens PDV/HUB pareadas, ausentes ou trocadas | Aceitacao do comando apenas pelo pareamento autorizado | Parcial: [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `cadaProdutoAbreComaSuaChave`, `origemTrocadaNaoChegaAoRadio`; entrada real pelo servico nao exercitada |
-| RN-07a | Chave especifica ausente ou presente com chave legada configurada | Chave escolhida para a origem | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESuaTrocaLimpaRepeticoes` |
+| RN-07a | Chave especifica ausente ou presente com chave legada configurada | Chave escolhida para a origem | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem` |
 | RN-07b | Comando sem origem declarada usa chave que abriu o envelope | Origem atribuida ao comando pelo gateway | Pendente: `PareamentoPorOrigemTest` verifica autorizacao sem origem, nao a atribuicao pelo servico |
 | RN-08 | Descoberta UDP com mensagem reconhecida ou alheia | Resposta de descoberta somente para mensagem reconhecida | Pendente |
 | RN-09a | Quadro TCP com tamanho zero, negativo, ate 65536 ou maior | Aceitacao ou descarte do quadro pelo gateway | Pendente |
@@ -158,6 +173,17 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-44d | Tamanho do APK igual ou diferente do anunciado, ou acima do teto | Aceitacao do tamanho baixado | Parcial: [DescarregaApkTest](src/test/java/br/com/caracore/pdv/sms/DescarregaApkTest.java) `tamanhoQueNAoBateComAnuncioErecusado`, `pacoteAcimaDoTetoDoCelularErecusado`, `baixaEGuardaComONomeQueObuildProduz`; limite exato pendente |
 | RN-44e | Hash do APK baixado ou local igual ou diferente do anunciado | Aceitacao da integridade do arquivo | Implementado: [DescarregaApkTest](src/test/java/br/com/caracore/pdv/sms/DescarregaApkTest.java) `shaDiferenteDoAnunciadoApagaOTrechoEBloqueiaAInstalacao`, `confereArquivoQueJaEstaNoCelular`; a conferencia final do antigo item 45 pertence a esta mesma RN |
 | RN-45 | Instalacao com permissao Android concedida ou negada | Abertura do instalador ou solicitacao de permissao | Pendente |
+
+## Repouso cifrado e isolamento por origem (medido em 2026-12-09)
+
+| RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
+|---|---|---|---|
+| RN-46 | Segredo de pareamento ou token de backup ausente, gravado em claro por versao anterior, ou ja no cofre | Persistencia so cifrada e no arquivo proprio, com migracao na primeira leitura | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `segredosNaoFicamEmClaroNasPreferencias`, `segredoEmClaroDeVersaoAnteriorMigraParaOCofre`; a chave do Keystore do aparelho nao e exercitada em maquina |
+| RN-47 | Chave do aparelho trocada, blob danificado, formato mais novo ou nada gravado | Estado nomeado, sem regravar segredo no lugar | Implementado: [CarimboDeFormatoTest](src/test/java/br/com/caracore/pdv/sms/CarimboDeFormatoTest.java) `chaveTrocadaDoAparelhoDizChaveTrocada`, `blobDanificadoComChaveBoaDizDano`, `formatoMaisNovoNuncaEAbertoPorEstaVersao`, `nadaGuardadoDizNenhum`; [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `chaveTrocadaNaoDevolveSegredoEMasNaoGravaOutroNoLugar` |
+| RN-48 | Numero de telefone gravado agora, legado em claro, ou com a chave trocada, na trilha e na fila | Ausencia de numero em claro na guarda e no log | Implementado: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `oNumeroNaoDormeEmClaroNaBarra`, `linhaDeAntesComNumeroEmClaroAindaAbre`, `chaveTrocadaDevolveATilhaSemONumero`; [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `oNumeroNaoDormeEmClaroNaFila`, `linhaDeAntesComNumeroEmClaroAindaAbre`, `chaveTrocadaDevolveAFilaSemONumero` |
+| RN-49 | Cota do dia gasta por uma origem, pela outra, ou por origem que ainda nao contou nada | Consumo independente por origem, com heranca da conta da loja na primeira vez | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `cotaDoDiaUmaOrigemNaoEsgotaAOutra`, `origemQueAindaNaoContouHerdaAContaDaLojaInteira` |
+| RN-50 | Re-pareamento de uma origem com a outra ja registrada | Sequencia e ids ja vistos da outra origem preservados | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem`, `pedidoVistoPorUmaOrigemNaoEContadoComoNovoParaAOutra` |
+| RN-51 | Texto de 480 caracteres em letras, com emoji, ou um a mais que a barra | Aceitacao contada por caractere, nao por unidade UTF-16 | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `barraDeTextoContaCaracteresNaoUnidadesUtf16` |
 
 ## Evidencia complementar de fluxos
 

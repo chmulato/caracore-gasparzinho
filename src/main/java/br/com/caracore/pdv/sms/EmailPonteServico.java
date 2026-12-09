@@ -70,7 +70,7 @@ public class EmailPonteServico extends Service {
 
     private void rodar() {
         ChaveValor store = new PreferenciasChaveValor(this);
-        EmailMemoria memoria = new EmailMemoria(store);
+        EmailMemoria memoria = new EmailMemoria(store, CifraDoKeystore.doAparelho());
         EmailPreferencias ajustes = new EmailPreferencias(this);
         EmailBridge ponte = new EmailBridge(new TlsDaPonte(), ajustes.configuracao(), ajustes,
                 new B64DoAparelho(), new EmailDespacho(this, store), memoria);

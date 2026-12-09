@@ -20,14 +20,15 @@ public final class Comprovantes {
 
     public static boolean devolver(Context context, String jobId, String status, String detalhe) {
         ChaveValor store = new PreferenciasChaveValor(context);
-        TrilhaDoPedido.Registro trilha = new TrilhaDoPedido(store).de(jobId);
+        TrilhaDoPedido.Registro trilha = new TrilhaDoPedido(store, CifraDoKeystore.doAparelho()).de(jobId);
         String estado = EmailEnvelope.estadoDoRadio(status);
         if (!voltaPeloEmail(trilha, status)) {
             return SmsReceiptSender.send(context, jobId, status, detalhe);
         }
         // a saida SMTP e do servico da ponte: aqui so entra na fila, para nao perder aviso sem rede
-        new EmailMemoria(store).anotarComprovante(new EmailBridge.Comprovante(trilha.origem,
-                trilha.jobId, trilha.para, estado, trilha.destino, System.currentTimeMillis() / 1000L));
+        new EmailMemoria(store, CifraDoKeystore.doAparelho()).anotarComprovante(
+                new EmailBridge.Comprovante(trilha.origem,
+                        trilha.jobId, trilha.para, estado, trilha.destino, System.currentTimeMillis() / 1000L));
         return true;
     }
 }

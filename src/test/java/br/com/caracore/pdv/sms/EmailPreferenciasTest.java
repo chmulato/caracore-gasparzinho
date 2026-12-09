@@ -12,6 +12,9 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
 public class EmailPreferenciasTest {
+    /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
+    private static final CifraDaBanca CASA = new CifraDaBanca("chave-do-aparelho");
+
     private final PreferenciasDeTeste guarda = new PreferenciasDeTeste();
     private final EmailPreferencias prefs = new EmailPreferencias(guarda.contexto);
 
@@ -78,10 +81,15 @@ public class EmailPreferenciasTest {
             cofre.when(() -> EmailKeystore.senhaDeApp(guarda.contexto)).thenReturn("senha-ficticia");
             assertEquals("senha-ficticia", prefs.senhaDeApp());
         }
-        SmsPreferences sms = new SmsPreferences(guarda.contexto);
+        SmsPreferences sms = new SmsPreferences(guarda.contexto, CASA);
         sms.setGatewaySharedSecret("legado");
         sms.setGatewaySecretFor("PDV", "pareamento-pdv");
-        assertEquals("pareamento-pdv", prefs.chaveDaPonte("PDV"));
-        assertEquals("legado", prefs.chaveDaPonte("HUB"));
+        // a leitura sai por uma preferencia construida pela propria ponte, com a cifra do
+        // aparelho: sem celular no meio, entra aqui a cifra da maquina.
+        try (MockedStatic<CifraDoKeystore> cifra = mockStatic(CifraDoKeystore.class)) {
+            cifra.when(() -> CifraDoKeystore.doAparelho()).thenReturn(CASA);
+            assertEquals("pareamento-pdv", prefs.chaveDaPonte("PDV"));
+            assertEquals("legado", prefs.chaveDaPonte("HUB"));
+        }
     }
 }

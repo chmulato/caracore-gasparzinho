@@ -35,6 +35,9 @@ final class PreferenciasDeTeste {
         when(preferencias.getBoolean(anyString(), org.mockito.ArgumentMatchers.anyBoolean()))
                 .thenAnswer(c -> valores.containsKey(c.getArgument(0))
                         ? valores.get(c.getArgument(0)) : c.getArgument(1));
+        // a existencia da chave importa: cota e sequencia por origem herdam a lista de
+        // antes so na primeira vez, e sem este conferir tudo viraria heranca para sempre.
+        when(preferencias.contains(anyString())).thenAnswer(c -> valores.containsKey(c.getArgument(0)));
         when(editor.putString(anyString(), nullable(String.class))).thenAnswer(c -> guardar(c.getArgument(0), c.getArgument(1)));
         when(editor.putInt(anyString(), anyInt())).thenAnswer(c -> guardar(c.getArgument(0), c.getArgument(1)));
         when(editor.putLong(anyString(), anyLong())).thenAnswer(c -> guardar(c.getArgument(0), c.getArgument(1)));

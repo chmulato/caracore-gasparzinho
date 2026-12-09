@@ -2,6 +2,8 @@ package br.com.caracore.pdv.sms;
 
 import android.content.Intent;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -13,9 +15,26 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 public class BackupUpdateReceiverTest {
+    /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
+    private static final CifraDaBanca CASA = new CifraDaBanca("chave-do-aparelho");
+
     private final PreferenciasDeTeste guarda = new PreferenciasDeTeste();
-    private final SmsPreferences prefs = new SmsPreferences(guarda.contexto);
+    private final SmsPreferences prefs = new SmsPreferences(guarda.contexto, CASA);
     private final BackupUpdateReceiver receptor = mock(BackupUpdateReceiver.class, CALLS_REAL_METHODS);
+    private MockedStatic<CifraDoKeystore> cifra;
+
+    @Before
+    public void cifraDaBancaNoLugarDoKeystore() {
+        // o receptor constroi as proprias preferencias: sem celular, a cifra entra pela
+        // porta unica que CifraDoKeystore abre para isso.
+        cifra = mockStatic(CifraDoKeystore.class);
+        cifra.when(() -> CifraDoKeystore.doAparelho()).thenReturn(CASA);
+    }
+
+    @After
+    public void devolveACifra() {
+        cifra.close();
+    }
 
     @Test
     public void ignoraAvisoSemAcaoOuTokenCorreto() {
