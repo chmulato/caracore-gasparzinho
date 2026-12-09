@@ -118,9 +118,9 @@ jobs:
           done < <(git ls-files | grep -Ei '\.(apk|aab)$' || true)
           exit "$segredo"
 
-      # O piso de 80% de linhas mora no build.gradle: a guarda exigir a suite
-      # completa sem filtro e o verificador le o relatorio XML. Pedir apenas o
-      # verificador puxa a cadeia inteira (testes -> guarda -> relatorio).
+      # O piso de 80% de linhas mora no build.gradle: a guarda exige a suíte
+      # completa sem filtro e o verificador lê o relatório XML. Pedir apenas o
+      # verificador puxa a cadeia inteira (testes -> guarda -> relatório).
       - name: Analisar, testar e conferir a cobertura
         shell: bash
         run: |
@@ -130,6 +130,21 @@ jobs:
             lintDebug testDebugUnitTest \
             conferirDadosDeCobertura jacocoDebugUnitTestReport \
             jacocoDebugUnitTestCoverageVerification
+
+      # O último contador LINE do relatório é o do relatório inteiro: os
+      # anteriores são por método, por classe e por pacote.
+      - name: Imprimir a cobertura medida
+        shell: bash
+        run: |
+          set -euo pipefail
+          XML="build/reports/jacoco/jacocoDebugUnitTestReport/jacocoDebugUnitTestReport.xml"
+          ultimo=$(grep -oE '<counter type="LINE" missed="[0-9]+" covered="[0-9]+"/>' "$XML" | tail -1)
+          cobertas=$(grep -oE 'covered="[0-9]+"' <<< "$ultimo" | grep -oE '[0-9]+')
+          perdidas=$(grep -oE 'missed="[0-9]+"' <<< "$ultimo" | grep -oE '[0-9]+')
+          total=$(( cobertas + perdidas ))
+          piso=$(( total * 4 / 5 + 1 ))
+          percentual=$(( cobertas * 10000 / total ))
+          echo "Cobertura de linhas: $cobertas de $total ($(( percentual / 100 )),$(printf %02d $(( percentual % 100 )))%). O piso exige $piso e sobram $(( cobertas - piso )) linhas."
 
       - name: Compilar APK debug
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/android-v')
