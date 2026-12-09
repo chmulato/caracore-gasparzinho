@@ -16,7 +16,7 @@ nenhuma delas se antecipa aqui.
 | Aplicativo | 2.0 (código 9), minSdk 24, targetSdk/compileSdk 35 — `build.gradle:24-31` |
 | Tronco deste repositório | `master` |
 | Bancada local (JVM, sem aparelho) | **261 testes, 26 classes, 0 falhas, 0 erros, 0 ignorados**; cobertura de linhas 2023 de 4106 = 49,27% |
-| Esteira | `App Android` dispara em `main` e `master` desde o lote do gatilho; o run de `master` ainda está bloqueado pela guarda de pacotes versionados (ver §6) |
+| Esteira | `App Android` dispara em `main` e `master` desde o lote do gatilho; desde 09/12/2026 a guarda de pacotes aceita o arquivo de versões declarado e reprova o resto (ver §6) |
 | Gaspar no computador | tronco `2615099`, que já recebe `POST /api/mobile/confirmacao` (`gaspar/sms/server.py:366`) |
 
 ## 1. Conexão e despacho na rede local
@@ -195,12 +195,19 @@ nenhuma delas se antecipa aqui.
 
 ## 6. Estado conhecido da esteira neste lote
 
-O run `App Android` de `master` falha no passo
-[Conferir que segredo não foi versionado](../.github/workflows/android.yml), porque
-a guarda reprova qualquer `.apk`/`.aab` versionado e este repositório arquiva de
-propósito 14 pacotes em `releases/archive/`. Enquanto isso não for decidido, o
-placar que vale é o da **bancada local** (§"Onde este registro foi escrito"), e a
-validação de campo deste documento não pode ser substituída por run de CI.
+Em 09/12/2026 a guarda
+[Conferir que segredo não foi versionado](../.github/workflows/android.yml) foi
+estreitada em vez de removida: continua vermelha para `keystore.properties`,
+`*.keystore`, `*.jks` e para qualquer `.apk`/`.aab` fora do arquivo de versões, e
+passa a aceitar os 14 pacotes já arquivados em `releases/archive/android-v*/`
+desde que o nome do pacote confira com a versão da própria pasta. A regra de
+custódia é a de
+[arquivo-de-versoes-android.md](./arquivo-de-versoes-android.md), onde não entra
+chave, certificado nem keystore. O passo deixa de reprovar o estado de `master`,
+o que foi conferido contra a listagem versionada de `git ls-files` deste lote.
+O placar que vale para o app continua sendo o da **bancada local** (§"Onde este
+registro foi escrito"), e a validação de campo deste documento não pode ser
+substituída por run de CI.
 
 ## 7. Como fechar um bloco
 
