@@ -105,6 +105,20 @@ public class ReligaAoReiniciarTest {
                 bancada.getAllStartedServices().isEmpty());
     }
 
+    @Test
+    public void ponteDeEmailDesligadaNaoReligaMesmoComPareamento() {
+        pareiaLojaAntiga(PareamentoPorOrigem.PDV);
+        new SmsPreferences(contexto).setAtivo(true);
+        new EmailPreferencias(contexto).setAtiva(false);
+
+        religa(ligado());
+
+        assertEquals("so o que a loja ligou volta a subir", 1, bancada.getAllStartedServices().size());
+        assertEquals("a ponte de e-mail desligada nao sobe junto com o ouvidor",
+                GatewayListenerService.class.getName(),
+                bancada.getAllStartedServices().get(0).getComponent().getClassName());
+    }
+
     // ------------------------------------------------------------------ miudezas
 
     private void religa(Intent intent) {

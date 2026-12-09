@@ -26,18 +26,40 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
 ## Estado da bancada em 2026-12-09
 
-* A suite `testDebugUnitTest`, executada na arvore deste lote (sem configuracao de
-  assinatura), terminou com **261 testes, nenhuma falha, nenhum erro e nenhum
-  ignorado**, em 26 classes de teste. O `assembleDebug` rodou junto e gerou so o
-  APK de teste `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (2.555.988 B, nao
-  assinado).
-* O relatorio JaCoCo unitario registrou **2023 de 4106 linhas (49,269362%)**. A
-  verificacao de cobertura falhou corretamente: o alvo e **mais de 80%**.
-* Esta matriz registra 96 cenarios: 41 implementados, 29 parciais e 26 pendentes.
-  Os seis novos (RN-46 a RN-51) cobrem o lote medido nesta data: segredo e numero
-  cifrados em repouso, cota e anti-repeticao por origem, barra contada por caractere.
+* A bateria completa rodou com `--rerun-tasks` na arvore deste lote (`lintDebug`,
+  `testDebugUnitTest`, `conferirDadosDeCobertura`, `jacocoDebugUnitTestReport` e
+  `jacocoDebugUnitTestCoverageVerification`) e terminou sem falha: **503 testes,
+  nenhuma falha, nenhum erro e nenhum ignorado**, em 52 classes de teste, em
+  2m 3s de build.
+* O relatorio JaCoCo unitario registrou **3601 de 4106 linhas (87,7009%)** na
+  bateria que correu sobre a arvore final deste lote. A verificacao de cobertura
+  **passou**: o alvo e **mais de 80%** e a folga medida e de 316 linhas sobre o
+  minimo de 3285. A corrida imediatamente anterior, com o mesmo codigo, marcou
+  **3605 de 4106 (87,7983%)**: quatro linhas de oscilacao entre duas execucoes da
+  mesma arvore, e o piso folgado nas duas. O `lintDebug` reportou **0 erros e 54
+  avisos**. Nenhum APK foi empacotado nesta bateria.
+* Esta matriz registra 96 cenarios: **48 implementados, 30 parciais e 18
+  pendentes**.
+* Os doze testes novos deste lote fecham RN-07b, RN-08, RN-09a e RN-09b em
+  [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java),
+  que sobe o servico pareado e fala com ele por soquete de verdade em 127.0.0.1,
+  sem aparelho e sem rede externa; e acrescentam a variacao da ponte de e-mail
+  desligada a [ReligaAoReiniciarTest](src/test/java/br/com/caracore/pdv/sms/ReligaAoReiniciarTest.java).
+  RN-05a e RN-19b ja tinham teste especifico e esta matriz os marcava como
+  pendentes: a correcao ai e de registro, nao de codigo. RN-38 segue **parcial**
+  porque a variacao de timeout nao se exercita na JVM sem sair do loopback, e o
+  oraculo do timeout e o mesmo da recusada.
 * A bancada de maquina nao cobre Keystore de verdade, radio, biometria, instalador
   nem servico real; o que antes dependia de Robolectric segue pendente.
+* **Regravado na mesma data:** uma versao anterior deste mesmo bloco registrava
+  **261 testes em 26 classes**, **2023 de 4106 linhas (49,269362%)** com a
+  verificacao de cobertura **falhando**, matriz em **41 implementados, 29
+  parciais e 26 pendentes**, e um `assembleDebug` que gerou o APK de teste
+  `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (2.555.988 B, nao assinado).
+  Esses valores foram medidos em arvore anterior a deste lote e ficam aqui como
+  registro do que se leu entao; o estado medido agora e o dos tres primeiros
+  itens. A linha 50 desta matriz, que fala de 90 cenarios, esta dentro do bloco
+  de 2026-12-01 ja rotulado como historico e nao foi alterada.
 
 ## Estado da bancada em 2026-12-01 (historico, superado pelo bloco acima)
 
@@ -70,14 +92,14 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-03a | Aparelho com ou sem recurso de telefonia | Instalabilidade conforme requisito do manifesto | Pendente |
 | RN-03b | Aparelho com ou sem camera | Instalabilidade conforme camera opcional no manifesto | Pendente |
 | RN-04 | Ajuste de economia de bateria solicitado | Acao Android de ajuste apresentada | Pendente |
-| RN-05a | Boot com gateway pareado e ativo ou sem uma dessas condicoes | Inicializacao do servico gateway | Pendente |
-| RN-05b | Boot com ponte de e-mail ativa ou inativa | Inicializacao do servico da ponte | Pendente |
+| RN-05a | Boot com gateway pareado e ativo ou sem uma dessas condicoes | Inicializacao do servico gateway | Implementado: [ReligaAoReiniciarTest](src/test/java/br/com/caracore/pdv/sms/ReligaAoReiniciarTest.java) `celularSemPareamentoNaoAcendeOuvidorDaLoja`, `comPareamentoERadioLigadoReligaOAguiaDaLoja`, `radioDesligadoNaoReligaOOuvidorMesmoComPareamento` |
+| RN-05b | Boot com ponte de e-mail ativa ou inativa | Inicializacao do servico da ponte | Implementado: [ReligaAoReiniciarTest](src/test/java/br/com/caracore/pdv/sms/ReligaAoReiniciarTest.java) `comAPonteDeEmailLigadaReligaATambem`, `comOsDoisLigadosReligaOsDois`, `ponteDeEmailDesligadaNaoReligaMesmoComPareamento` |
 | RN-06 | Chaves e origens PDV/HUB pareadas, ausentes ou trocadas | Aceitacao do comando apenas pelo pareamento autorizado | Parcial: [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `cadaProdutoAbreComaSuaChave`, `origemTrocadaNaoChegaAoRadio`; entrada real pelo servico nao exercitada |
 | RN-07a | Chave especifica ausente ou presente com chave legada configurada | Chave escolhida para a origem | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem` |
-| RN-07b | Comando sem origem declarada usa chave que abriu o envelope | Origem atribuida ao comando pelo gateway | Pendente: `PareamentoPorOrigemTest` verifica autorizacao sem origem, nao a atribuicao pelo servico |
-| RN-08 | Descoberta UDP com mensagem reconhecida ou alheia | Resposta de descoberta somente para mensagem reconhecida | Pendente |
-| RN-09a | Quadro TCP com tamanho zero, negativo, ate 65536 ou maior | Aceitacao ou descarte do quadro pelo gateway | Pendente |
-| RN-09b | Recepcao TCP interrompida ou com timeout | Encerramento do atendimento sem despachar comando incompleto | Pendente |
+| RN-07b | Comando sem origem declarada usa chave que abriu o envelope | Origem atribuida ao comando pelo gateway | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `pedidoSemOrigemFicaComQuemEscreveuAChave`, `pedidoComOrigemVaziaTambemFicaComQuemEscreveuAChave`, `pedidoComOrigemDeOutraLojaNaoEntraNaFila`; antes so a autorizacao sem origem, em [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `oLegadoDeUmaChaveSoContinuaValendo` |
+| RN-08 | Descoberta UDP com mensagem reconhecida ou alheia | Resposta de descoberta somente para mensagem reconhecida | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `descobertaReconhecidaRecebeQuemEAPortaDaLoja`, `descobertaAlheiaNaoRecebeResposta` |
+| RN-09a | Quadro TCP com tamanho zero, negativo, ate 65536 ou maior | Aceitacao ou descarte do quadro pelo gateway | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `quadroNoTetoExatoAindaEAtendido`, `quadroUmaNotaAcimaDoTetoEIgnorado`, `tamanhoZeroONegativoNoCabecalhoNaoAbreNada` |
+| RN-09b | Recepcao TCP interrompida ou com timeout | Encerramento do atendimento sem despachar comando incompleto | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `cabecalhoIncompletoEncerraSemResponder`, `corpoIncompletoEncerraSemResponder`, `ligacaoMudaEEncerradaPeloCelular`; a variante do timeout custa os quinze segundos que o proprio servico espera |
 | RN-09c | Envelope de gateway com chave correta, errada ou conteudo alterado | Resultado da autenticacao e abertura da cifra | Parcial: [BridgeCryptoVectorsTest](src/test/java/br/com/caracore/pdv/sms/BridgeCryptoVectorsTest.java) `abreOMesmoPedidoQueOGasparEscreveu`, `chaveDeOutroPareamentoNaoAbreONossoEnvelope`; adulteracao do blob nao exercitada aqui |
 | RN-10 | QR de setup com campos obrigatorios validos, ausentes ou porta nao numerica; licenca opcional | Payload interpretado ou `null` | Implementado: [SetupPayloadTest](src/test/java/br/com/caracore/pdv/sms/SetupPayloadTest.java) `aceitaPareamentoComLicencaEFormaEnderecoDoPdv`, `aceitaPareamentoSemLicenca`, `recusaFormatoIncompletoOuDadosObrigatoriosAusentes`; o codigo nao valida faixa de IP nem porta |
 | RN-11 | Aplicacao de QR valido ou invalido na tela | Alteracao das preferencias somente para payload aceito | Pendente |
@@ -103,7 +125,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-18a | Permissao SMS presente ou negada | Resultado do portao de permissao | Parcial: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaSemPermissaoDeSms`; permissao real Android pendente |
 | RN-18b | Radio aceita ou lanca falha | Registro do pedido apenas apos envio aceito | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `aceitaPedidoValidoEPassaORadioLimpo`, `radioQuebradoNaoRegistraOPedido` |
 | RN-19a | Estado do radio traduzido para comprovante de e-mail | Estado traduzido da ponte | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `traduzOAEstadoDoRadioParaOAEstadoDaPonte`; callbacks reais pendentes |
-| RN-19b | Callback de envio ou entrega bem-sucedido ou com erro | Status de SMS registrado pelo receptor Android | Pendente |
+| RN-19b | Callback de envio ou entrega bem-sucedido ou com erro | Status de SMS registrado pelo receptor Android | Implementado: [ResultadoDoRadioTest](src/test/java/br/com/caracore/pdv/sms/ResultadoDoRadioTest.java) `radioQueSaiuVoltaComoEnviado`, `entregaAoClienteVoltaPelaCaixaDeQuemEscreveu`, `radioSemServicoDeCelularVoltaComoFalha`, `entregaQueAOperadoraNaoConfirmaVoltaComoEnviadoENaoComoPerda` |
 | RN-20a | Comprovante LAN sem dados necessarios ou com dados validos | Aceitacao do envio do comprovante | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `comprovanteCifradoRepeteUmaVezEEnviaOsCampos`; recusas por dados ausentes pendentes |
 | RN-20b | Primeira tentativa de comprovante falha e segunda tem sucesso ou falha | Numero de tentativas | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `comprovanteCifradoRepeteUmaVezEEnviaOsCampos`; duas falhas pendentes |
 | RN-21 | Pedido com trilha Wi-Fi ou e-mail e endereco de retorno presente ou ausente | Canal escolhido para retorno | Parcial: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `oComprovanteVoltaPeloEmailSoQuandoHaParaQuem`; entrega real pendente |
@@ -157,7 +179,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-37a | Conteudo QR Wi-Fi com caracteres normais ou reservados | Payload QR escapado | Implementado: [WifiQrTest](src/test/java/br/com/caracore/pdv/sms/WifiQrTest.java) `payloadSimples`, `escapaCaracteresReservados` |
 | RN-37b | Senha revelada e relogio ultrapassa 30 segundos | Senha deixa de ser exibida | Pendente |
 | RN-37c | Senha copiada permanece ou e substituida antes de 60 segundos | Limpeza da area de transferencia somente se ainda contem a senha | Pendente |
-| RN-38 | Teste TCP ao PDV com conexao bem-sucedida, recusada ou timeout | Estado apresentado na tela | Pendente |
+| RN-38 | Teste TCP ao PDV com conexao bem-sucedida, recusada ou timeout | Estado apresentado na tela | Parcial: [PainelDaRedeTest](src/test/java/br/com/caracore/pdv/sms/PainelDaRedeTest.java) `testarComComputadorNoArRespondeEDevolveOBotao`, `testarComComputadorDesligadoDizQueNadaResponde`, `testarComEnderecoQuebradoMostraOEnderecoCru`; a variante timeout nao se exercita na JVM sem sair do loopback e o oraculo e o mesmo da recusada (`WifiActivity.java:262-266`) |
 | RN-39a | Broadcast de backup com token ausente, incorreto ou valido | Aceitacao da atualizacao de backup | Implementado: [BackupUpdateReceiverTest](src/test/java/br/com/caracore/pdv/sms/BackupUpdateReceiverTest.java) `ignoraAvisoSemAcaoOuTokenCorreto`, `tokenValidoAtualizaBackupEStatusPadrao` |
 | RN-39b | Backup aceito com status ausente, vazio ou informado | Status persistido, `OK` se ausente ou vazio | Parcial: [BackupUpdateReceiverTest](src/test/java/br/com/caracore/pdv/sms/BackupUpdateReceiverTest.java) `tokenValidoAtualizaBackupEStatusPadrao`, `tokenValidoPreservaStatusDeErro`; status vazio pendente |
 | RN-40 | Canal desligado ou ligado ao consultar | Abertura de conexao somente com canal ligado | Parcial: [ClienteDeCanalTest](src/test/java/br/com/caracore/pdv/sms/ClienteDeCanalTest.java) `desligadoNaoAbreNenhumaConexao`; estado inicial persistido nao exercitado diretamente |
