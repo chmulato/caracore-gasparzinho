@@ -118,13 +118,18 @@ jobs:
           done < <(git ls-files | grep -Ei '\.(apk|aab)$' || true)
           exit "$segredo"
 
-      - name: Analisar e testar
+      # O piso de 80% de linhas mora no build.gradle: a guarda exigir a suite
+      # completa sem filtro e o verificador le o relatorio XML. Pedir apenas o
+      # verificador puxa a cadeia inteira (testes -> guarda -> relatorio).
+      - name: Analisar, testar e conferir a cobertura
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace --console=plain \
-            lintDebug testDebugUnitTest
+            lintDebug testDebugUnitTest \
+            conferirDadosDeCobertura jacocoDebugUnitTestReport \
+            jacocoDebugUnitTestCoverageVerification
 
       - name: Compilar APK debug
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/android-v')
