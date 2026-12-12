@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CaraCore PDV - Envio SMS</string>
+    <string name="app_name">Gasparzinho</string>
 
     <!-- Marca (header) -->
-    <string name="config_marca_titulo">CaraCore PDV</string>
-    <string name="config_marca_subtitulo">Envio SMS</string>
-    <string name="config_marca_slogan">Painel de controle</string>
+    <string name="config_marca_titulo">Gasparzinho</string>
+    <string name="config_marca_subtitulo">O mensageiro do Gaspar</string>
+    <string name="config_marca_slogan">Atende o PDV e o CaraCore Hub pela rede da loja</string>
 
     <!-- O que este app faz -->
     <string name="config_secao_o_que_faz">O que este app faz?</string>
-    <string name="config_o_que_faz_desc">Este aplicativo faz parte do sistema que mantém seu caixa em funcionamento quando a internet cai. O PDV CaraCore envia mensagens por este celular quando precisar. Mantenha o app instalado e com o interruptor ligado.</string>
+    <string name="config_o_que_faz_desc">Este é o Gasparzinho, o companheiro do Gaspar no celular. Ele liga este celular ao Gaspar que roda no computador da loja e envie as mensaginhas que o PDV ou o CaraCore Hub precisarem mandar pela rede local. Mantenha o app instalado e com o interruptor ligado.</string>
 
     <!-- Controle -->
     <string name="config_secao_controle">Controle</string>
-    <string name="config_status_ativo">Ativo — O PDV pode enviar mensagens por este celular.</string>
+    <string name="config_status_ativo">Ativo — o Gaspar pode enviar mensagens por este celular, atendendo o PDV e o CaraCore Hub.</string>
     <string name="config_status_inativo">Pausado — Nenhuma mensagem será enviada.</string>
     <string name="config_switch_label">Permitir envio de SMS</string>
-    <string name="config_switch_summary">Ligue para o PDV poder enviar; desligue para pausar.</string>
-    <string name="config_app_ativo_toast_ativado">Ativado. O PDV já pode enviar mensagens.</string>
-    <string name="config_app_ativo_toast_desativado">Pausado. O PDV não enviará mensagens por este celular.</string>
+    <string name="config_switch_summary">Ligue para o Gaspar poder enviar; desligue para pausar.</string>
+    <string name="config_app_ativo_toast_ativado">Ativado. O Gaspar já pode enviar mensagens por este celular.</string>
+    <string name="config_app_ativo_toast_desativado">Pausado. O Gaspar não enviará mensagens por este celular.</string>
     <string name="config_btn_bateria">Abrir configurações de bateria</string>
     <string name="config_bateria_ja">A bateria já está liberada para este app.</string>
     <string name="config_bateria_pedido">Na lista, escolha este app e marque Não otimizar (ou Sem restrições).</string>
@@ -26,13 +26,13 @@
 
     <!-- Ajuda (para leigos) -->
     <string name="config_ajuda_titulo">Precisa de ajuda?</string>
-    <string name="config_ajuda_desc">Mantenha o interruptor ligado e aceite a permissão de enviar SMS quando o celular pedir. O resto é automático. Este app é um complemento do PDV CaraCore.</string>
+    <string name="config_ajuda_desc">Mantenha o interruptor ligado e aceite a permissão de enviar SMS quando o celular pedir. O resto é automático. Este app é o companheiro do Gaspar no celular: ele atende o PDV e o CaraCore Hub.</string>
     <string name="config_versao">Versão %1$s</string>
 
     <!-- Menu lateral (gaveta) -->
     <string name="config_menu_abrir">Abrir o menu</string>
     <string name="menu_inicio">Início</string>
-    <string name="menu_ler_qr">Ler QR Code</string>
+    <string name="menu_ler_qr">Ligar ao Gaspar</string>
     <string name="menu_wifi">Wi‑Fi da loja</string>
     <string name="menu_email">Pedidos por e-mail</string>
     <string name="menu_ajuda">Ajuda</string>
@@ -58,11 +58,11 @@
     <string name="config_backup_token">Token do backup: %1$s</string>
     <string name="config_backup_token_nenhum">Token do backup: —</string>
     <string name="config_backup_token_copiar">Copiar token do backup</string>
-    <string name="config_backup_token_copiado">Token copiado. Informe no PDV para o status do backup aparecer aqui.</string>
+    <string name="config_backup_token_copiado">Token copiado. Informe no computador da loja para o status do backup aparecer aqui.</string>
     <string name="config_btn_verificar_usb">Verificar Conexão USB</string>
-    <string name="config_usb_ativa">Depuração USB: ativa. Conexão com o PDV operacional.</string>
+    <string name="config_usb_ativa">Depuração USB: ativa. Conexão com o computador operacional.</string>
     <string name="config_usb_inativa">Depuração USB: inativa. Ative em Opções do desenvolvedor.</string>
-    <string name="config_sms_permission_negada">A permissão de SMS é necessária para o PDV enviar mensagens por este celular.</string>
+    <string name="config_sms_permission_negada">A permissão de SMS é necessária para o Gaspar enviar mensagens por este celular.</string>
     <string name="config_notificacao_negada">Sem notificações, os pedidos de confirmação não aparecem.</string>
 
     <!-- Gateway Wi‑Fi (PDV ↔ APK) -->
@@ -70,18 +70,18 @@
     <string name="config_gateway_origem_titulo">Para qual programa é esta chave?</string>
     <string name="config_gateway_origem_pdv">CaraCore PDV</string>
     <string name="config_gateway_origem_hub">CaraCore Hub</string>
-    <string name="config_gateway_hint">Chave compartilhada (Base64) — mesma do PDV</string>
+    <string name="config_gateway_hint">Chave compartilhada (Base64) — a mesma do PDV ou do Hub</string>
     <string name="config_gateway_btn">Salvar e ligar</string>
     <string name="config_gateway_iniciado">Pronto. O computador dessa chave já pode usar este celular na rede Wi‑Fi.</string>
     <string name="config_gateway_apagada">Chave apagada para este programa.</string>
-    <string name="config_secao_pareamento">Ligar ao computador</string>
-    <string name="config_setup_qr_btn">Ler QR Code</string>
-    <string name="config_setup_qr_ajuda">Aponte a câmera do celular para o QR Code que aparece na tela do programa da loja. É o jeito mais fácil de ligar este celular ao computador.</string>
+    <string name="config_secao_pareamento">Ligar ao Gaspar no computador</string>
+    <string name="config_setup_qr_btn">Ligar ao Gaspar com QR Code</string>
+    <string name="config_setup_qr_ajuda">Aponte a câmera para o QR Code que o Gaspar mostra na tela do computador (PDV ou CaraCore Hub). É o jeito mais fácil de ligar este celular ao Gaspar.</string>
     <!-- Setup por QR -->
-    <string name="setup_scan_prompt">Aponte para o QR Code na tela do PDV</string>
+    <string name="setup_scan_prompt">Aponte para o QR Code do Gaspar na tela do computador</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>
-    <string name="setup_scan_invalid">QR Code inválido. Use o QR da tela de setup do PDV.</string>
-    <string name="setup_success">Configurado. PDV foi notificado.</string>
+    <string name="setup_scan_invalid">QR Code inválido. Use o QR que o Gaspar mostra na tela de setup.</string>
+    <string name="setup_success">Configurado. O Gaspar foi avisado.</string>
     <string name="setup_report_error">Configuração salva, mas o PC não recebeu o diagnóstico: %1$s</string>
 
     <!-- Marca -->
@@ -125,12 +125,12 @@
     <string name="wifi_qr">Gerar QR para outro aparelho</string>
     <string name="wifi_qr_ajuda">No outro celular: Wi‑Fi → adicionar rede → escanear o QR.</string>
     <string name="wifi_card_teste">Testar ligação com o computador</string>
-    <string name="wifi_teste_ajuda">Confere se este celular alcança o computador do PDV pela rede da loja.</string>
+    <string name="wifi_teste_ajuda">Confere se este celular alcança o computador do Gaspar pela rede da loja.</string>
     <string name="wifi_testar">Testar agora</string>
     <string name="wifi_testando">Testando…</string>
-    <string name="wifi_teste_sem_pareamento">Este celular ainda não foi pareado com o PDV. Use o QR de configuração do PDV primeiro.</string>
+    <string name="wifi_teste_sem_pareamento">Este celular ainda não foi pareado com o Gaspar. Use o QR de configuração primeiro.</string>
     <string name="wifi_teste_ok">Computador respondeu em %1$d ms (%2$s).</string>
-    <string name="wifi_teste_falhou">Sem resposta do computador em %1$s. Verifique se o PDV está ligado e na mesma rede.</string>
+    <string name="wifi_teste_falhou">Sem resposta do computador em %1$s. Verifique se o computador (PDV ou CaraCore Hub) está ligado e na mesma rede.</string>
     <string name="wifi_voltar">Voltar</string>
     <string name="wifi_auth_titulo">Confirme que é você</string>
     <string name="wifi_auth_sub">Para mostrar ou copiar a senha do Wi‑Fi</string>

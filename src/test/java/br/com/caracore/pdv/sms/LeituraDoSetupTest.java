@@ -105,7 +105,7 @@ public class LeituraDoSetupTest {
         assertNotNull("a tela de setup tem de abrir o leitor", aberto);
         assertEquals("com.google.zxing.client.android.SCAN", aberto.getAction());
         assertEquals("QR_CODE", aberto.getStringExtra("SCAN_FORMATS"));
-        assertEquals("Aponte para o QR Code na tela do PDV", aberto.getStringExtra("PROMPT_MESSAGE"));
+        assertEquals(tela.getString(R.string.setup_scan_prompt), aberto.getStringExtra("PROMPT_MESSAGE"));
         assertEquals(true, aberto.getExtras().get("BEEP_ENABLED"));
         assertFalse("abrir o leitor nao fecha a tela", tela.isFinishing());
     }
@@ -143,7 +143,7 @@ public class LeituraDoSetupTest {
                 recadoDeLeitura("aponte-a-camera"));
 
         assertTrue(tela.isFinishing());
-        assertEquals("QR Code inválido. Use o QR da tela de setup do PDV.",
+        assertEquals(tela.getString(R.string.setup_scan_invalid),
                 ShadowToast.getTextOfLatestToast());
         nadaGravado();
         assertEquals(0, pdv.corpos.size());
@@ -157,7 +157,7 @@ public class LeituraDoSetupTest {
                 recadoDeLeitura("CARACORE-SETUP|127.0.0.1|8080||" + TOKEN + "|" + LICENCA));
 
         assertTrue(tela.isFinishing());
-        assertEquals("QR Code inválido. Use o QR da tela de setup do PDV.",
+        assertEquals(tela.getString(R.string.setup_scan_invalid),
                 ShadowToast.getTextOfLatestToast());
         nadaGravado();
     }
@@ -188,7 +188,7 @@ public class LeituraDoSetupTest {
         assertEquals("com tudo em ordem nao ha aviso nenhum", "", corpo.getString("message"));
 
         assertNotNull("o gateway tem de subir depois do setup", shadowOf(app).getNextStartedService());
-        assertEquals("Configurado. PDV foi notificado.", ShadowToast.getTextOfLatestToast());
+        assertEquals(tela.getString(R.string.setup_success), ShadowToast.getTextOfLatestToast());
         assertTrue(tela.isFinishing());
     }
 
@@ -205,7 +205,7 @@ public class LeituraDoSetupTest {
         assertEquals("http://127.0.0.1:" + pdv.porta(), prefs.getPdvBaseUrl());
         assertEquals(CHAVE, prefs.getGatewaySharedSecret());
         assertEquals(1, pdv.corpos.size());
-        assertEquals("Configurado. PDV foi notificado.", ShadowToast.getTextOfLatestToast());
+        assertEquals(tela.getString(R.string.setup_success), ShadowToast.getTextOfLatestToast());
     }
 
     // ------------------------------------------------------------------ os avisos que vao no relatorio
@@ -242,7 +242,7 @@ public class LeituraDoSetupTest {
                 recadoDeLeitura(payloadCompleto()));
         espera();
 
-        assertEquals("Configuração salva, mas o PC não recebeu o diagnóstico: PDV respondeu 500",
+        assertEquals("Configuração salva, mas o PC não recebeu o diagnóstico: O computador respondeu 500",
                 ShadowToast.getTextOfLatestToast());
         assertNotNull(shadowOf(app).getNextStartedService());
         assertTrue(tela.isFinishing());

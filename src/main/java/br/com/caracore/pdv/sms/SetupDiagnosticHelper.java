@@ -75,7 +75,7 @@ public final class SetupDiagnosticHelper {
             if (code >= 200 && code < 300) {
                 return null; // sucesso
             }
-            return "PDV respondeu " + code;
+            return "O computador respondeu " + code;
         } catch (Exception e) {
             return e.getMessage() != null ? e.getMessage() : "Erro de rede";
         } finally {

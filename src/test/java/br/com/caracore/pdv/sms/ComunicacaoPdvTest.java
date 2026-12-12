@@ -99,7 +99,7 @@ public class ComunicacaoPdvTest {
         assertEquals("chave-publica", corpo.getString("phone_public_key"));
 
         codigo.set(403);
-        assertEquals("PDV respondeu 403",
+        assertEquals("O computador respondeu 403",
                 SetupDiagnosticHelper.reportToPdv(url(), "token", false, true, "erro", ""));
         assertFalse(new JSONObject(proxima()[2]).has("phone_public_key"));
     }

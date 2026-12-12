@@ -178,7 +178,7 @@ public class SomNoSucessoDoPareamentoTest {
         tela.onActivityResult(IntentIntegrator.REQUEST_CODE, Activity.RESULT_OK, recado);
         esperaToast();
 
-        assertEquals(tela.getString(R.string.setup_report_error, "PDV respondeu 500"),
+        assertEquals(tela.getString(R.string.setup_report_error, "O computador respondeu 500"),
                 ShadowToast.getTextOfLatestToast());
         assertEquals("erro do computador e silencio", 0, constroiSom.constructed().size());
     }
