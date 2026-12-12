@@ -7,7 +7,8 @@
     <color name="brand_lime">#A3E635</color>
     <color name="brand_header_text">#FFFFFF</color>
     <color name="brand_header_subtitle">#EAF7C9</color>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- campo escuro de proposito: o Gasparzinho branco so contrasta em verde profundo -->
+    <color name="ic_launcher_background">#2F5200</color>
     <!-- Superfícies -->
     <color name="app_background">#F8FAFC</color>
     <color name="panel_card_background">#FFFFFF</color>
