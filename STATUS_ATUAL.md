@@ -2,6 +2,20 @@
 
 Documento de acompanhamento do estado da aplicação e da evolução. Atualizado conforme mudanças relevantes.
 
+> **Medido em 12/12/2026 (`master`, com o lote deste bloco commitado):** o
+> celular passa a vestir o **Gasparzinho** na v2.0: os icones do launcher
+> (legado quadrado, redondo e foreground adaptativo, de `mdpi` a
+> `xxxhdpi`) e a arte do cabecalho dos quatro paineis
+> (`gasparzinho_mascote.png`) sao a arte oficial branca da versao crianca
+> da oficina (`assets/gasparzinho.png`), sobre o verde profundo
+> `#2F5200` da marca (`values/colors.xml:11`). O Gaspar verde continua
+> sendo o mascote do computador; o painel de controle continua verde da
+> marca e a descricao acessivel da arte passou a nomear o Gasparzinho
+> (`values/strings.xml:78`). Gate local medido neste lote: **503 testes
+> unitarios** em 52 classes (0 falhas, 0 erros, 0 pulados), `lintDebug`
+> com **0 erros** (54 avisos) e cobertura de linhas **3605 de 4106 =
+> 87,7983%** — o verificador do projeto exige mais de 80% e **aprova**.
+
 > **Medido em 09/12/2026 (`master`, com o lote deste bloco commitado):** a versão
 > em desenvolvimento continua sendo a **2.0 (código 9)** e **nada está publicado a
 > partir deste repositório** — 0 etiquetas (local e remoto) e o único pacote desta
@@ -176,8 +190,8 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   (`ConfirmationResponder`), com reenvio automático quando o computador volta a
   responder. O switch "Receber pedidos de confirmação" liga/desliga o recurso; o
   botão **Pedido de teste** exercita a tela sem o computador.
-- Painel de controle (launcher): `ConfigActivity` com cabeçalho do mascote
-  Gaspar e verde da marca, texto em linguagem simples, a linha de quem está
+- Painel de controle (launcher): `ConfigActivity` com o cabeçalho do Gasparzinho
+  e verde da marca, texto em linguagem simples, a linha de quem está
   pareado ("Este celular atende: PDV e HUB", sem nunca mostrar a chave), switch
   para ativar/pausar o envio, cartões de **Wi‑Fi da loja**, de **pedidos por
   e-mail** e de **confirmação pelo celular** e, escondidos atrás de
@@ -215,8 +229,9 @@ trilha do pedido (`TrilhaDoPedido`), não na boa vontade de quem atende.
   `AppExceptionHandler`; exceções de domínio em `SmsSendException`,
   `SmsPermissionException`, `SmsDisabledException`, `SmsValidationException` e
   `PdvSmsException`.
-- Ícone: mascote Gaspar em `mipmap-*` (legado, redondo e adaptativo) e skin
-  clara com verde da marca (`AppTheme`). Label: "CaraCore PDV - Envio SMS".
+- Ícone: o Gasparzinho (fantasma branco da versão criança, arte oficial da
+  oficina) em `mipmap-*` (legado, redondo e adaptativo) sobre o verde profundo
+  da marca, e skin clara com verde da marca (`AppTheme`). Label: "CaraCore PDV - Envio SMS".
 - Build: Gradle (AGP 8.7.3, Gradle 8.9), saída em `build\`; `config.bat` procura
   JDK 17+; `build.bat` aceita debug, `release`, `bundle`/`aab`, `clean`;
   `instalar-gradle-wrapper.bat` monta o wrapper a partir do Gradle 8.9.

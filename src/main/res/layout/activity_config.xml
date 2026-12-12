@@ -5,7 +5,7 @@
     android:orientation="vertical"
     android:background="@color/app_background">
 
-    <!-- Cabeçalho com a identidade do Gaspar -->
+    <!-- Cabeçalho com a identidade do Gasparzinho -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,7 +20,7 @@
         <ImageView
             android:layout_width="64dp"
             android:layout_height="64dp"
-            android:src="@drawable/gaspar_mascote"
+            android:src="@drawable/gasparzinho_mascote"
             android:contentDescription="@string/config_marca_mascote"
             android:scaleType="fitCenter" />
 

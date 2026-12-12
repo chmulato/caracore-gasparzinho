@@ -438,7 +438,7 @@ android-sms-enviar/
     res/values/strings.xml, colors.xml, styles.xml
     res/layout/activity_config.xml, activity_wifi.xml, activity_confirmation.xml,
       activity_email.xml
-    res/drawable/bg_header.xml, bg_card.xml, bg_chip.xml, gaspar_mascote.png
+    res/drawable/bg_header.xml, bg_card.xml, bg_chip.xml, gasparzinho_mascote.png
     res/mipmap-*/ic_launcher*.png, res/mipmap-anydpi-v26/ic_launcher*.xml
   README.md
   STATUS_ATUAL.md

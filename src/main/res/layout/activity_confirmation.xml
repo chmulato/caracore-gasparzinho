@@ -19,7 +19,7 @@
         <ImageView
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:src="@drawable/gaspar_mascote"
+            android:src="@drawable/gasparzinho_mascote"
             android:contentDescription="@string/config_marca_mascote"
             android:scaleType="fitCenter" />
 

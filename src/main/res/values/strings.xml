@@ -75,7 +75,7 @@
     <string name="setup_report_error">Configuração salva, mas o PC não recebeu o diagnóstico: %1$s</string>
 
     <!-- Marca -->
-    <string name="config_marca_mascote">Gaspar, o mascote do CaraCore</string>
+    <string name="config_marca_mascote">Gasparzinho, o mascote do CaraCore</string>
 
     <!-- Wi‑Fi da loja -->
     <string name="config_secao_wifi">Wi‑Fi da loja</string>
