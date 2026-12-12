@@ -24,7 +24,60 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
-## Estado da bancada em 2026-12-09
+## Estado da bancada em 2026-12-12
+
+* A bateria completa rodou com `--rerun-tasks` na arvore deste lote (`lintDebug`,
+  `testDebugUnitTest`, `conferirDadosDeCobertura`, `jacocoDebugUnitTestReport`,
+  `jacocoDebugUnitTestCoverageVerification` e `assembleDebug`) e terminou sem
+  falha: **526 testes, nenhuma falha, nenhum erro e nenhum ignorado**, em
+  **56 classes de teste**, em 2m 18s de build (54/54 tasks). A auditoria citou
+  522 testes em 55 classes: a diferenca sao os 4 casos e a classe acrescentados
+  pelas correcoes desta propria rodada.
+* O relatorio JaCoCo unitario registrou **3672 de 4174 linhas (87,9732%)** na
+  bateria final, que correu sobre a arvore congelada deste lote; a execucao
+  anterior na mesma arvore marcou 3673 (87,9971%) - a oscilacao de +ou-4 entre
+  duas execucoes da mesma arvore vale aqui. A verificacao de cobertura
+  **passou**: o alvo e **mais de 80%**. A auditoria citou 3666 de 4170: este
+  lote acrescentou linhas ao denominador e linhas cobertas ao numerador (o
+  `catch` do `SomDoPareamento` agora solta o player: **24/24 = 100%**);
+  `EmailEnvelope` segue em 49/54 (90,7%) e `ScanSetupActivity` em 56/56 (100%).
+  O `lintDebug` reportou **0 erros e 54 avisos**.
+* Esta matriz registra 96 cenarios: **48 implementados, 31 parciais e 17
+  pendentes**. A RN-11 saiu de pendente para parcial com
+  [SomNoSucessoDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/SomNoSucessoDoPareamentoTest.java),
+  que exercita a tela real com QR cancelado, QR invalido e QR valido contra um
+  servidor de loopback; a faltante declarada e a mesma de sempre: a gravacao
+  das preferencias para o payload aceito nao e asserida. A RN-29b ganha
+  `juntaColunasComEspacoTabulacaoEOutrasLacunas`, do lote da regex ICU.
+* As tres ressalvas da auditoria do Gasparzinho Validator foram enderecadas assim:
+  * **Guarda da regex ICU**: [GuardaRegexIcuTest](src/test/java/br/com/caracore/pdv/sms/GuardaRegexIcuTest.java)
+    percorre `src/main/java` e `src/test/java`, retira comentarios e recusa a
+    bandeira `(?U)` e a flag `UNICODE_CHARACTER_CLASS` no codigo - as duas formas
+    que derrubam o motor ICU do Android dentro de `Pattern.compile` (o crash era
+    no `EmailEnvelope`, em aparelho). Um teste com arquivo plantado prova que a
+    guarda reprova a violacao real e nao trata comentario como ofensor; os tokens
+    proibidos ficam fragmentados no proprio arquivo da guarda para nao contaminar
+    a varredura.
+  * **Som do pareamento**: o comentario do `SomDoPareamento` agora diz o ganho
+    real (volume em 55% e pico do WAV em meia escala) em lugar do "abaixo da
+    metade" que contradizia o valor configurado; e quando o carregamento lanca
+    excecao, o player ja criado e solto no `catch` - antes so o listener de carga
+    o soltava, e se o carregamento falhasse ninguem soltava. O caminho de falha
+    sincrona foi coberto por `tocarSoltaOPlayerSeOCarregamentoLancaExcecao`; a
+    falha assincrona (`status != 0`) ja estava coberta.
+  * **Registro**: este bloco e as duas linhas da matriz acima atualizam as
+    contagens; os blocos historicos nao foram reescritos.
+* O `assembleDebug` gerou o APK de teste
+  `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (**2.537.678 B**, sha256
+  `22760fa78627db226c6d867049ead5b123ee6b0a5385e8fb78ae27100a9651e7`, assinatura
+  de debug, nao publicado). Ele foi instalado com `adb install -r` no aparelho
+  conectado (Moto G50 5G) e a `ConfigActivity` abriu com `Status: ok`, sem crash
+  no buffer depois da instalacao. O "hu-plim" real segue **nao exercitado em
+  aparelho**: ele exige escanear o QR de verdade do PDV na tela.
+* Este lote nao fez `git commit`, nao fez `git push`, nao criou tag e nao
+  publicou release; a arvore fica pronta para teste no aparelho.
+
+## Estado da bancada em 2026-12-09 (historico, superado pelo bloco acima)
 
 * A bateria completa rodou com `--rerun-tasks` na arvore deste lote (`lintDebug`,
   `testDebugUnitTest`, `conferirDadosDeCobertura`, `jacocoDebugUnitTestReport` e
@@ -104,7 +157,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-09b | Recepcao TCP interrompida ou com timeout | Encerramento do atendimento sem despachar comando incompleto | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `cabecalhoIncompletoEncerraSemResponder`, `corpoIncompletoEncerraSemResponder`, `ligacaoMudaEEncerradaPeloCelular`; a variante do timeout custa os quinze segundos que o proprio servico espera |
 | RN-09c | Envelope de gateway com chave correta, errada ou conteudo alterado | Resultado da autenticacao e abertura da cifra | Parcial: [BridgeCryptoVectorsTest](src/test/java/br/com/caracore/pdv/sms/BridgeCryptoVectorsTest.java) `abreOMesmoPedidoQueOGasparEscreveu`, `chaveDeOutroPareamentoNaoAbreONossoEnvelope`; adulteracao do blob nao exercitada aqui |
 | RN-10 | QR de setup com campos obrigatorios validos, ausentes ou porta nao numerica; licenca opcional | Payload interpretado ou `null` | Implementado: [SetupPayloadTest](src/test/java/br/com/caracore/pdv/sms/SetupPayloadTest.java) `aceitaPareamentoComLicencaEFormaEnderecoDoPdv`, `aceitaPareamentoSemLicenca`, `recusaFormatoIncompletoOuDadosObrigatoriosAusentes`; o codigo nao valida faixa de IP nem porta |
-| RN-11 | Aplicacao de QR valido ou invalido na tela | Alteracao das preferencias somente para payload aceito | Pendente |
+| RN-11 | Aplicacao de QR valido ou invalido na tela | Alteracao das preferencias somente para payload aceito | Parcial: [SomNoSucessoDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/SomNoSucessoDoPareamentoTest.java) `pareamentoCanceladoNaoTocaSom`, `qrcodeInvalidoNaoTocaSom`, `sucessoComOGasparTocaOPlimESoltaOPlayer`; a gravacao das preferencias do payload aceito nao e asserida |
 | RN-12a | Diagnostico sem URL ou token, ou com ambos | Aceitacao ou recusa dos dados antes da requisicao | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `diagnosticoRecusaDadosAusentesSemChamarPdv`; campos validos sao exercitados em fluxo integrado |
 | RN-12b | PDV responde 2xx, erro HTTP ou falha de rede ao diagnostico | Resultado devolvido pelo diagnostico | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `diagnosticoEnviaCamposEPropagaRespostaDoPdv`; falha de rede pendente |
 | RN-13a | Texto de licenca em formatos aceitos, vazio ou invalido | Chave extraida ou ausencia de chave | Parcial: [LicenseSmsTest](src/test/java/br/com/caracore/pdv/sms/LicenseSmsTest.java) `chavePuraEhAceita`, `smsInteiroEhAceito`, `formatoErradoEhRecusado` |
@@ -161,7 +214,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-27b | Senha valida gravada e lida no mesmo aparelho | Texto recuperado somente por decifragem do cofre | Pendente |
 | RN-28 | Consulta IMAP apos ultimo UID, sem marcar ou apagar mensagens | Comandos IMAP emitidos para leitura | Parcial: [EmailClientsTest](src/test/java/br/com/caracore/pdv/sms/EmailClientsTest.java) `leOsRecadosNovosSemTirarNinguemDaCaixaDeNaoLidos`; servidor real e TLS pendentes |
 | RN-29a | Assunto com marca e origem conhecida ou texto alheio | Reconhecimento da origem pelo assunto | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `reconheceOAssuntoDaPonteEaSuaOrigem` |
-| RN-29b | Envelope valido, malformado ou cifrado com outra chave | Resultado da abertura do envelope | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `leOPedidoQueOGasparEscreveuNoComputador`, `recusaCorpoVazioOuQueNaoEBase64`, `recusaEnvelopeQueNAoAbreComEstaChave` |
+| RN-29b | Envelope valido, malformado ou cifrado com outra chave | Resultado da abertura do envelope | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `leOPedidoQueOGasparEscreveuNoComputador`, `recusaCorpoVazioOuQueNaoEBase64`, `recusaEnvelopeQueNAoAbreComEstaChave`, `juntaColunasComEspacoTabulacaoEOutrasLacunas`; adulteracao do blob nao exercitada aqui |
 | RN-30 | UID de recado recusado seguido de outra leitura | Proximo UID consultado | Parcial: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `parearDepoisNaoReprocessaEmailCujoUidJaFoiAvancado`; persistencia Android real pendente |
 | RN-31a | Comprovantes da mesma referencia em estados sucessivos | Estado conservado na fila | Implementado: [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `oEstadoMaisNovoDoMesmoPedidoEoQueFicaNaFila` |
 | RN-31b | Fila de comprovantes acima do limite | Comprovantes retidos | Implementado: [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `aFilaParaNoLimiteSegurandoOsMaisNovos` |
@@ -220,6 +273,9 @@ RNs acima nem substituem casos especificos:
   `decisaoFicaPendenteSePdvRecusarEEnviadaAposSucesso`: reenvio com servidor local.
 * [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java)
   `pedidoDeTesteNaoEnviaDadosParaPdv`: fluxo de resposta de teste.
+* [SomNoSucessoDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/SomNoSucessoDoPareamentoTest.java)
+  `sucessoComOGasparTocaOPlimESoltaOPlayer`: a tela de setup responde a um 2xx e a
+  um 500 de servidor de loopback, e o "hu-plim" so soa no ramo de sucesso.
 
 Nao foi identificada uma suite instrumentada em `android/src/androidTest` nesta
 arvore. Validacao em aparelho, radio, biometria, Keystore, permissoes,
