@@ -2,6 +2,7 @@ package br.com.caracore.pdv.sms;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.app.BackgroundServiceStartNotAllowedException;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -469,6 +470,32 @@ public class TelaDeConfiguracaoTest {
         assertNotNull("o botao tem de abrir alguma tela", intent);
         assertNotNull("a tela aberta tem de ser do proprio app", intent.getComponent());
         return intent.getComponent().getClassName();
+    }
+
+    @Test
+    public void pareadoAbreALigarAescutaDoGateway() {
+        pareia(PareamentoPorOrigem.PDV);
+        controlador.setup();
+        assertNotNull("pareado, a abertura do painel tem de ligar a escuta do gateway",
+                shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+    }
+
+    @Test
+    public void abrirComOAndroidRecusandoFundoNaoDerrubaOProcesso() {
+        tela = controlador.setup().get();
+        pareia(PareamentoPorOrigem.PDV);
+        ConfigActivity espiado = Mockito.spy(tela);
+        Mockito.doThrow(new BackgroundServiceStartNotAllowedException("inicio em background"))
+                .when(espiado).startService(any(Intent.class));
+
+        espiado.onResume();
+
+        assertNull("com o inicio recusado nada liga nesta abertura",
+                shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        Mockito.reset(espiado);
+        espiado.onResume();
+        assertNotNull("a escuta volta a ligar na abertura seguinte em primeiro plano",
+                shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
     }
 
     /** Campo de texto da tela, ja tipado para quem vai digitar nela. */

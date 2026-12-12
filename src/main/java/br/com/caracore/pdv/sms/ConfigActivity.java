@@ -183,12 +183,24 @@ public class ConfigActivity extends Activity {
         atualizarPareamento();
         atualizarStatusEmail();
         if (new PareamentoPorOrigem(prefs::getGatewaySecretFor, new B64DoAparelho()).pareado()) {
-            startService(new Intent(this, GatewayListenerService.class));
+            ligarEscutaDoGateway();
         }
         atualizarStatusCifra();
         mostrarCanalDaGuarda();
         if (memoriaCanal != null && memoriaCanal.estaLigado()) {
             consultarCanal(false);
+        }
+    }
+
+    /** No Android 12+ o inicio em background lancar BackgroundServiceStartNotAllowedException
+     * (filha de IllegalStateException); aqui ele nao derruba o processo e a escuta liga de
+     * novo na proxima abertura em primeiro plano. */
+    private void ligarEscutaDoGateway() {
+        try {
+            startService(new Intent(this, GatewayListenerService.class));
+        } catch (IllegalStateException e) {
+            PdvSmsLogger.w("Config.escuta",
+                    "Inicio da escuta recusado pelo Android; a proxima abertura em primeiro plano liga de novo.", e);
         }
     }
 
@@ -408,7 +420,7 @@ public class ConfigActivity extends Activity {
         if (secret.isEmpty()) {
             Toast.makeText(this, R.string.config_gateway_apagada, Toast.LENGTH_LONG).show();
         } else {
-            startService(new Intent(this, GatewayListenerService.class));
+            ligarEscutaDoGateway();
             Toast.makeText(this, R.string.config_gateway_iniciado, Toast.LENGTH_LONG).show();
         }
         atualizarPareamento();
