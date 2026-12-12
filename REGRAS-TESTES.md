@@ -58,8 +58,10 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (2.555.988 B, nao assinado).
   Esses valores foram medidos em arvore anterior a deste lote e ficam aqui como
   registro do que se leu entao; o estado medido agora e o dos tres primeiros
-  itens. A linha 50 desta matriz, que fala de 90 cenarios, esta dentro do bloco
-  de 2026-12-01 ja rotulado como historico e nao foi alterada.
+  itens. A linha desta matriz que fala de 90 cenarios esta dentro do bloco
+  de 2026-12-01 ja rotulado como historico e nao foi alterada
+  (revisao de 12/12/2026: a ancora 'linha 50' envelheceu com as insercoes
+  acima; a contagem viva 48/30/18 esta no item vivo desta secao).
 
 ## Estado da bancada em 2026-12-01 (historico, superado pelo bloco acima)
 

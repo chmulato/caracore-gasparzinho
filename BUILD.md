@@ -275,6 +275,66 @@ token ausente ou invalido." no log.
 O código do PDV que manda esse aviso (projeto separado) fica em
 `AdbSmsProvider.sendBackupUpdateBroadcast`.
 
+## Vetores compartilhados de cifra (AES-GCM)
+
+Os envelopes trocados entre o Gaspar (computador) e o Gasparzinho (celular)
+seguem as mesmas regras de `gaspar/sms/crypto.py`, replicadas em
+`GatewayCrypto.java`:
+
+- Chave: `base64` do segredo compartilhado; com menos de 32 bytes deriva-se
+  SHA-256; em qualquer caso só os primeiros 32 bytes são a chave AES-256.
+- Envelope: IV aleatório de 12 bytes na frente, texto cifrado no meio e
+  etiqueta GCM de 16 bytes no fim, sem dados autenticados extras (AAD).
+
+Os vetores de teste compartilhados vivem em
+`src/test/java/br/com/caracore/pdv/sms/BridgeCryptoVectorsTest.java`: quatro
+pares de segredo/blob (18, 32 e 48 bytes, mais um caso com acentuação UTF-8),
+gerados pelo cifrador do Gaspar na máquina que roda a ponte de e-mail, e oito
+casos que provam os dois sentidos: o celular abrindo exatamente o que o
+computador escreve (inclusive o corpo quebrado em linhas de e-mail e a recusa
+de chave de outro pareamento) e o que o celular escreve voltando pelo caminho
+inverso (IV na frente, etiqueta de 16 bytes no fim, IV aleatório).
+
+A conferência reproduzível no lado do computador usa os mesmos literais do
+teste; como o IV está dentro de cada blob, a decifragem é determinística:
+
+```python
+import base64, hashlib
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+def chave(segredo_b64):
+    bruto = base64.b64decode(segredo_b64, validate=True)
+    if len(bruto) < 32:
+        bruto = hashlib.sha256(bruto).digest()
+    return bruto[:32]
+
+def abre(segredo_b64, blob_b64):
+    blob = base64.b64decode(blob_b64)
+    return AESGCM(chave(segredo_b64)).decrypt(blob[:12], blob[12:], None).decode("utf-8")
+```
+
+Rodar `abre` com os quatro pares registrados devolve os textos claros do
+teste (`CLARO_PEDIDO`, `CLARO_COMPROVANTE`, `CLARO_RESPOSTA`, `CLARO_UTF8`).
+Para gerar um blob novo no lado do computador, use
+`crypto.encrypt(crypto.key_from_base64(segredo_b64), texto)`.
+
+## Estado da emissão de `confirmar_operacao` e da distribuição (medido em 12/12/2026)
+
+O app Android já conhece e despacha a ação `confirmar_operacao`
+(`GatewayListenerService.java:257`), e a rota `POST /api/mobile/confirmacao`
+do Gaspar (`gaspar/sms/server.py:366`) recebe a decisão cifrada de volta.
+Mas a **emissão** dessa ação pelo computador ainda não está implementada em
+`gaspar/`: `confirmar_operacao` tem 0 ocorrências no código do Gaspar na
+`master` medida em 12/12/2026. Só o lado do celular e a rota de volta
+existem; quando e se o desktop passa a pedir confirmação de operação é
+decisão de produto do dono, e nenhum emissor foi inventado nesta rodada.
+
+A publicação do pacote Android continua dependente de autorização explícita:
+a esteira `.github/workflows/android.yml` só empacota APK/AAB assinados em
+etiqueta `android-v*` ou em disparo manual com os segredos do keystore
+(`android.yml:14` e `:150`), e o manifesto do canal é assinado à parte. Sem
+etiqueta autorizada e sem manifesto não há pacote publicado.
+
 ## Painel do Wi-Fi da loja
 
 O cartão **Wi-Fi da loja** guarda SSID e senha no próprio aparelho, pela
