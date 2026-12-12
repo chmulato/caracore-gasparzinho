@@ -78,6 +78,7 @@ public class ScanSetupActivity extends Activity {
                 startService(new Intent(ScanSetupActivity.this, GatewayListenerService.class));
                 if (err == null) {
                     Toast.makeText(ScanSetupActivity.this, R.string.setup_success, Toast.LENGTH_LONG).show();
+                    SomDoPareamento.tocar(ScanSetupActivity.this);
                 } else {
                     Toast.makeText(ScanSetupActivity.this, getString(R.string.setup_report_error, err), Toast.LENGTH_LONG).show();
                 }

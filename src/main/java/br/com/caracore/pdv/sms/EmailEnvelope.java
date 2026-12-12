@@ -31,7 +31,8 @@ public final class EmailEnvelope {
     private static final int BLOB_MINIMO = 28;
 
     private static final Pattern BASE64_COMPACTO = Pattern.compile("^[A-Za-z0-9+/]+={0,2}$");
-    private static final Pattern TODA_LACUNA = Pattern.compile("(?U)\\s");
+    // Sem bandeira interna: o motor ICU do Android rejeita (?U) e o app cai ao carregar a classe.
+    private static final Pattern TODA_LACUNA = Pattern.compile("\\s");
 
     /** O recado nao e da ponte. O motivo vai para o painel, nunca o conteudo. */
     public static final class Recusa extends Exception {

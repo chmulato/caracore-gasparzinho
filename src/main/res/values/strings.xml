@@ -29,6 +29,14 @@
     <string name="config_ajuda_desc">Mantenha o interruptor ligado e aceite a permissão de enviar SMS quando o celular pedir. O resto é automático. Este app é um complemento do PDV CaraCore.</string>
     <string name="config_versao">Versão %1$s</string>
 
+    <!-- Menu lateral (gaveta) -->
+    <string name="config_menu_abrir">Abrir o menu</string>
+    <string name="menu_inicio">Início</string>
+    <string name="menu_ler_qr">Ler QR Code</string>
+    <string name="menu_wifi">Wi‑Fi da loja</string>
+    <string name="menu_email">Pedidos por e-mail</string>
+    <string name="menu_ajuda">Ajuda</string>
+
     <!-- Licença Premium -->
     <string name="config_secao_licenca">Status da licença</string>
     <string name="config_licenca_inativa">Licença Gratuita / Inativa</string>
@@ -58,15 +66,17 @@
     <string name="config_notificacao_negada">Sem notificações, os pedidos de confirmação não aparecem.</string>
 
     <!-- Gateway Wi‑Fi (PDV ↔ APK) -->
-    <string name="config_secao_gateway">Gateway Wi‑Fi (PDV na mesma rede)</string>
+    <string name="config_secao_gateway">Chave do computador (digitação manual)</string>
     <string name="config_gateway_origem_titulo">Para qual programa é esta chave?</string>
     <string name="config_gateway_origem_pdv">CaraCore PDV</string>
     <string name="config_gateway_origem_hub">CaraCore Hub</string>
     <string name="config_gateway_hint">Chave compartilhada (Base64) — mesma do PDV</string>
-    <string name="config_gateway_btn">Salvar e iniciar gateway</string>
+    <string name="config_gateway_btn">Salvar e ligar</string>
     <string name="config_gateway_iniciado">Pronto. O computador dessa chave já pode usar este celular na rede Wi‑Fi.</string>
     <string name="config_gateway_apagada">Chave apagada para este programa.</string>
-    <string name="config_setup_qr_btn">Configurar com QR Code (Premium+)</string>
+    <string name="config_secao_pareamento">Ligar ao computador</string>
+    <string name="config_setup_qr_btn">Ler QR Code</string>
+    <string name="config_setup_qr_ajuda">Aponte a câmera do celular para o QR Code que aparece na tela do programa da loja. É o jeito mais fácil de ligar este celular ao computador.</string>
     <!-- Setup por QR -->
     <string name="setup_scan_prompt">Aponte para o QR Code na tela do PDV</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>

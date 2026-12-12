@@ -13,9 +13,13 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.io.File;
 
@@ -64,6 +68,8 @@ public class ConfigActivity extends Activity {
             textStatusLicenca = findViewById(R.id.textStatusLicenca);
             textStatusBackupCard = findViewById(R.id.textStatusBackupCard);
             textDataHoraBackupCard = findViewById(R.id.textDataHoraBackupCard);
+
+            ligarMenuLateral();
 
             solicitarPermissoesSms();
             if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
@@ -189,6 +195,54 @@ public class ConfigActivity extends Activity {
         mostrarCanalDaGuarda();
         if (memoriaCanal != null && memoriaCanal.estaLigado()) {
             consultarCanal(false);
+        }
+    }
+
+    /** O menu de tres riscos abre a gaveta lateral; cada item leva aonde o dono quer ir. */
+    private void ligarMenuLateral() {
+        DrawerLayout drawer = findViewById(R.id.drawerRoot);
+        if (drawer == null) {
+            return;
+        }
+        View btnMenu = findViewById(R.id.btnMenu);
+        if (btnMenu != null) {
+            btnMenu.setOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
+        }
+        View menuLerQr = findViewById(R.id.menuLerQr);
+        if (menuLerQr != null) {
+            menuLerQr.setOnClickListener(v -> {
+                drawer.closeDrawer(GravityCompat.START);
+                startActivity(new Intent(ConfigActivity.this, ScanSetupActivity.class));
+            });
+        }
+        View menuInicio = findViewById(R.id.menuInicio);
+        if (menuInicio != null) {
+            menuInicio.setOnClickListener(v -> drawer.closeDrawer(GravityCompat.START));
+        }
+        View menuWifi = findViewById(R.id.menuWifi);
+        if (menuWifi != null) {
+            menuWifi.setOnClickListener(v -> {
+                drawer.closeDrawer(GravityCompat.START);
+                startActivity(new Intent(ConfigActivity.this, WifiActivity.class));
+            });
+        }
+        View menuEmail = findViewById(R.id.menuEmail);
+        if (menuEmail != null) {
+            menuEmail.setOnClickListener(v -> {
+                drawer.closeDrawer(GravityCompat.START);
+                startActivity(new Intent(ConfigActivity.this, EmailActivity.class));
+            });
+        }
+        View menuAjuda = findViewById(R.id.menuAjuda);
+        if (menuAjuda != null) {
+            menuAjuda.setOnClickListener(v -> {
+                drawer.closeDrawer(GravityCompat.START);
+                ScrollView rolagem = findViewById(R.id.scrollPrincipal);
+                TextView ajuda = findViewById(R.id.textAjudaTitulo);
+                if (rolagem != null && ajuda != null) {
+                    rolagem.scrollTo(0, ajuda.getTop());
+                }
+            });
         }
     }
 

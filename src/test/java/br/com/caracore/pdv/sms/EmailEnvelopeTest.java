@@ -128,6 +128,28 @@ public class EmailEnvelopeTest {
         assertEquals("", EmailEnvelope.texto(null, "referencia"));
     }
 
+    @Test
+    public void juntaColunasComEspacoTabulacaoEOutrasLacunas() throws Exception {
+        String blob = BridgeCryptoVectorsTest.BLOB_CURTO_B64;
+        StringBuilder quebrado = new StringBuilder();
+        for (int i = 0; i < blob.length(); i += 7) {
+            quebrado.append(blob, i, Math.min(i + 7, blob.length()))
+                    .append(" \t\r\n\u000B\u000C");
+        }
+        assertEquals(blob, EmailEnvelope.corpoLimpo(quebrado.toString()));
+        assertEquals("pdv-0001", abreCorpoDoGaspar(quebrado.toString()).getString("referencia"));
+    }
+
+    /** A JVM aceita a bandeira (?U) e nunca reproduz o crash do aparelho; a guarda le a fonte do padrao. */
+    @Test
+    public void aRegexDaLacunaNaoCarregaBandeiraInterna() throws Exception {
+        java.lang.reflect.Field campo = EmailEnvelope.class.getDeclaredField("TODA_LACUNA");
+        campo.setAccessible(true);
+        String fonte = ((java.util.regex.Pattern) campo.get(null)).pattern();
+        assertFalse("bandeira interna em regex derruba o motor ICU do Android: " + fonte,
+                fonte.contains("(?"));
+    }
+
     private interface Acao {
         void executa() throws Exception;
     }
