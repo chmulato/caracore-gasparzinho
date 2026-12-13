@@ -98,16 +98,6 @@ public class ConfigActivity extends Activity {
             if (btnUsb != null) {
                 btnUsb.setOnClickListener(v -> verificarConexaoUsb());
             }
-            EditText editGatewaySecret = findViewById(R.id.editGatewaySecret);
-            RadioGroup radioGatewayOrigem = findViewById(R.id.radioGatewayOrigem);
-            mostrarChaveDaOrigem();
-            if (radioGatewayOrigem != null) {
-                radioGatewayOrigem.setOnCheckedChangeListener((grupo, marcado) -> mostrarChaveDaOrigem());
-            }
-            Button btnGatewayStart = findViewById(R.id.btnGatewayStart);
-            if (btnGatewayStart != null) {
-                btnGatewayStart.setOnClickListener(v -> salvarChaveGateway());
-            }
             Button btnSetupQr = findViewById(R.id.btnSetupQr);
             if (btnSetupQr != null) {
                 btnSetupQr.setOnClickListener(v -> startActivity(new Intent(ConfigActivity.this, ScanSetupActivity.class)));
@@ -129,23 +119,6 @@ public class ConfigActivity extends Activity {
                     btnMaisOpcoes.setText(aberto ? R.string.config_menos_opcoes : R.string.config_mais_opcoes);
                 });
             }
-            Switch switchConfirmacao = findViewById(R.id.switchConfirmacao);
-            if (switchConfirmacao != null) {
-                switchConfirmacao.setChecked(prefs.isConfirmacaoAtiva());
-                switchConfirmacao.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                    prefs.setConfirmacaoAtiva(isChecked);
-                    atualizarStatusConfirmacao();
-                });
-            }
-            Button btnHistorico = findViewById(R.id.btnConfirmacaoHistorico);
-            if (btnHistorico != null) {
-                btnHistorico.setOnClickListener(v -> mostrarHistoricoConfirmacao());
-            }
-            Button btnTeste = findViewById(R.id.btnConfirmacaoTeste);
-            if (btnTeste != null) {
-                btnTeste.setOnClickListener(v -> abrirPedidoDeTeste());
-            }
-            atualizarStatusConfirmacao();
             configurarCanal();
             Button btnBateria = findViewById(R.id.btnBateria);
             if (btnBateria != null) {
@@ -187,7 +160,6 @@ public class ConfigActivity extends Activity {
         super.onResume();
         atualizarStatusLicenca();
         atualizarStatusWifi();
-        atualizarStatusConfirmacao();
         atualizarPareamento();
         atualizarStatusEmail();
         if (new PareamentoPorOrigem(prefs::getGatewaySecretFor, new B64DoAparelho()).pareado()) {
@@ -456,77 +428,6 @@ public class ConfigActivity extends Activity {
         } else {
             text.setText(getString(R.string.config_email_on, ponte.usuario()));
         }
-    }
-
-    private String origemSelecionada() {
-        RadioGroup grupo = findViewById(R.id.radioGatewayOrigem);
-        return grupo != null && grupo.getCheckedRadioButtonId() == R.id.radioGatewayHub
-                ? PareamentoPorOrigem.HUB : PareamentoPorOrigem.PDV;
-    }
-
-    /** A chave guardada para o programa escolhido na tela. */
-    private void mostrarChaveDaOrigem() {
-        EditText edit = findViewById(R.id.editGatewaySecret);
-        if (edit == null) return;
-        String chave = prefs.getGatewaySecretFor(origemSelecionada());
-        edit.setText(chave != null ? chave : "");
-    }
-
-    private void salvarChaveGateway() {
-        EditText edit = findViewById(R.id.editGatewaySecret);
-        String secret = edit != null ? edit.getText().toString().trim() : "";
-        String origem = origemSelecionada();
-        prefs.setGatewaySecretFor(origem, secret.isEmpty() ? null : secret);
-        if (secret.isEmpty()) {
-            Toast.makeText(this, R.string.config_gateway_apagada, Toast.LENGTH_LONG).show();
-        } else {
-            ligarEscutaDoGateway();
-            Toast.makeText(this, R.string.config_gateway_iniciado, Toast.LENGTH_LONG).show();
-        }
-        atualizarPareamento();
-        PdvSmsLogger.i("Config.gateway", "Chave guardada para a origem " + origem + ".");
-    }
-
-    private void atualizarStatusConfirmacao() {
-        TextView text = findViewById(R.id.textConfirmacaoStatus);
-        if (text == null) return;
-        boolean ativa = prefs.isConfirmacaoAtiva();
-        text.setText(ativa ? R.string.config_confirmacao_status_on : R.string.config_confirmacao_status_off);
-        text.setTextColor(getResources().getColor(ativa ? R.color.status_on : R.color.status_off, getTheme()));
-    }
-
-    private void mostrarHistoricoConfirmacao() {
-        java.util.List<String> linhas = ConfirmationStore.historicoFormatado(this);
-        String texto = linhas.isEmpty()
-                ? getString(R.string.config_confirmacao_historico_vazio)
-                : android.text.TextUtils.join("\n\n", linhas);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.config_confirmacao_historico_titulo)
-                .setMessage(texto)
-                .setPositiveButton(R.string.confirm_fechar, null)
-                .show();
-    }
-
-    private void abrirPedidoDeTeste() {
-        if (!prefs.isConfirmacaoAtiva()) {
-            Toast.makeText(this, R.string.config_confirmacao_status_off, Toast.LENGTH_LONG).show();
-            return;
-        }
-        long agora = System.currentTimeMillis();
-        String id = "teste" + agora;
-        ConfirmationRequest pedido = new ConfirmationRequest(id,
-                ConfirmationRequest.TIPO_DESCONTO, "TESTE-0001", 1500L,
-                "Pedido de teste gerado no próprio celular", agora + 120_000L, agora, "teste");
-        if (!ConfirmationStore.enfileirar(this, pedido)) {
-            // sem fila nao ha pedido de teste: nem aviso nem tela que fecharia sozinha
-            PdvSmsLogger.w("Config.teste", "falha ao enfileirar o pedido de teste " + id);
-            Toast.makeText(this, R.string.config_confirmacao_teste_sem_fila, Toast.LENGTH_LONG).show();
-            return;
-        }
-        ConfirmationNotifier.notificar(this, pedido);
-        Intent intent = new Intent(this, ConfirmationActivity.class);
-        intent.putExtra(ConfirmationActivity.EXTRA_ID, id);
-        startActivity(intent);
     }
 
     // ------------------------------------------------------- canal de atualizacao

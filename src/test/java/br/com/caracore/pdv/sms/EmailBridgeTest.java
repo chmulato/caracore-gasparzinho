@@ -17,11 +17,10 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * A ponte de e-mail do celular, conferida de ponta a ponta sem servidor nenhum:
- * o Gaspar escreve o pedido cifrado numa caixa falsa, o celular le, entrega ao
- * radio e devolve o comprovante pela saida falsa. O que se confere aqui e a
- * fisionomia da conversa inteira, inclusive o que nao pode acontecer: reler o
- * mesmo recado, abrir o que nao tem a nossa chave e misturar a fila do PDV com
- * a do Hub.
+ * o Gaspar escreve o pedido cifrado numa caixa falsa e o celular le e entrega ao
+ * radio. O que se confere aqui e a fisionomia da conversa inteira, inclusive o que
+ * nao pode acontecer: reler o mesmo recado, abrir o que nao tem a nossa chave e
+ * escrever qualquer coisa na saida -- o receptor nao devolve aviso por e-mail nenhum.
  */
 public class EmailBridgeTest {
     /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
@@ -44,7 +43,6 @@ public class EmailBridgeTest {
         int uidPendente;
         boolean recuperacaoConcluida;
         final List<String> lidos = new ArrayList<>();
-        final List<EmailBridge.Comprovante> fila = new ArrayList<>();
 
         @Override
         public int ultimoUid() {
@@ -92,36 +90,16 @@ public class EmailBridgeTest {
         public void marcarLido(String mensagemId) {
             lidos.add(mensagemId);
         }
-
-        @Override
-        public void anotarComprovante(EmailBridge.Comprovante comprovante) {
-            fila.add(comprovante);
-        }
-
-        @Override
-        public List<EmailBridge.Comprovante> comprovantesPendentes() {
-            return new ArrayList<>(fila);
-        }
-
-        @Override
-        public void esquecerComprovante(String referencia) {
-            for (int i = 0; i < fila.size(); i++) {
-                if (fila.get(i).referencia.equals(referencia)) {
-                    fila.remove(i);
-                    return;
-                }
-            }
-        }
     }
 
     private static final class DespachoFalso implements EmailBridge.Despacho {
         final List<String> chamadas = new ArrayList<>();
-        String estado = EmailEnvelope.ESTADO_ENVIADO;
+        boolean aceita = true;
 
         @Override
-        public String executar(String origem, String referencia, String para, String texto, String destino) {
+        public boolean executar(String origem, String referencia, String para, String texto, String destino) {
             chamadas.add(origem + "|" + referencia + "|" + para + "|" + texto);
-            return estado;
+            return aceita;
         }
     }
 
@@ -178,10 +156,10 @@ public class EmailBridgeTest {
         corpo.put("para", NUMERO);
         corpo.put("texto", TEXTO);
         corpo.put("quando", 1760000000.0);
-        String envelope = base64.codificar(
-                EmailEnvelope.selar(new GatewayCrypto(base64.decodificar(chave)), corpo));
-        return Bancada.recado(CAIXA_DO_GASPAR, EmailEnvelope.assunto(origemDoAssunto, referencia),
-                referencia + "@" + EmailEnvelope.DOMINIO_MESSAGE_ID, envelope);
+        byte[] selado = new GatewayCrypto(base64.decodificar(chave))
+                .encrypt(corpo.toString().getBytes(StandardCharsets.UTF_8));
+        return Bancada.recado(CAIXA_DO_GASPAR, "GASPAR " + origemDoAssunto + " " + referencia,
+                referencia + "@" + EmailEnvelope.DOMINIO_MESSAGE_ID, base64.codificar(selado));
     }
 
     private static CredenciaisFalsas soPdv() {
@@ -193,7 +171,7 @@ public class EmailBridgeTest {
     // ------------------------------------------------------------------- testes
 
     @Test
-    public void leOPedidoDaCaixaDevolveOComprovantePelaSaida() throws Exception {
+    public void leOPedidoDaCaixaSemEscreverNaSaida() throws Exception {
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
                 .adicionar(4, pedidoDaPonte("PDV", "PDV", "pdv-0001", CHAVE_PDV))
                 .atender();
@@ -208,28 +186,10 @@ public class EmailBridgeTest {
                 java.util.Collections.singletonList("PDV|pdv-0001|" + NUMERO + "|" + TEXTO), despacho.chamadas);
         assertEquals(4, memoria.ultimoUid);
         assertTrue(memoria.lidos.toString(), memoria.lidos.contains("<pdv-0001@gaspar.local>"));
-        assertTrue("o comprovante saiu da fila", memoria.fila.isEmpty());
-
-        // a saida foi aberta com a senha de app e respondeu ao endereco de quem escreveu
-        assertEquals("EHLO SM-G991B", saida.falas.get(0));
-        assertTrue(saida.falas.toString(), saida.falas.contains("MAIL FROM:<" + CELULAR_DA_LOJA + ">"));
-        assertTrue(saida.falas.toString(), saida.falas.contains("RCPT TO:<" + CAIXA_DO_GASPAR + ">"));
-
-        EmailRecado comprovante = EmailRecado.ler(saida.ultimoCorpo().getBytes(StandardCharsets.US_ASCII));
-        assertEquals("GASPAR PDV pdv-0001", comprovante.assunto());
-        JSONObject aberto = EmailEnvelope.abrir(new GatewayCrypto(base64.decodificar(CHAVE_PDV)),
-                base64.decodificar(EmailEnvelope.corpoLimpo(comprovante.corpo())));
-        assertEquals(EmailEnvelope.VERSAO, aberto.optInt("v"));
-        assertEquals(EmailEnvelope.TIPO_COMPROVANTE, EmailEnvelope.texto(aberto, "tipo"));
-        assertEquals("pdv-0001", EmailEnvelope.texto(aberto, "referencia"));
-        assertEquals(NUMERO, EmailEnvelope.texto(aberto, "para"));
-        assertEquals(EmailEnvelope.ESTADO_ENVIADO, EmailEnvelope.texto(aberto, "estado"));
-        assertEquals("SM-G991B", EmailEnvelope.texto(aberto, "dispositivo"));
-        assertTrue("o comprovante precisa dizer quando saiu", aberto.optDouble("quando", 0.0) > 0.0);
         assertEquals("", ponte.ultimoErro());
 
         caixa.esperar(1);
-        saida.esperar(1);
+        assertTrue("o celular receptor nao fala com a saida SMTP", saida.falas.isEmpty());
     }
 
     @Test
@@ -249,7 +209,6 @@ public class EmailBridgeTest {
         assertTrue(caixa.falas.toString(), caixa.falas.contains("a3 UID SEARCH UID 1:*"));
         assertTrue(caixa.falas.toString(), caixa.falas.contains("a3 UID SEARCH UID 5:*"));
         caixa.esperar(2);
-        saida.esperar(1);
     }
 
     @Test
@@ -270,11 +229,33 @@ public class EmailBridgeTest {
     }
 
     @Test
+    public void aChaveUnicaDaLojaAtendeQualquerFala() throws Exception {
+        // o QR grava uma chave so para a loja inteira: o mesmo segredo atende o PDV
+        // e o Hub, e a fala declarada e so o rotulo da fila
+        CredenciaisFalsas credenciais = new CredenciaisFalsas();
+        credenciais.chaves.put("PDV", CHAVE_PDV);
+        credenciais.chaves.put("HUB", CHAVE_PDV);
+        Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
+                .adicionar(4, pedidoDaPonte("HUB", "HUB", "hub-0001", CHAVE_PDV))
+                .atender();
+        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
+        MemoriaFalsa memoria = new MemoriaFalsa();
+        DespachoFalso despacho = new DespachoFalso();
+
+        assertEquals(1, ponte(caixa, saida, memoria, despacho, credenciais).lerCaixa());
+
+        assertEquals(java.util.Collections.singletonList(
+                "HUB|hub-0001|" + NUMERO + "|" + TEXTO), despacho.chamadas);
+        assertEquals(4, memoria.ultimoUid);
+        caixa.esperar(1);
+    }
+
+    @Test
     public void parearDepoisRecuperaEmailCujoUidJaTinhaAvancado() throws Exception {
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
                 .adicionar(7, pedidoDaPonte("HUB", "HUB", "hub-0001", CHAVE_HUB))
                 .atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa();
+        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
         MemoriaFalsa memoria = new MemoriaFalsa();
         memoria.ultimoUid = 7;
         DespachoFalso despacho = new DespachoFalso();
@@ -301,7 +282,7 @@ public class EmailBridgeTest {
                         "falso@gaspar.local", "corpo invalido!"))
                 .adicionar(5, pedidoDaPonte("PDV", "PDV", "pdv-0005", CHAVE_PDV))
                 .atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa();
+        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
         MemoriaFalsa memoria = new MemoriaFalsa();
         DespachoFalso despacho = new DespachoFalso();
         EmailBridge ponte = ponte(caixa, saida, memoria, despacho, soPdv());
@@ -310,41 +291,26 @@ public class EmailBridgeTest {
         assertEquals(1, ponte.corposSemAbertura());
         assertEquals(5, memoria.ultimoUid);
         assertEquals(1, despacho.chamadas.size());
-        assertEquals(1, memoria.fila.size());
         caixa.esperar(1);
     }
 
     @Test
-    public void recusaDoDespachoProduzComprovanteDeFalha() throws Exception {
+    public void despachoQueRecusaNaoContaMasNaoFazReler() throws Exception {
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
                 .adicionar(4, pedidoDaPonte("PDV", "PDV", "pdv-0004", CHAVE_PDV))
                 .atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa();
+        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
         MemoriaFalsa memoria = new MemoriaFalsa();
         DespachoFalso despacho = new DespachoFalso();
-        despacho.estado = EmailEnvelope.ESTADO_FALHOU;
+        despacho.aceita = false;
+        EmailBridge ponte = ponte(caixa, saida, memoria, despacho, soPdv());
 
-        assertEquals(1, ponte(caixa, saida, memoria, despacho, soPdv()).lerCaixa());
-        assertEquals(1, memoria.fila.size());
-        assertEquals("falhou", memoria.fila.get(0).estado);
-        assertEquals("pdv-0004", memoria.fila.get(0).referencia);
-        caixa.esperar(1);
-    }
-
-    @Test
-    public void despachoSemComprovanteNaoCriaOutroAviso() throws Exception {
-        Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
-                .adicionar(4, pedidoDaPonte("PDV", "PDV", "pdv-0004", CHAVE_PDV))
-                .atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa();
-        MemoriaFalsa memoria = new MemoriaFalsa();
-        DespachoFalso despacho = new DespachoFalso();
-        despacho.estado = null;
-
-        assertEquals(0, ponte(caixa, saida, memoria, despacho, soPdv()).lerCaixa());
+        assertEquals("recusado nao conta como pedido entregue", 0, ponte.lerCaixa());
         assertEquals(1, despacho.chamadas.size());
-        assertTrue(memoria.fila.isEmpty());
-        caixa.esperar(1);
+        assertEquals("o uid anda: reler a caixa nao vai destravar o portao", 4, memoria.ultimoUid);
+        assertEquals("o carimbo fica, senao o mesmo recado vira pedido de novo", 0, ponte.lerCaixa());
+        assertEquals(1, despacho.chamadas.size());
+        caixa.esperar(2);
     }
 
     @Test
@@ -360,9 +326,9 @@ public class EmailBridgeTest {
 
         assertEquals(0, ponte.lerCaixa());
 
-        assertTrue(despacho.chamadas.isEmpty());
+        assertTrue("a fala da fila nao pode ser inventada por quem escreve o envelope",
+                despacho.chamadas.isEmpty());
         assertEquals(1, ponte.origensSemPareamento());
-        assertTrue("a fila do PDV nao pode receber aviso de origem estranha", memoria.fila.isEmpty());
         caixa.esperar(1);
     }
 
@@ -428,44 +394,6 @@ public class EmailBridgeTest {
     }
 
     @Test
-    public void recusaDoServidorMantemOComprovanteNaFila() throws Exception {
-        Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa().atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
-        saida.respostaDoDestinatario = "550 5.7.1 Relay access denied";
-        MemoriaFalsa memoria = new MemoriaFalsa();
-        memoria.fila.add(new EmailBridge.Comprovante("PDV", "pdv-0005", NUMERO,
-                EmailEnvelope.ESTADO_ENTREGUE, CAIXA_DO_GASPAR, 1760000000L));
-        EmailBridge ponte = ponte(caixa, saida, memoria, new DespachoFalso(), soPdv());
-
-        assertEquals("nada foi entregue", 0, ponte.enviarPendentes());
-
-        assertEquals(1, memoria.fila.size());
-        assertEquals(1, ponte.recusasDoServidor());
-        assertEquals(0, ponte.duvidas());
-        assertTrue(ponte.ultimaRecusa(), ponte.ultimaRecusa().contains("550"));
-        saida.esperar(1);
-    }
-
-    @Test
-    public void quedaDepoisDoDataNaoReenviaONemContaComoEnviado() throws Exception {
-        Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa().atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
-        saida.derrubaAposOData = true;
-        MemoriaFalsa memoria = new MemoriaFalsa();
-        memoria.fila.add(new EmailBridge.Comprovante("PDV", "pdv-0006", NUMERO,
-                EmailEnvelope.ESTADO_FALHOU, CAIXA_DO_GASPAR, 1760000000L));
-        EmailBridge ponte = ponte(caixa, saida, memoria, new DespachoFalso(), soPdv());
-
-        assertEquals("o corpo saiu mas a resposta nao voltou: nao ha o que contar como enviado",
-                0, ponte.enviarPendentes());
-
-        assertTrue("reenviar seria avisar duas vezes", memoria.fila.isEmpty());
-        assertEquals(1, ponte.duvidas());
-        assertEquals(0, ponte.recusasDoServidor());
-        saida.esperar(1);
-    }
-
-    @Test
     public void caixaPostalForaDoArNaoDerrubaServicoEhSoErroDaVolta() throws Exception {
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa().atender();
         Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
@@ -494,7 +422,7 @@ public class EmailBridgeTest {
     }
 
     @Test
-    public void oReinicioDoServicoNaoRelenENaoEsqueceOFila() throws Exception {
+    public void oReinicioDoServicoNaoReleONemEntregaDeNovo() throws Exception {
         final Map<String, String> guarda = new HashMap<>();
         ChaveValor store = new ChaveValor() {
             @Override
@@ -512,36 +440,28 @@ public class EmailBridgeTest {
             }
         };
 
-        // primeira volta: dois pedidos entram, mas a saida recusa os dois comprovantes
+        // primeira volta: dois pedidos entram e saem pelo radio
         Bancada.CaixaFalsa caixa = new Bancada.CaixaFalsa()
                 .adicionar(4, pedidoDaPonte("PDV", "PDV", "pdv-0001", CHAVE_PDV))
                 .adicionar(5, pedidoDaPonte("PDV", "PDV", "pdv-0002", CHAVE_PDV))
                 .atender();
-        Bancada.SaidaFalsa recusada = new Bancada.SaidaFalsa().atender();
-        recusada.respostaDoDestinatario = "550 5.7.1 caixa cheia";
+        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
         EmailMemoria memoria = new EmailMemoria(store, CIFRA);
         DespachoFalso despacho = new DespachoFalso();
-        assertEquals(2, ponte(caixa, recusada, memoria, despacho, soPdv()).umaVolta());
-        assertEquals("o que o servidor recusou fica na fila", 2, memoria.comprovantesNaFila());
+        assertEquals(2, ponte(caixa, saida, memoria, despacho, soPdv()).umaVolta());
         caixa.esperar(1);
-        recusada.esperar(1);
 
         // o android mata o servico e comeca tudo de novo, com a mesma guarda
         EmailMemoria depois = new EmailMemoria(store, CIFRA);
-        assertEquals(2, depois.comprovantesNaFila());
         Bancada.CaixaFalsa vazia = new Bancada.CaixaFalsa().atender();
-        Bancada.SaidaFalsa saida = new Bancada.SaidaFalsa().atender();
         DespachoFalso outroDespacho = new DespachoFalso();
-        EmailBridge ponte = ponte(vazia, saida, depois, outroDespacho, soPdv());
 
-        assertEquals(0, ponte.lerCaixa());
+        assertEquals(0, ponte(vazia, new Bancada.SaidaFalsa(), depois,
+                outroDespacho, soPdv()).lerCaixa());
         vazia.esperar(1);
         assertTrue("o recado ja aberto nao pode virar pedido duas vezes", outroDespacho.chamadas.isEmpty());
         assertTrue("o reinicio continua de onde parou na caixa",
                 vazia.falas.contains("a3 UID SEARCH UID 6:*"));
-
-        assertEquals(2, ponte.enviarPendentes());
-        assertEquals("a fila atravessou o reinicio e saiu toda", 0, depois.comprovantesNaFila());
-        saida.esperar(1);
+        assertTrue("e sem saida SMTP no caminho", saida.falas.isEmpty());
     }
 }

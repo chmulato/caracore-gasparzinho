@@ -20,10 +20,9 @@ import java.io.IOException;
  * O servico que roda a ponte de e-mail no celular.
  *
  * Ele da uma volta, descansa e da de novo. A volta lee a caixa atras do ultimo
- * recado aberto, entrega o pedido ao radio e devolve os comprovantes que faltam.
- * Quando o provedor nao responde a espera cresce, ate cinco minutos, para o celular
- * nao ficar batendo numa porta fechada; quando ele volta a responder a espera
- * desce outra vez. Comprovante na fila nunca espera mais do que o passo base.
+ * recado aberto e entrega o pedido ao radio: nada sai por e-mail. Quando o provedor
+ * nao responde a espera cresce, ate cinco minutos, para o celular nao ficar batendo
+ * numa porta fechada; quando ele volta a responder a espera desce outra vez.
  *
  * A ponte funciona por qualquer rede: em casa, na loja pelo Wi-Fi ou na rua pelo 4G.
  */
@@ -88,9 +87,6 @@ public class EmailPonteServico extends Service {
             } catch (RuntimeException quebrou) {
                 espera = Math.min(espera * 2, ESPERA_MAXIMA_MS);
                 PdvSmsLogger.i("EmailPonte", "volta quebrou: " + quebrou.getClass().getSimpleName());
-            }
-            if (memoria.comprovantesNaFila() > 0) {
-                espera = Math.min(espera, ESPERA_BASE_MS);
             }
             if (!esperar(espera)) {
                 break;

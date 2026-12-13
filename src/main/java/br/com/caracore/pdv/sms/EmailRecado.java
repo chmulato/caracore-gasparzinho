@@ -7,9 +7,10 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * O recado cru que a caixa postal devolve, separado em cabecalhos e corpo.
- * A ponte so escreve texto puro numa parte, entao nao ha MIME de verdade para
- * desmontar: o que importa e o assunto (a marca da ponte), o From (para onde
- * volta o comprovante), o Message-ID (a prova de que ja lemos) e o corpo cifrado.
+ * Quem escreve no nosso formato manda texto puro numa parte, entao nao ha MIME de
+ * verdade para desmontar: o que importa e o assunto (a marca da ponte), o From (a
+ * fala que mandou, escrita na trilha local), o Message-ID (a prova de que ja lemos)
+ * e o corpo cifrado.
  */
 public final class EmailRecado {
 
@@ -40,7 +41,7 @@ public final class EmailRecado {
         return assunto;
     }
 
-    /** O endereco para onde o comprovante volta; vazio quando o recado nao tem From utilisavel. */
+    /** O endereco de quem mandou o pedido, para a trilha local; vazio sem From utilisavel. */
     public String enderecoDe() {
         return enderecoDe;
     }

@@ -68,14 +68,6 @@ public class IdentidadeGasparzinhoTest {
         assertTrue(texto(R.string.menu_ler_qr).contains("Gaspar"));
     }
 
-    @Test
-    public void oQueFazApresentaGasparzinhoComoCompanheiroDoGaspar() {
-        String desc = texto(R.string.config_o_que_faz_desc);
-        assertTrue(desc.contains("Gasparzinho"));
-        assertTrue(desc.contains("Gaspar"));
-        assertTrue("o PDV precisa aparecer como origem: " + desc, desc.contains("PDV"));
-        assertTrue("o CaraCore Hub precisa aparecer como origem: " + desc, desc.contains("CaraCore Hub"));
-    }
 
     @Test
     public void oStatusDizQuemEnviaEQuemEhAtendido() {
@@ -85,11 +77,6 @@ public class IdentidadeGasparzinhoTest {
         assertTrue(status.contains("CaraCore Hub"));
     }
 
-    @Test
-    public void osProgramasSeguemSendoAsOrigensDaChaveManual() {
-        assertEquals("CaraCore PDV", texto(R.string.config_gateway_origem_pdv));
-        assertEquals("CaraCore Hub", texto(R.string.config_gateway_origem_hub));
-    }
 
     @Test
     public void aTelaDeSetupApontaParaGasparENaoParaUmProgramaSozinho() {

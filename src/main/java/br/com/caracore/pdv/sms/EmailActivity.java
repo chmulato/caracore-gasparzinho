@@ -35,7 +35,7 @@ public class EmailActivity extends Activity {
     private Switch switchAtiva;
     private TextView textSenha;
     private TextView textEstado;
-    private TextView textFila;
+
     private TextView textTeste;
     private Button btnTestar;
 
@@ -56,7 +56,7 @@ public class EmailActivity extends Activity {
         switchAtiva = findViewById(R.id.switchEmailAtiva);
         textSenha = findViewById(R.id.textEmailSenha);
         textEstado = findViewById(R.id.textEmailEstado);
-        textFila = findViewById(R.id.textEmailFila);
+
         textTeste = findViewById(R.id.textEmailTeste);
         btnTestar = findViewById(R.id.btnEmailTestar);
         editUsuario = findViewById(R.id.editEmailUsuario);
@@ -182,12 +182,6 @@ public class EmailActivity extends Activity {
             textEstado.setText(recurso);
             textEstado.setTextColor(getResources().getColor(
                     ativa && ajustes.estaConfigurada() ? R.color.status_on : R.color.status_off, getTheme()));
-        }
-        if (textFila != null) {
-            int naFila = new EmailMemoria(new PreferenciasChaveValor(this),
-                    CifraDoKeystore.doAparelho()).comprovantesNaFila();
-            textFila.setText(naFila == 0 ? getString(R.string.email_fila_vazia)
-                    : getString(R.string.email_fila, naFila));
         }
     }
 

@@ -95,7 +95,6 @@ public class TelaDeEmailTest {
 
         assertEquals(tela.getString(R.string.email_senha_nenhuma), lido(texto(tela, R.id.textEmailSenha)));
         assertEquals(tela.getString(R.string.email_estado_off), lido(texto(tela, R.id.textEmailEstado)));
-        assertEquals(tela.getString(R.string.email_fila_vazia), lido(texto(tela, R.id.textEmailFila)));
         assertEquals("tela nova nao tem endereco nenhum", "", valor(campo(tela, R.id.editEmailUsuario)));
         assertEquals("ninguem conferiu a caixa ainda", View.GONE, visibilidade(tela, R.id.textEmailTeste));
         assertFalse("a ponte comeca desligada", ajustes().estaAtiva());

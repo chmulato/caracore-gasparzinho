@@ -10,10 +10,10 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Manda o comprovante do SMS pela saida SMTP, sobre TLS (porta 465) ou com
- * STARTTLS (porta 587), entrando com a Senha de App. As etapas sao as mesmas
- * que o Gaspar no computador registra, para os dois lados contarem a mesma historia:
- * conexao, login, recusa e entrega.
+ * Fala com a saida SMTP, sobre TLS (porta 465) ou com STARTTLS (porta 587), entrando
+ * com a Senha de App. O celular receptor nunca manda recado por aqui: o client fica
+ * para o botao de teste da caixa, que abre, confirma a senha e fecha sem escrever
+ * nada. As etapas sao as mesmas que o Gaspar no computador registra.
  */
 public final class SmtpClient {
 

@@ -8,18 +8,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * O caminho por onde cada pedido entrou, para que o comprovante volte pelo mesmo.
+ * O caminho por onde cada pedido entrou, lembrado no proprio celular.
  *
- * O radio do celular avisa a entrega minutos depois de o pedido chegar, e o aviso
- * chega sem dizer de onde veio: so o identificador. Sem esta trilha, um pedido que
- * entrou pela ponte de e-mail voltaria pelo Wi-Fi (que naquele momento nao existe,
- * porque a loja esta na rua) e o comprovante se perderia.
+ * A volta de comprovante saiu do app: a unica resposta ao computador e o ack do pedido
+ * que ele acabou de mandar. A trilha continua aqui porque a loja precisa saber, dias
+ * depois, por onde cada recado passou - e porque o numero de telefone nunca pode morar
+ * em claro nesse arquivo.
  *
- * O que nao tem trilha e o comportamento de sempre: o pareamento unico pelo Wi-Fi.
- *
- * O numero de telefone nao fica em claro na barra: entra cifrado pela chave do aparelho
- * ({@link TelefoneGuardado}) e sai de volta quando o comprovante precisa sair. O identificador,
- * a origem e o canal continuam legiveis, porque sao o que a tela mostra sem segredo nenhum.
+ * O numero entra cifrado pela chave do aparelho ({@link TelefoneGuardado}) e so esta
+ * memoria o reler: nunca sai para o log nem para o computador. O identificador, a
+ * origem e o canal continuam legiveis, porque nao escondem segredo nenhum.
  */
 public final class TrilhaDoPedido {
 
@@ -31,13 +29,13 @@ public final class TrilhaDoPedido {
 
     private static final String CHAVE = "gaspar.pedido.trilha";
 
-    /** Para onde e como devolver o estado de um pedido. */
+    /** O que o celular lembra de um pedido que ele mesmo atendeu. */
     public static final class Registro {
         public final String jobId;
         public final String origem;
         public final String canal;
         public final String para;
-        /** O endereco a responder: a caixa de quem escreveu, vazia no Wi-Fi. */
+        /** A caixa de quem escreveu, vazia no Wi-Fi: fica guardada, nenhuma resposta sai por ela. */
         public final String destino;
 
         Registro(String jobId, String origem, String canal, String para, String destino) {

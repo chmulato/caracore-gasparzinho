@@ -3,13 +3,12 @@
 package br.com.caracore.pdv.sms;
 
 /**
- * O numero de telefone que nao dorme em claro na barra de pedidos nem na fila de
- * comprovantes: entra cifrado pela chave do aparelho e sai do mesmo jeito que entrou.
+ * O numero de telefone que nao dorme em claro na barra de pedidos: entra cifrado
+ * pela chave do aparelho e sai do mesmo jeito que entrou.
  *
  * A marca na frente do blob diz o que esta guardado, para que uma linha escrita antes
- * desta versao continue lendo sem perder a entrega que esta em voo. Um numero que nao
- * abre devolve vazio: numero nao se inventa, e um comprovante sem numero cai no mesmo
- * lugar em que cai um comprovante sem trilha.
+ * desta versao continue lendo. Um numero que nao abre devolve vazio: numero nao se
+ * inventa, e uma trilha sem numero cai no mesmo lugar em que cai uma trilha sem dono.
  */
 final class TelefoneGuardado {
 

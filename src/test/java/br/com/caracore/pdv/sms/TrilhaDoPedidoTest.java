@@ -137,24 +137,6 @@ public class TrilhaDoPedidoTest {
         assertEquals("soltar linha@pdv.local", trilhas.de("pdv-0001").destino);
     }
 
-    @Test
-    public void oComprovanteVoltaPeloEmailSoQuandoHaParaQuem() {
-        TrilhaDoPedido.Registro email = new TrilhaDoPedido.Registro(
-                "pdv-0001", "PDV", TrilhaDoPedido.CANAL_EMAIL, NUMERO, CAIXA_DO_GASPAR);
-        assertTrue(Comprovantes.voltaPeloEmail(email, SmsStatusReceiver.ESTADO_DELIVERED));
-        assertFalse("sem endereco de volta nao ha para quem escrever",
-                Comprovantes.voltaPeloEmail(new TrilhaDoPedido.Registro(
-                        "pdv-0001", "PDV", TrilhaDoPedido.CANAL_EMAIL, NUMERO, ""),
-                        SmsStatusReceiver.ESTADO_SENT));
-        assertFalse("o Wi-Fi e o caminho de sempre",
-                Comprovantes.voltaPeloEmail(new TrilhaDoPedido.Registro(
-                        "pdv-0001", "PDV", TrilhaDoPedido.CANAL_WIFI, NUMERO, CAIXA_DO_GASPAR),
-                        SmsStatusReceiver.ESTADO_SENT));
-        assertFalse("o que o radio disse que nao e comprovante nao entra na fila",
-                Comprovantes.voltaPeloEmail(email, "no_rota"));
-        assertFalse("o pedido que nao passou pela barra volta por Wi-Fi",
-                Comprovantes.voltaPeloEmail(null, SmsStatusReceiver.ESTADO_SENT));
-    }
 
     @Test
     public void oNumeroNaoDormeEmClaroNaBarra() {

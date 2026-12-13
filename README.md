@@ -7,16 +7,16 @@
 ### O app que envia pelo celular os SMS pedidos no computador
 
 O Gasparzinho trabalha junto com o Gaspar no computador. Quando o programa de
-vendas da loja pede um SMS, o Gaspar encaminha o pedido ao celular pela rede
-Wi-Fi da loja. O celular envia a mensagem usando o chip e avisa o computador
-sobre o resultado.
+vendas da loja pede um SMS, o Gaspar entrega o pedido ao celular pela rede Wi-Fi
+da loja — ou pela caixa de e-mail da loja, quando o celular está fora dela. O
+celular envia a mensagem usando o chip e guarda o pedido na sua trilha local.
 
 ## Licença e Propriedade Intelectual
 
 O **Gasparzinho** é o nó mobile local do sistema Cara Core: o aplicativo de
-celular que recebe, pela rede Wi-Fi da loja, os pedidos enviados pelo
-**Gaspar** — o programa que roda no computador da loja — e dispara as
-mensagens pelo chip do celular, devolvendo o resultado ao computador.
+celular que recebe, pela rede Wi-Fi da loja ou pela caixa de e-mail, os pedidos
+enviados pelo **Gaspar** — o programa que roda no computador da loja — e dispara
+as mensagens pelo chip do celular.
 
 Este software é distribuído sob a licença **GNU General Public License v3.0 ou
 posterior (GPL-3.0-or-later)**. Qualquer redistribuição ou modificação
@@ -41,7 +41,12 @@ Vitrine oficial de downloads: https://download.caracore.com.br
    Android 13 ou mais novo, permita também as notificações.
 3. Conecte o celular e o computador à mesma rede Wi-Fi e deixe o Gaspar aberto.
 4. No Gaspar, abra **Celular / SMS**, escolha **Parear celular** e leia o QR
-   code com o aplicativo.
+   code com o aplicativo. O QR traz a chave da loja; na sequência, o computador
+   entrega a caixa de e-mail pelo mesmo canal. O celular grava tudo sozinho e
+   passa a escutar — o dono não digita nada.
+5. Com o Wi-Fi da loja ligado, o celular recebe os pedidos pela rede local. Com
+   ele desligado, ele busca os mesmos pedidos na caixa de e-mail que o computador
+   configurou. O celular reconhece o pedido repetido e não envia duas vezes.
 
 ## O que é bom saber
 
@@ -50,11 +55,13 @@ Vitrine oficial de downloads: https://download.caracore.com.br
   um servidor de internet.
 - O aplicativo não lê as mensagens recebidas no celular.
 - O limite é de até 300 mensagens por dia no aparelho.
-- O aviso de que a mensagem foi entregue depende da confirmação da operadora.
+- O celular é receptor: ele envia e anota o pedido na sua trilha local, sem
+  devolver aviso ao computador por canal nenhum.
 
 ## Baixar e tirar dúvidas
 
-A versão publicada está na [Release Android 1.7](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.7).
+O pacote deste aplicativo ainda não foi publicado neste repositório; a vitrine
+oficial de downloads é https://download.caracore.com.br.
 O passo a passo de uso está no guia [SMS no dia a dia](https://wiki.caracore.com.br/gaspar/sms.html), e os detalhes sobre dados e privacidade estão em [Segurança e privacidade](https://wiki.caracore.com.br/gaspar/privacidade.html).
 
 Para build, testes e estrutura do projeto, consulte a

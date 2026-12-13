@@ -10,13 +10,13 @@ import java.util.Base64;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * As regras de leitura e escrita da ponte de e-mail, conferidas com o envelope
- * que o Gaspar no computador escreveu de verdade (BridgeCryptoVectorsTest).
+ * As regras de leitura da ponte de e-mail, conferidas com o envelope que o Gaspar no
+ * computador escreveu de verdade (BridgeCryptoVectorsTest). O celular so le: selar e
+ * fabricar corpo de saida nao existem mais aqui.
  */
 public class EmailEnvelopeTest {
 
@@ -72,39 +72,22 @@ public class EmailEnvelopeTest {
 
     @Test
     public void recusaVersaoOuTipoQueNaoConhecemos() throws Exception {
-        byte[] v2 = EmailEnvelope.selar(CIFRA, new JSONObject("{\"v\":2,\"tipo\":\"pedido\"}"));
+        // ciframos com a mesma chave para chegar ate a conferencia de v/tipo: e o
+        // unico jeito de fabricar um envelope valido sem a ponte de saida do celular
+        byte[] v2 = cifrado("{\"v\":2,\"tipo\":\"pedido\"}");
         assertEquals("versao de envelope desconhecida", motivoDe(() -> EmailEnvelope.abrir(CIFRA, v2)));
-        byte[] spam = EmailEnvelope.selar(CIFRA, new JSONObject("{\"v\":1,\"tipo\":\"propaganda\"}"));
+        byte[] spam = cifrado("{\"v\":1,\"tipo\":\"comprovante\"}");
         assertEquals("tipo de envelope desconhecido", motivoDe(() -> EmailEnvelope.abrir(CIFRA, spam)));
+        byte[] propaganda = cifrado("{\"v\":1,\"tipo\":\"propaganda\"}");
+        assertEquals("tipo de envelope desconhecido", motivoDe(() -> EmailEnvelope.abrir(CIFRA, propaganda)));
     }
 
-    @Test
-    public void escreveELeOMesmoComprovante() throws Exception {
-        JSONObject corpo = EmailEnvelope.comprovante("pdv-0001", "+5541999998888",
-                EmailEnvelope.ESTADO_ENTREGUE, 1766000060L, "celular-loja");
-        byte[] selado = EmailEnvelope.selar(CIFRA, corpo);
-        assertEquals(12 + corpo.toString().getBytes(StandardCharsets.UTF_8).length + 16, selado.length);
-        JSONObject aberto = EmailEnvelope.abrir(CIFRA, selado);
-        assertEquals("comprovante", aberto.getString("tipo"));
-        assertEquals("pdv-0001", aberto.getString("referencia"));
-        assertEquals("entregue", aberto.getString("estado"));
-        assertEquals(1766000060.0, aberto.getDouble("quando"), 0.0);
-        assertEquals("celular-loja", aberto.getString("dispositivo"));
-    }
-
-    @Test
-    public void oQueOCelularEscreveNaoTemEspacoEntreOsCampos() throws Exception {
-        JSONObject corpo = EmailEnvelope.comprovante("pdv-1", "+5541999998888",
-                EmailEnvelope.ESTADO_ENVIADO, 1L, "cel");
-        String json = corpo.toString();
-        assertFalse(json, json.contains(": "));
-        assertFalse(json, json.contains(", "));
-        assertTrue(json, json.startsWith("{") && json.endsWith("}"));
+    private static byte[] cifrado(String json) throws Exception {
+        return CIFRA.encrypt(json.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
     public void reconheceOAssuntoDaPonteEaSuaOrigem() {
-        assertEquals("GASPAR PDV abc-123", EmailEnvelope.assunto("PDV", "abc-123"));
         assertTrue(EmailEnvelope.ehDaPonte("GASPAR HUB abc"));
         assertFalse(EmailEnvelope.ehDaPonte("Re: orcamento"));
         assertFalse(EmailEnvelope.ehDaPonte(null));
@@ -112,15 +95,6 @@ public class EmailEnvelopeTest {
         assertEquals("HUB", EmailEnvelope.origemNoAssunto("GASPAR HUB abc-123"));
         assertEquals("PDV", EmailEnvelope.origemNoAssunto("GASPAR PDV"));
         assertEquals("", EmailEnvelope.origemNoAssunto("qualquer coisa"));
-    }
-
-    @Test
-    public void traduzOAEstadoDoRadioParaOAEstadoDaPonte() {
-        assertEquals("enviado", EmailEnvelope.estadoDoRadio(SmsStatusReceiver.ESTADO_SENT));
-        assertEquals("entregue", EmailEnvelope.estadoDoRadio(SmsStatusReceiver.ESTADO_DELIVERED));
-        assertEquals("falhou", EmailEnvelope.estadoDoRadio(SmsStatusReceiver.ESTADO_FAILED));
-        assertNull(EmailEnvelope.estadoDoRadio("outra coisa"));
-        assertNull(EmailEnvelope.estadoDoRadio(null));
     }
 
     @Test

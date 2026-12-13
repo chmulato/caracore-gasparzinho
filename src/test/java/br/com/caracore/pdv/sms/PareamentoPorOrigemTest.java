@@ -13,6 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -44,8 +45,8 @@ public class PareamentoPorOrigemTest {
         };
     }
 
-    /** O legado: uma chave so, que o celular oferece aos dois produtos. */
-    private static PareamentoPorOrigem.Fonte fonteLegado(final String chave) {
+    /** O caminho de hoje: uma chave so, que o celular oferece aos dois produtos. */
+    private static PareamentoPorOrigem.Fonte fonteDaLoja(final String chave) {
         return new PareamentoPorOrigem.Fonte() {
             @Override
             public String chaveDaOrigem(String origem) {
@@ -91,12 +92,12 @@ public class PareamentoPorOrigemTest {
     }
 
     @Test
-    public void origemTrocadaNaoChegaAoRadio() throws Exception {
+    public void cadaChavePropiaCobreSoASuaFala() throws Exception {
         PareamentoPorOrigem pares = new PareamentoPorOrigem(fontePorOrigem(CHAVE_PDV, CHAVE_HUB), base64);
-        assertFalse("o pedido do Hub escrito com a chave do PDV nao passa",
-                pares.abrir(selar(CHAVE_PDV, "{}")).par.servePara("HUB"));
-        assertFalse("e o contrario tambem", pares.abrir(selar(CHAVE_HUB, "{}")).par.servePara("PDV"));
-        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.servePara("PDV"));
+        assertFalse("quem tem chave propria nao empresta o rotulo ao vizinho",
+                pares.abrir(selar(CHAVE_PDV, "{}")).par.cobre("HUB"));
+        assertFalse("e o contrario tambem", pares.abrir(selar(CHAVE_HUB, "{}")).par.cobre("PDV"));
+        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.cobre("PDV"));
     }
 
     @Test
@@ -106,15 +107,15 @@ public class PareamentoPorOrigemTest {
     }
 
     @Test
-    public void oLegadoDeUmaChaveSoContinuaValendo() throws Exception {
-        PareamentoPorOrigem pares = new PareamentoPorOrigem(fonteLegado(CHAVE_PDV), base64);
-        assertEquals("uma chave, dois produtos: o painel nao inventa pareamento",
+    public void aChaveUnicaDaLojaCobreTodasAsFalas() throws Exception {
+        // e o jeito de hoje: o QR grava uma chave so e ela responde pela loja inteira
+        PareamentoPorOrigem pares = new PareamentoPorOrigem(fonteDaLoja(CHAVE_PDV), base64);
+        assertEquals("uma chave, todas as falas: o painel nao inventa pareamento",
                 "PDV HUB", pares.origensPareadas());
-        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.servePara("PDV"));
-        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.servePara("HUB"));
+        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.cobre("PDV"));
+        assertTrue(pares.abrir(selar(CHAVE_PDV, "{}")).par.cobre("HUB"));
         assertEquals("quem abriu primeiro e o PDV", "PDV", pares.daOrigem("HUB").origem());
-        assertNotNull("o 1.7 nao declara origem: a chave que abriu responde por ela",
-                pares.abrir(selar(CHAVE_PDV, "{}")).par.servePara(null));
+        assertNull("fala sem rotulo nao tem fila propria no cofre", pares.daOrigem("CAIXA"));
         assertNull(pares.abrir(selar(CHAVE_HUB, "{}")));
     }
 
@@ -144,8 +145,10 @@ public class PareamentoPorOrigemTest {
                 fontePorOrigem("  " + CHAVE_PDV + "  ", null), base64);
         PareamentoPorOrigem.Aberto aberto = pares.abrir(selar(CHAVE_PDV, "{}"));
         assertNotNull("a chave guardada com espacos abre do mesmo jeito", aberto);
-        assertTrue(aberto.par.servePara(" pdv ".toUpperCase(Locale.US)));
-        assertTrue("o comando antigo, sem origem, e do dono da chave", aberto.par.servePara(""));
+        assertTrue(aberto.par.cobre("PDV"));
+        assertSame("a fala com sobra e maiuscula aponta para o mesmo par",
+                aberto.par, pares.daOrigem(" pdv ".toUpperCase(Locale.US)));
+        assertNull("sem fala declarada nao ha fila: o rotulo nao porta trava", pares.daOrigem("  "));
         assertNull(pares.daOrigem(null));
         assertNull(pares.daOrigem("  "));
     }

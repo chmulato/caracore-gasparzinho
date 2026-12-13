@@ -78,15 +78,15 @@ Para executar todos, no diretorio `android`:
 gradlew.bat testDebugUnitTest
 ```
 
-Para exercitar somente as regras de despacho de SMS, confirmacao de operacoes e
+Para exercitar somente as regras de despacho de SMS, da escuta do gateway e da
 leitura do QR de pareamento:
 
 ```batch
-gradlew.bat testDebugUnitTest --tests br.com.caracore.pdv.sms.SmsDispatchTest --tests br.com.caracore.pdv.sms.ConfirmationRequestTest --tests br.com.caracore.pdv.sms.SetupPayloadTest
+gradlew.bat testDebugUnitTest --tests br.com.caracore.pdv.sms.SmsDispatchTest --tests br.com.caracore.pdv.sms.OuvidorDaLojaTest --tests br.com.caracore.pdv.sms.SetupPayloadTest
 ```
 
-Estes casos cobrem limites, duplicidade, falha e nova tentativa de SMS, alem
-de campos obrigatorios do QR. Nao substituem testes no emulador ou no aparelho,
+Estes casos cobrem limites, duplicidade e recusa de SMS, alem de campos
+obrigatorios do QR. Nao substituem testes no emulador ou no aparelho,
 nem comprovam cobertura total. O Gradle configura o projeto antes de executar
 os testes e pode ler a configuracao local de assinatura; nao use esse comando
 quando o acesso a ela estiver proibido.
@@ -124,8 +124,9 @@ build.bat
 ```
 
 O build usa o diretório `build\` no projeto. O APK fica em
-`build\outputs\apk\debug\pdv-sms-enviar-1.7.apk` para scripts como
-publicar-celular.bat.
+`build\outputs\apk\debug\pdv-sms-enviar-<versao>.apk` (o nome sai do
+`versionName` do `build.gradle`; na 2.0 e `pdv-sms-enviar-2.0.apk`) para scripts
+como publicar-celular.bat.
 
 O script: aplica config.bat para JAVA_HOME; verifica ANDROID_HOME; chama
 instalar-gradle-wrapper.bat se o jar do wrapper não existir; executa gradlew
@@ -141,7 +142,8 @@ Veja a seção Assinatura release.
 build.bat release
 ```
 
-O APK é gerado em `build\outputs\apk\release\pdv-sms-enviar-1.7-release.apk`.
+O APK é gerado em `build\outputs\apk\release\pdv-sms-enviar-<versao>-release.apk`
+(o `versionName` no nome; na 2.0, `pdv-sms-enviar-2.0-release.apk`).
 
 ### AAB para Play Store (bundle)
 
@@ -162,7 +164,7 @@ limpar antes: `build.bat clean bundle`.
 
 ### Build com limpeza (evitar AccessDenied em .dex)
 
-Se houver AccessDeniedException em SendSmsActivity.dex, rode:
+Se houver AccessDeniedException num `.dex` do build, rode:
 
 ```batch
 build.bat clean
@@ -221,8 +223,10 @@ Verifica: dispositivo conectado e autorizado (adb devices com linha terminando e
 (dumpsys package). Encerra com código 0 se tudo OK, 1 se algo falhar.
 
 O envio de teste **não** é feito por cabo. Abra o Gaspar, entre em **Celular /
-SMS** e use **Enviar teste**; o pedido chega cifrado ao celular e o resultado
-aparece na lista **Últimos envios**.
+SMS** e use **Enviar teste**; o pedido chega cifrado ao celular, o celular manda
+pelo chip e responde na hora com o ack cifrado (aceito, repetido ou recusado com
+o motivo). O celular guarda o pedido na sua trilha local e não devolve aviso por
+nenhum outro canal.
 
 Alternativa para conceder SEND_SMS sem abrir o app (em muitos dispositivos
 funciona):
@@ -244,19 +248,31 @@ normal é:
 4. O Gaspar fecha o pedido com a chave do celular e envia pela porta TCP **49998**
    (a descoberta do aparelho usa UDP **49999**).
 
-O comando que o celular espera, já descifrado do envelope:
+O celular conhece duas ações, já descifradas do envelope:
 
 ```json
-{"action":"confirmar_operacao","id":"c-001","tipo":"desconto",
- "referencia":"VENDA-1234","valor":1500,"motivo":"cliente pediu",
- "prazo":120}
+{"action":"send_sms","id":"p-001","origem":"PDV","seq":1,
+ "number":"+5541999998888","message":"sua conta está vencida"}
 ```
 
-- `valor` em centavos, até R$ 100.000,00; `prazo` em segundos, de 30 a 900.
+```json
+{"action":"configurar_email","id":"c-001","usuario":"loja@loja.local",
+ "host_caixa":"imap.loja.local","porta_caixa":993,
+ "host_saida":"smtp.loja.local","porta_saida":465,"saida_starttls":true,
+ "caixa":"pedidos@loja.local","remetente":"CaraCore PDV","senha":"..."}
+```
+
+- `origem` é rótulo da fila, nunca trava: a chave que abre o quadro é a
+  autoridade. Ação que não é nenhuma das duas é recusada como
+  `"acao desconhecida"`.
+- `send_sms` aceita o pedido em claro ou dentro de `envelope`, cifrado ponta a
+  ponta com a chave pública que o celular ofereceu no próprio ack.
+- `configurar_email` grava os ajustes, sela a senha no Keystore do aparelho e
+  levanta a ponte; sem senha o ack diz `email_incompleto` e nada liga.
 - O celular recusa pedido repetido (`id` já visto), fora das regras ou com o
   switch desligado, e responde no ack com o motivo.
-- A decisão volta cifrada em `POST /api/mobile/confirmacao` com
-  `{"id","status","metodo"}`.
+- O ack cifrado é a única resposta. Não há rota de devolução: o receptor envia,
+  grava o pedido na trilha local e se cala.
 
 O aviso de fim de backup é um broadcast do Android endereçado ao app:
 
@@ -318,16 +334,14 @@ teste (`CLARO_PEDIDO`, `CLARO_COMPROVANTE`, `CLARO_RESPOSTA`, `CLARO_UTF8`).
 Para gerar um blob novo no lado do computador, use
 `crypto.encrypt(crypto.key_from_base64(segredo_b64), texto)`.
 
-## Estado da emissão de `confirmar_operacao` e da distribuição (medido em 12/12/2026)
+## Estado das ações do celular e da distribuição (corte de 2026-12-13)
 
-O app Android já conhece e despacha a ação `confirmar_operacao`
-(`GatewayListenerService.java:257`), e a rota `POST /api/mobile/confirmacao`
-do Gaspar (`gaspar/sms/server.py:366`) recebe a decisão cifrada de volta.
-Mas a **emissão** dessa ação pelo computador ainda não está implementada em
-`gaspar/`: `confirmar_operacao` tem 0 ocorrências no código do Gaspar na
-`master` medida em 12/12/2026. Só o lado do celular e a rota de volta
-existem; quando e se o desktop passa a pedir confirmação de operação é
-decisão de produto do dono, e nenhum emissor foi inventado nesta rodada.
+O celular chegou a conhecer três ações. `confirmar_operacao` saiu do app no
+corte da 2.0: o computador nunca emitiu o pedido (`confirmar_operacao` tinha 0
+ocorrências em `gaspar/` na `master`, medido em 12/12/2026) e a volta
+`POST /api/mobile/confirmacao` ficou sem destino. O telefone é receptor: o que
+resta são `send_sms` e `configurar_email`, e a única resposta é o ack cifrado do
+próprio quadro.
 
 A publicação do pacote Android continua dependente de autorização explícita:
 a esteira `.github/workflows/android.yml` só empacota APK/AAB assinados em
@@ -350,7 +364,7 @@ bits e IV aleatório gravado na frente do blob). As regras medidas no código:
   `WifiActivity.java:37`); a cópia sai da área de transferência em **60 s**
   (`TEMPO_SENHA_COPIADA`), e só quando o conteúdo ainda é aquela senha. No Android 13 ou
   mais novo a cópia vai marcada como sensível (`ClipDescription.EXTRA_IS_SENSITIVE`).
-- O QR usa o formato `WIFI:T:WPA;S:<ssid>;P:<senha>;H:false;;` (`WifiQr.java:13`), é
+- O QR usa o formato `WIFI:T:WPA;S:<ssid>;P:<senha>;H:false;;` (`WifiQr.java:15`), é
   gerado em 640×640 e se esconde em **60 s**.
 - **Testar ligação** abre um TCP ao host e porta do pareamento com prazo de
   **2 500 ms** (`WifiActivity.java:250`) e mostra o tempo gasto; sem conexão ele orienta
@@ -389,13 +403,18 @@ assinada da máquina (`LicencaPro`), não pela chave que chega por SMS ao celula
 exposição foi mantida apenas como recurso interno, restrito aos apps da Cara Core
 assinados com a mesma chave.
 
-## Estado de qualidade da 1.7 publicada
+## Estado de qualidade do corte 2.0 (medido em 2026-12-13)
 
-Gate local verde no dia da publicação: build, 27 testes unitários (10 de
-confirmação, 3 de QR de Wi-Fi, 8 da licença e 6 do token de backup) e lint sem
-erros; APK assinado e AAB publicados e instalados por cima do 1.6 no emulador. A
-prova em emulador está registrada em [STATUS_ATUAL.md](STATUS_ATUAL.md); falta o
-teste em celular físico.
+Gate local verde na árvore do corte: `lintDebug` com 0 erros e 42 avisos,
+**441 testes em 49 classes**, 0 falhas, 0 erros, 0 pulos, e o portão de cobertura
+passando — linhas 2.995 de 3.459 = **86,59**% contra a régua da casa (>80%),
+métodos 547 de 584 = 93,66%, classes 88 de 92 = 95,65%. O corte tirou a
+confirmação de operação, o comprovante do rádio e a tela de envio interna, então a
+contagem caiu da linha anterior; o que ficou cobre o fluxo enxuto da 2.0: QR,
+escuta na rede da loja, entrega remota da caixa de e-mail, cota e trilha por fala.
+A prova em aparelho físico e em caixa de e-mail real continua em
+[docs/validacao-de-campo-gasparzinho-2.md](docs/validacao-de-campo-gasparzinho-2.md),
+que é o portão da etiqueta e do empacotamento.
 
 ## Assinatura release
 
@@ -428,7 +447,7 @@ keyAlias=pdv-sms
 keyPassword=SUA_SENHA
 ```
 
-Caminhos em storeFile são relativos ao diretório android-sms-enviar ou absolutos.
+Caminhos em storeFile são relativos ao diretório do projeto ou absolutos.
 Não versionar keystore.properties nem o .keystore (inclua no .gitignore).
 
 Para validar a senha do keystore antes do build:
@@ -458,7 +477,7 @@ Para AAB (Play Store): `build.bat bundle` ou `build.bat aab`. Saída:
 ## Estrutura do projeto
 
 ```
-android-sms-enviar/
+caracore-gasparzinho/
   build.bat                     build APK debug, release ou AAB (Gradle); build em build\
   config.bat                    JAVA_HOME; procura JDK 17+ (AGP 8.7 não aceita JDK 8/11)
   config.bat.example            modelo para config.bat
@@ -468,40 +487,53 @@ android-sms-enviar/
   instalar-gradle-wrapper.bat   instala gradle-wrapper.jar (Gradle 8.9)
   publicar-celular.bat          instala APK via adb; valida dispositivo, API 24+
   verificar-app.bat             verifica: dispositivo, app instalado, permissão SEND_SMS
+  validar-canal-atualizacao.bat bancada da esteira do canal (manifesto, assinatura, APK)
   baixar-dependencias-android.bat  chama script Python para baixar platform-tools, platforms, build-tools
   baixar-dependencias-android.py
-  build.gradle                  build em build\ (pasta do projeto)
+  build.gradle                  build em build\ (pasta do projeto), JaCoCo e a régua de cobertura
   gradle.properties             org.gradle.workers.max=1, org.gradle.parallel=false
   settings.gradle
-  gradlew, gradlew.bat
+  gradlew, gradlew.bat, gradle/wrapper/
   keystore.properties.example   copiar para keystore.properties e preencher
-  gradle/wrapper/
   src/main/
-    AndroidManifest.xml         ConfigActivity (launcher), WifiActivity,
-                                ConfirmationActivity, ScanSetupActivity (QR),
-                                SendSmsActivity (interna), GatewayListenerService,
-                                SmsStatusReceiver, BootReceiver,
-                                BackupUpdateReceiver, LicencaContentProvider
-    java/br/com/caracore/pdv/sms/
-      PdvSmsApp.java, ConfigActivity.java, ScanSetupActivity.java
-      GatewayListenerService.java, GatewayCrypto.java, E2ECrypto.java, E2EKeySender.java
-      SmsReceiptSender.java, SmsStatusReceiver.java, SendSmsActivity.java
-      SetupPayload.java, SetupDiagnosticHelper.java, SmsPreferences.java
-      LicenseSms.java, BackupToken.java, BootReceiver.java, BackupUpdateReceiver.java
-      LicencaContentProvider.java, PdvSmsLogger.java, ErrorReporter.java,
-      AppExceptionHandler.java, excecoes (SmsSendException, SmsValidationException, etc.)
-      WifiActivity.java, WifiCredentialStore.java, WifiQr.java, DeviceAuth.java
-      ConfirmationActivity.java, ConfirmationRequest.java, ConfirmationStore.java,
-      ConfirmationNotifier.java, ConfirmationResponder.java
-      EmailBridge.java, EmailEnvelope.java, EmailPonteServico.java, ImapClient.java, SmtpClient.java
-      PareamentoPorOrigem.java
+    AndroidManifest.xml         PdvSmsApp; ConfigActivity (launcher), WifiActivity,
+                                EmailActivity, ScanSetupActivity (QR);
+                                GatewayListenerService, EmailPonteServico;
+                                BootReceiver, BackupUpdateReceiver;
+                                LicencaContentProvider e o FileProvider do canal
+    java/br/com/caracore/pdv/sms/   65 arquivos
+      telas: PdvSmsApp, ConfigActivity, ScanSetupActivity, WifiActivity, EmailActivity
+      escuta do computador: GatewayListenerService, GatewayCrypto, E2ECrypto,
+        E2EKeySender, SetupPayload, SetupDiagnosticHelper, PareamentoPorOrigem,
+        PortaoDeHost, PadraoDoEndereco, TelefoneGuardado, SomDoPareamento
+      envio pelo chip e trilha: SmsDispatch, PhoneRadio, SmsLocalState, SmsPreferences,
+        TrilhaDoPedido, LicenseSms, BackupToken
+      caixa de e-mail: EmailBridge, EmailDespacho, EmailEnvelope, EmailKeystore,
+        EmailMemoria, EmailPonteServico, EmailPreferencias, EmailRecado, ImapClient,
+        SmtpClient, TlsDaPonte, GuardaDeLinhas
+      Wi-Fi da loja: WifiCredentialStore, WifiQr, DeviceAuth
+      canal de atualização: ClienteDeCanal, ManifestoDoCanal, MemoriaDoCanal,
+        PreferenciasDoCanal, TransporteDoCanal, DescarregaApk, InstaladorDoApk,
+        NumeroDaVersao, Ed25519Puro, B64DoAparelho
+      sigilo e casa: CifraDoKeystore, CofreDeSegredos, ChaveValor, PreferenciasChaveValor,
+        CarimboDeFormato, B64, PdvSmsLogger, ErrorReporter, AppExceptionHandler,
+        PdvSmsException e as exceções (SmsSendException, SmsValidationException,
+        SmsPermissionException, SmsDisabledException)
+      Android: BootReceiver, BackupUpdateReceiver, LicencaContentProvider
+    res/layout/activity_config.xml, activity_wifi.xml, activity_email.xml
     res/values/strings.xml, colors.xml, styles.xml
-    res/layout/activity_config.xml, activity_wifi.xml, activity_confirmation.xml,
-      activity_email.xml
-    res/drawable/bg_header.xml, bg_card.xml, bg_chip.xml, gasparzinho_mascote.png
-    res/mipmap-*/ic_launcher*.png, res/mipmap-anydpi-v26/ic_launcher*.xml
-  README.md
-  STATUS_ATUAL.md
+    res/drawable/ (bg_header, bg_card, ic_menu_hamburger, ic_fechar_menu),
+    res/drawable-nodpi/gasparzinho_mascote.png, res/raw/som_fantasminha.wav,
+    res/xml/file_paths.xml, res/mipmap-*/ic_launcher*
+  src/test/java/br/com/caracore/pdv/sms/   testes unitários (Robolectric + JVM)
+  docs/tecnico.md, docs/arquivo-de-versoes-android.md,
+  docs/validacao-de-campo-gasparzinho-2.md
+  ferramentas/assinar_manifesto_do_canal.py
+  releases/archive/             pacotes publicados de cada versão
+  assets/                       imagem da vitrine e arquivo
+  .github/workflows/android.yml build, testes, lint e empacotamento
+  README.md, BUILD.md, STATUS_ATUAL.md, REGISTRO-STATUS.md, REGRAS-TESTES.md,
+  GUARDRAILS.md, CONTRIBUTING.md, LICENSE, NOTICE
 ```
 
 ## Erros comuns
@@ -517,7 +549,7 @@ android-sms-enviar/
 | adb: device offline | Desconecte e reconecte o cabo; aceite "Permitir depuração USB"; tente adb kill-server e adb start-server. |
 | device unauthorized | No celular, toque em Permitir em "Permitir depuração USB?". Se não surgir, desbloqueie a tela, reconecte ou revogue autorizações em Opções do desenvolvedor. |
 | INSTALL_FAILED_VERIFICATION_FAILURE | Desative Play Protect ou instale o APK manualmente (copiar para o aparelho e abrir o arquivo). |
-| AccessDeniedException em SendSmsActivity.dex | O build usa build\ no projeto. Rode build.bat clean e em seguida build.bat. Se persistir, feche o Android Studio; como último recurso, o administrador da máquina libera a pasta do projeto no painel do antivírus. |
+| AccessDeniedException num `.dex` do build | O build usa build\ no projeto. Rode build.bat clean e em seguida build.bat. Se persistir, feche o Android Studio; como último recurso, o administrador da máquina libera a pasta do projeto no painel do antivírus. |
 | APK vazio ou muito pequeno | Verifique ANDROID_HOME e se existem platforms e build-tools. Tente: gradlew clean assembleDebug --no-build-cache. |
 
 ## Referências

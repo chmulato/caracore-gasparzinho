@@ -84,14 +84,14 @@ public class EmailPreferenciasTest {
             assertEquals("senha-ficticia", prefs.senhaDeApp());
         }
         SmsPreferences sms = new SmsPreferences(guarda.contexto, CASA);
-        sms.setGatewaySharedSecret("legado");
+        sms.setGatewaySharedSecret("chave-da-loja");
         sms.setGatewaySecretFor("PDV", "pareamento-pdv");
         // a leitura sai por uma preferencia construida pela propria ponte, com a cifra do
         // aparelho: sem celular no meio, entra aqui a cifra da maquina.
         try (MockedStatic<CifraDoKeystore> cifra = mockStatic(CifraDoKeystore.class)) {
             cifra.when(() -> CifraDoKeystore.doAparelho()).thenReturn(CASA);
             assertEquals("pareamento-pdv", prefs.chaveDaPonte("PDV"));
-            assertEquals("legado", prefs.chaveDaPonte("HUB"));
+            assertEquals("chave-da-loja", prefs.chaveDaPonte("HUB"));
         }
     }
 

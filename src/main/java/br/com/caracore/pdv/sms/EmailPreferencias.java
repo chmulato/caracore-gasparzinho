@@ -134,7 +134,7 @@ public final class EmailPreferencias implements EmailBridge.Credenciais {
 
     // ------------------------------------------------------------------ miudezas
 
-    /** O nome que o celular assina no comprovante: o lojista reconhece o aparelho dele. */
+    /** O nome com que o celular se apresenta na saida SMTP, no teste da caixa. */
     private static String nomeDoAparelho() {
         String modelo = GuardaDeLinhas.limpar(Build.MODEL);
         return modelo.isEmpty() ? "celular" : modelo;

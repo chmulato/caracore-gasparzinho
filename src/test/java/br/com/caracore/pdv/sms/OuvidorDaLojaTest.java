@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Cara Core Informática - Christian Vladimir Uhdre Mulato
 package br.com.caracore.pdv.sms;
 
+import android.Manifest;
+import android.app.Application;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -36,8 +38,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * O ouvidor da loja atendendo de verdade: aqui o servico sobe pareado e o computador
@@ -45,9 +49,11 @@ import static org.junit.Assert.fail;
  * de rede externa e nada de aparelho fisico.
  *
  * O que se confere e o que o escuta da rede da loja promete e nao entrega quando so se
- * le o codigo: quem escreveu o pedido e dono da fila dele quando o comando nao diz a
- * origem; a descoberta responde so a quem fala a lingua da casa; um quadro TCP fora do
- * teto, pelo menos ou mudo e descartado sem despachar comando nenhum.
+ * le o codigo: a fala declarada no comando e rotulo, nunca trava; um pedido sem fala
+ * declarada paga a conta da fala cuja cifra abriu; a caixa de e-mail recebida do
+ * computador fica guardada sem ecoar segredo; sem pareamento o ouvidor nem abre a porta;
+ * a descoberta responde so a quem fala a lingua da casa; e um quadro TCP fora do teto,
+ * pelo menos ou mudo e descartado sem despachar comando nenhum.
  *
  * As chaves abaixo sao as mesmas dos vetores da cifra: chaves de teste, nunca de producao.
  */
@@ -84,60 +90,94 @@ public class OuvidorDaLojaTest {
     // ------------------------------------------------------------------ RN-07b
 
     @Test
-    public void pedidoSemOrigemFicaComQuemEscreveuAChave() throws Exception {
-        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
-        sobeOOuvidor();
-
-        String id = "confirmacao-sem-origem";
-        try (Socket cliente = clienteDeComando()) {
-            mandaQuadro(cliente, selar(CHAVE_HUB, pedidoDeConfirmacao(id, null)));
-            JSONObject resposta = leResposta(cliente, CHAVE_HUB, 8000);
-            assertNotNull("o pedido de confirmacao tem de ter resposta", resposta);
-            assertEquals(id, resposta.optString("id"));
-            assertEquals("aguardando", resposta.optString("status"));
-        }
-
-        ConfirmationRequest guardado = ConfirmationStore.pendente(contexto, id);
-        assertNotNull("o pedido tem de entrar na fila do celular", guardado);
-        assertEquals("sem origem declarada a fila e de quem escreveu a chave",
-                PareamentoPorOrigem.HUB, guardado.origem);
-    }
-
-    @Test
-    public void pedidoComOrigemVaziaTambemFicaComQuemEscreveuAChave() throws Exception {
-        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
-        sobeOOuvidor();
-
-        String id = "confirmacao-origem-vazia";
-        try (Socket cliente = clienteDeComando()) {
-            mandaQuadro(cliente, selar(CHAVE_HUB, pedidoDeConfirmacao(id, "")));
-            JSONObject resposta = leResposta(cliente, CHAVE_HUB, 8000);
-            assertNotNull(resposta);
-            assertEquals("aguardando", resposta.optString("status"));
-        }
-
-        assertEquals("origem vazia e o Gaspar 1.7.4 que nao declara origem",
-                PareamentoPorOrigem.HUB, ConfirmationStore.pendente(contexto, id).origem);
-    }
-
-    @Test
-    public void pedidoComOrigemDeOutraLojaNaoEntraNaFila() throws Exception {
+    public void aFalaDeclaradaNoComandoERotuloNaoTrava() throws Exception {
+        // so a chave do PDV esta pareada; um pedido selado com ela e rotulo HUB
+        // e atendido do mesmo jeito: o celular nao conhece produtos, so chaves
         pareia(PareamentoPorOrigem.PDV, CHAVE_PDV);
-        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
         sobeOOuvidor();
 
         try (Socket cliente = clienteDeComando()) {
-            mandaQuadro(cliente,
-                    selar(CHAVE_HUB, pedidoDeConfirmacao("confirmacao-trocada", PareamentoPorOrigem.PDV)));
-            JSONObject resposta = leResposta(cliente, CHAVE_HUB, 8000);
-            assertNotNull("a recusa tambem e uma resposta", resposta);
-            assertEquals("a origem declarada nao bate com a chave que abriu",
+            mandaQuadro(cliente, selar(CHAVE_PDV,
+                    "{\"id\":\"rotulo-hub\",\"action\":\"send_sms\",\"origem\":\"HUB\","
+                            + "\"number\":\"+5541999998888\",\"message\":\"sua nota esta pronta\"}"));
+            JSONObject resposta = leResposta(cliente, CHAVE_PDV, 8000);
+            assertNotNull("o pedido com fala emprestada nao pode ficar mudo", resposta);
+            assertEquals("rotulo-hub", resposta.optString("id"));
+            assertNotEquals("a trava de origem nao existe mais",
                     "a origem declarada nao bate com o pareamento deste celular",
                     resposta.optString("error"));
         }
+    }
 
-        assertTrue("a fila do celular fica vazia quando a origem e trocada",
-                ConfirmationStore.pendentesIds(contexto).isEmpty());
+    @Test
+    public void pedidoSemFalaDeclaradaPagaAContaDaFalaQueAbreACifra() throws Exception {
+        // o pareamento deste celular e so com o Hub, e a conta do dia do Hub esta gasta:
+        // a recusa por cota so chega se o pedido caiu na fila de quem escreveu o quadro
+        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
+        shadowOf((Application) contexto).grantPermissions(Manifest.permission.SEND_SMS);
+        SmsPreferences casa = new SmsPreferences(contexto);
+        for (int i = 0; i < 300; i++) {
+            assertTrue("gastar a cota do Hub " + (i + 1), casa.consumeSmsQuota(PareamentoPorOrigem.HUB));
+        }
+        assertTrue("a outra fala continua com cota", casa.consumeSmsQuota(PareamentoPorOrigem.PDV));
+        sobeOOuvidor();
+
+        String id = "sem-fala-1";
+        JSONObject resposta;
+        try (Socket cliente = clienteDeComando()) {
+            mandaQuadro(cliente, selar(CHAVE_HUB, "{\"id\":\"" + id + "\",\"action\":\"send_sms\","
+                    + "\"number\":\"+5541999998888\",\"message\":\"sua conta esta vencida\"}"));
+            resposta = leResposta(cliente, CHAVE_HUB, 8000);
+        }
+
+        assertNotNull("o pedido sem fala declarada tem de ter resposta", resposta);
+        assertEquals(id, resposta.optString("id"));
+        assertEquals("a conta cobrada e a da fala que abriu a cifra",
+                "limite diario do celular atingido", resposta.optString("error"));
+    }
+
+    @Test
+    public void aCaixaDeEmailChegaDoComputadorEFicaGuardada() throws Exception {
+        pareia(PareamentoPorOrigem.PDV, CHAVE_PDV);
+        sobeOOuvidor();
+
+        try (Socket cliente = clienteDeComando()) {
+            mandaQuadro(cliente, selar(CHAVE_PDV,
+                    "{\"id\":\"caixa-1\",\"action\":\"configurar_email\","
+                            + "\"usuario\":\"loja@pdv.local\",\"host_caixa\":\"imap.pdv.local\","
+                            + "\"porta_caixa\":993,\"host_saida\":\"smtp.pdv.local\"}"));
+            JSONObject resposta = leResposta(cliente, CHAVE_PDV, 8000);
+            assertNotNull("a caixa recebida tem de ter resposta", resposta);
+            assertEquals("caixa-1", resposta.optString("id"));
+            assertTrue("a resposta diz que a caixa foi guardada", resposta.optBoolean("ok"));
+            assertEquals("sem senha selada a ponte ainda nao liga",
+                    "email_incompleto", resposta.optString("status"));
+        }
+
+        EmailPreferencias ponte = new EmailPreferencias(contexto);
+        assertEquals("imap.pdv.local", ponte.configuracao().hostDaCaixa);
+        assertEquals("smtp.pdv.local", ponte.configuracao().hostDaSaida);
+        assertEquals("loja@pdv.local", ponte.usuario());
+        assertFalse("sem senha de app a ponte nao pode comecar a girar", ponte.estaAtiva());
+        for (ShadowLog.LogItem item : ShadowLog.getLogsForTag(PdvSmsLogger.TAG)) {
+            if (item.msg != null && item.msg.contains("loja@pdv.local")) {
+                fail("o log da casa nunca ve o conteudo do comando: " + item.msg);
+            }
+        }
+    }
+
+    @Test
+    public void semPareamentoOOuvidorNemAbreAPortaDeComando() throws Exception {
+        // nenhum pareamento no cofre: o servico se desliga antes de escutar, e a caixa
+        // de e-mail de estranho nao tem quem a escreva nem quem a leia
+        ServiceController<GatewayListenerService> mudo =
+                Robolectric.buildService(GatewayListenerService.class);
+        GatewayListenerService servico = mudo.create().get();
+        assertEquals("sem pareamento o servico nao promete ficar de pe",
+                Service.START_NOT_STICKY,
+                servico.onStartCommand(new Intent(servico, GatewayListenerService.class), 0, 1));
+        assertTrue("nada foi guardado", new EmailPreferencias(contexto).usuario().isEmpty());
+        mudo.destroy();
     }
 
     // ------------------------------------------------------------------ RN-08
@@ -271,64 +311,6 @@ public class OuvidorDaLojaTest {
         }
     }
 
-    // ------------------------------------------------------------------ M-1' dreno
-
-    @Test
-    public void drenoDasDecisoesGuardadasTerminaSemComputadorESoltaATrava() throws Exception {
-        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
-        // porta fechada de verdade: o dreno bate, ouve o silencio e devolve a decisao a fila
-        SmsPreferences prefs = new SmsPreferences(contexto);
-        prefs.setPdvBaseUrl("http://127.0.0.1:1");
-        // sem keystore no robolectric o cofre nao cifra: a chave entra em claro no
-        // arquivo de antes e o cofre a migra na primeira leitura, igual ao pareia()
-        contexto.getSharedPreferences("pdv_sms_prefs", Context.MODE_PRIVATE).edit()
-                .putString("gateway_shared_secret", "Z2FzcGFyLXBvbnRlLWN1cnRh").apply();
-        ConfirmationRequest pedido = new ConfirmationRequest("dreno-1", "desconto", "venda-1",
-                100, "", System.currentTimeMillis() + 120_000L, System.currentTimeMillis(), "HUB");
-        assertTrue(ConfirmationStore.enfileirar(contexto, pedido));
-        ConfirmationStore.decidir(contexto, pedido.id, "negado", "manual");
-        assertTrue("tem de haver decisao guardada para o dreno comer",
-                ConfirmationStore.haDecisoesGuardadas(contexto));
-
-        sobeOOuvidor();
-
-        assertTrue("o dreno bate na porta fechada e diz o que houve",
-                aguardarLog("[ConfirmationSender] decisao:", 10_000L));
-        long prazo = System.currentTimeMillis() + 10_000L;
-        while (drenoAindaRoda() && System.currentTimeMillis() < prazo) {
-            esperarUmPouco();
-        }
-        assertFalse("a linha do dreno termina sozinha sem computador", drenoAindaRoda());
-        assertTrue("a decisao fica guardada, nao some nem finge entrega",
-                ConfirmationStore.haDecisoesGuardadas(contexto));
-        assertFalse("o que nao chegou nao pode ser marcado como enviado",
-                ConfirmationStore.marcadoEnviado(contexto, pedido.id));
-    }
-
-    /** Espera o trecho aparecer no log da casa sem correr para sempre. */
-    private static boolean aguardarLog(String trecho, long esperaMs) {
-        long inicio = System.currentTimeMillis();
-        while (System.currentTimeMillis() < inicio + esperaMs) {
-            for (ShadowLog.LogItem item : ShadowLog.getLogsForTag(PdvSmsLogger.TAG)) {
-                if (item.msg != null && item.msg.contains(trecho)) {
-                    return true;
-                }
-            }
-            esperarUmPouco();
-        }
-        return false;
-    }
-
-    /** A linha do dreno existe enquanto come a fila; o nome e o do proprio servico. */
-    private static boolean drenoAindaRoda() {
-        for (Thread linha : Thread.getAllStackTraces().keySet()) {
-            if ("gaspar-confirm-reenvio".equals(linha.getName()) && linha.isAlive()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // ------------------------------------------------------------------ miudezas
 
     /** Sobe o servico pareado e espera as duas portas estarem de fato no ar. */
@@ -344,9 +326,9 @@ public class OuvidorDaLojaTest {
     }
 
     /**
-     * O pareamento como ele chega de uma versao anterior: o segredo em claro no arquivo de
-     * antes, que o cofre migra na primeira leitura. Em maquina o cofre nao tem a chave do
-     * aparelho, entao o caminho do legado e o que o servico le de fato.
+     * O pareamento gravado direto no arquivo de preferencias, como uma instalacao antiga o
+     * gravava: em maquina o cofre nao tem a chave do aparelho, e e desse arquivo que o
+     * servico le a chave de verdade.
      */
     private void pareia(String origem, String chave) {
         contexto.getSharedPreferences("pdv_sms_prefs", Context.MODE_PRIVATE).edit()
@@ -407,11 +389,7 @@ public class OuvidorDaLojaTest {
         return cifra.encrypt(claro.getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * O claro do tamanho pedido: a cifra acrescenta vinte e oito bytes, entao o quadro
-     * fecha no teto quando o claro tem o teto menos a sobrecarga. O recheio e um campo
-     * sem significado; o que se confere e o tamanho do quadro, nao o conteudo.
-     */
+    /** Comando de pedir no tamanho exato, estofado num campo que o celular nao le. */
     private static String pedidoNoTamanho(int bytesNoClaro, String id) {
         String anterior = "{\"id\":\"" + id + "\",\"action\":\"acao-que-nao-existe\",\"preencher\":\"";
         StringBuilder recheio = new StringBuilder();
@@ -421,17 +399,7 @@ public class OuvidorDaLojaTest {
         return anterior + recheio + "\"}";
     }
 
-    private static String pedidoDeConfirmacao(String id, String origem) {
-        StringBuilder pedido = new StringBuilder();
-        pedido.append("{\"id\":\"").append(id).append("\",\"action\":\"confirmar_operacao\",")
-                .append("\"tipo\":\"desconto\",\"referencia\":\"venda-1\",\"valor\":1500,")
-                .append("\"motivo\":\"desconto do dia\",\"prazo\":120");
-        if (origem != null) {
-            pedido.append(",\"origem\":\"").append(origem).append("\"");
-        }
-        return pedido.append('}').toString();
-    }
-
+    /** Espera a porta de comando atender: sem ela, todo silencio abaixo seria so um servico atrasado. */
     private static void aguardarOuvidorNoAr() {
         long inicio = System.currentTimeMillis();
         while (System.currentTimeMillis() < inicio + 20000L) {

@@ -27,13 +27,14 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Serviço em primeiro plano que escuta o PDV na rede Wi‑Fi (Soberania Digital).
+ * Servico em primeiro plano que escuta o computador da loja na rede Wi-Fi
+ * (Soberania Digital). O celular e receptor: quem manda pede, quem recebe faz.
  * UDP 49999: responde a CARACORE-PDV-DISCOVER com CARACORE-APK|ip|49998.
  * TCP 49998: recebe comando JSON criptografado (AES), ex.: {"action":"send_sms","number":"...","message":"..."}
- * ou {"action":"confirmar_operacao","tipo":"desconto","referencia":"...","valor":1234,"prazo":120}.
+ * ou {"action":"configurar_email","usuario":"...","host_caixa":"...","senha":"..."}: a caixa de
+ * e-mail do Gaspar chega pelo canal ja pareado, sem tela nem segredo no log.
  */
 public class GatewayListenerService extends Service {
 
@@ -46,8 +47,6 @@ public class GatewayListenerService extends Service {
     private volatile boolean running = true;
     private Thread udpThread;
     private Thread tcpThread;
-    /** Um dreno da fila por vez: o mesmo pedido não sai duas vezes porque chegaram dois comandos. */
-    private final AtomicBoolean drenoEmAndamento = new AtomicBoolean();
 
     @Override
     public void onCreate() {
@@ -79,7 +78,6 @@ public class GatewayListenerService extends Service {
                 PdvSmsLogger.w("GatewayListener", "falha ao enviar a chave de ponta a ponta", falha);
             }
         }).start();
-        drenarDecisoesGuardadas();
 
         if (udpThread == null || !udpThread.isAlive()) {
             udpThread = new Thread(() -> runUdpDiscovery());
@@ -102,31 +100,6 @@ public class GatewayListenerService extends Service {
     public void onDestroy() {
         running = false;
         super.onDestroy();
-    }
-
-    /**
-     * Gasta o que ficou guardado: cada decisão decidida e ainda sem volta vai ao
-     * computador numa linha separada, uma fila dreno por vez. Chamado na subida do
-     * serviço e sempre que o computador da sinal de vida no soquete Wi-Fi, para a
-     * decisao tomada fora da cobertura nao esperar uma reinicio do aplicativo.
-     */
-    private void drenarDecisoesGuardadas() {
-        if (!ConfirmationStore.haDecisoesGuardadas(this)) {
-            return;
-        }
-        if (!drenoEmAndamento.compareAndSet(false, true)) {
-            return;
-        }
-        new Thread(() -> {
-            try {
-                ConfirmationResponder.reenviarPendentes(this);
-            } catch (Exception falha) {
-                // o dreno e melhor esforco: a trava solta no finally mesmo com falha
-                PdvSmsLogger.w("GatewayListener", "falha ao reenviar decisoes guardadas", falha);
-            } finally {
-                drenoEmAndamento.set(false);
-            }
-        }, "gaspar-confirm-reenvio").start();
     }
 
     private void runUdpDiscovery() {
@@ -218,12 +191,8 @@ public class GatewayListenerService extends Service {
             ack.put("ok", false);
             JSONObject entrada = new JSONObject(aberto.texto());
             String origem = texto(entrada, "origem");
-            if (!aberto.par.servePara(origem)) {
-                // a chave que abriu e desta loja, mas diz ser de outra: a fila errada nunca comeca
-                ack.put("error", "a origem declarada nao bate com o pareamento deste celular");
-                PdvSmsLogger.i("GatewayListener", "origem declarada fora do pareamento.");
-                return ack;
-            }
+            // o celular nao conhece produtos: a chave que abre e da loja, e o que a fala declarar
+            // e so o rotulo da fila. Sem portao de origem, o pedido de quem ja pareado nunca fica mudo.
             String productora = origem == null || origem.trim().isEmpty() ? aberto.par.origem() : origem.trim();
             String action = texto(entrada, "action");
             String number = texto(entrada, "number");
@@ -262,11 +231,9 @@ public class GatewayListenerService extends Service {
             }
             if (base != null && !base.isEmpty()) {
                 prefs.setPdvBaseUrl(base);
-                // o computador acabou de dizer onde esta: e a hora do que ficou guardado voltar
-                drenarDecisoesGuardadas();
             }
-            if ("confirmar_operacao".equals(action)) {
-                return dispatchConfirmacao(ack, jobId, entrada, productora, prefs);
+            if ("configurar_email".equals(action)) {
+                return dispatchEmailConfig(ack, entrada);
             }
             if (!"send_sms".equals(action)) {
                 ack.put("error", "acao desconhecida");
@@ -299,7 +266,7 @@ public class GatewayListenerService extends Service {
             SmsDispatch.Ack resultado = SmsDispatch.enviar(
                     new SmsLocalState(this), new PhoneRadio(this), productora, jobId, seq, number, message);
             if (resultado.ok()) {
-                // o comprovante do radio volta por aqui, nao pela ponte de e-mail
+                // a trilha e local: o celular lembra por onde cada pedido saiu, sem devolver nada
                 new TrilhaDoPedido(new PreferenciasChaveValor(this), CifraDoKeystore.doAparelho())
                         .registrar(jobId, productora, TrilhaDoPedido.CANAL_WIFI, number, "");
                 ack.put("ok", true);
@@ -321,46 +288,39 @@ public class GatewayListenerService extends Service {
         return ack;
     }
 
-    /** Entrega o pedido de confirmação à tela do celular; a decisão volta por /api/mobile/confirmacao. */
-    private JSONObject dispatchConfirmacao(JSONObject ack, String jobId, JSONObject entrada,
-                                           String origem, SmsPreferences prefs) {
+    /**
+     * Recebe do Gaspar 2.0 a caixa de e-mail da loja: grava os ajustes, sela a senha
+     * no keystore do aparelho, liga a ponte e a levanta. Nenhum segredo sai daqui:
+     * o ack so diz o que o lojista precisa ver, e o log nunca ve conteudo.
+     */
+    private JSONObject dispatchEmailConfig(JSONObject ack, JSONObject entrada) {
         try {
-            if (!prefs.isConfirmacaoAtiva()) {
-                ack.put("error", "confirmacao desligada neste celular");
+            EmailPreferencias ponte = new EmailPreferencias(this);
+            ponte.salvarAjustes(texto(entrada, "host_caixa"), entrada.optInt("porta_caixa", 0),
+                    texto(entrada, "host_saida"), entrada.optInt("porta_saida", 0),
+                    entrada.optBoolean("saida_starttls", false), texto(entrada, "usuario"),
+                    texto(entrada, "caixa"), texto(entrada, "remetente"));
+            String senha = texto(entrada, "senha");
+            if (senha != null && !senha.trim().isEmpty()
+                    && !EmailKeystore.guardarSenhaDeApp(this, senha.trim())) {
+                ack.put("ok", false);
+                ack.put("error", "a senha nao pode ser selada neste celular");
                 return ack;
             }
-            long agora = System.currentTimeMillis();
-            long prazoSegundos = entrada.optLong("prazo", 0L);
-            ConfirmationRequest pedido = new ConfirmationRequest(
-                    jobId,
-                    texto(entrada, "tipo"),
-                    texto(entrada, "referencia"),
-                    entrada.optLong("valor", -1L),
-                    texto(entrada, "motivo"),
-                    agora + prazoSegundos * 1000L,
-                    agora,
-                    origem);
-            String recusa = pedido.validar(agora);
-            if (recusa != null) {
-                ack.put("error", "pedido de confirmacao recusado: " + recusa);
-                return ack;
+            ponte.setAtiva(ponte.estaConfigurada());
+            if (ponte.estaAtiva()) {
+                startService(new Intent(this, EmailPonteServico.class));
             }
-            if (!ConfirmationStore.enfileirar(this, pedido)) {
-                ack.put("ok", true);
-                ack.put("status", "repetido");
-                return ack;
-            }
-            ConfirmationNotifier.notificar(this, pedido);
             ack.put("ok", true);
-            ack.put("status", "aguardando");
-            PdvSmsLogger.i("GatewayListener", "Pedido de confirmacao entregue a tela.");
+            ack.put("status", ponte.estaAtiva() ? "email_ligado" : "email_incompleto");
+            PdvSmsLogger.i("GatewayListener", "Caixa de e-mail recebida do computador.");
         } catch (Exception e) {
             try {
                 ack.put("ok", false);
-                ack.put("error", "falha ao preparar a confirmacao");
+                ack.put("error", "falha ao guardar a caixa de e-mail");
             } catch (Exception ignored) {
             }
-            PdvSmsLogger.i("GatewayListener", "dispatchConfirmacao: " + e.getMessage());
+            PdvSmsLogger.i("GatewayListener", "dispatchEmailConfig: " + e.getMessage());
         }
         return ack;
     }

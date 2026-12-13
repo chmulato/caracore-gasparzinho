@@ -6,9 +6,9 @@ import android.content.Context;
 
 /**
  * O pedido que chegou pela ponte de e-mail entra pelo mesmo portao do pedido que
- * chegou pelo Wi-Fi: mesma licenca, mesma conferencia de repeticao e o mesmo teto do
- * dia da origem que mandou. O que muda e so para onde o aviso do radio volta, e isto
- * fica escrito na trilha do pedido.
+ * chegou pelo Wi-Fi: mesma licenca, mesma conferencia de repeticao e o mesmo teto
+ * do dia da fala que mandou. O que muda e so a marca do canal na trilha local: o
+ * celular receptor nao devolve aviso por e-mail nenhum.
  */
 public final class EmailDespacho implements EmailBridge.Despacho {
 
@@ -21,18 +21,20 @@ public final class EmailDespacho implements EmailBridge.Despacho {
     }
 
     @Override
-    public String executar(String origem, String referencia, String para, String texto, String destino) {
+    public boolean executar(String origem, String referencia, String para, String texto, String destino) {
         SmsDispatch.Ack resultado = SmsDispatch.enviar(new SmsLocalState(context), new PhoneRadio(context),
                 origem, referencia, 0L, para, texto);
         if (resultado.repetido()) {
-            // o primeiro aviso ja saiu: repetir seria avisar duas vezes do mesmo pedido
-            return null;
+            // a primeira passada ja fez o que tinha de fazer: o recado nao e novo
+            return false;
         }
         if (!resultado.ok()) {
-            return EmailEnvelope.ESTADO_FALHOU;
+            // recusado pelo portao (licenca, cota, permissao): consumido assim mesmo,
+            // porque reler a caixa nao vai destravar o envio
+            return true;
         }
         new TrilhaDoPedido(store, CifraDoKeystore.doAparelho())
                 .registrar(referencia, origem, TrilhaDoPedido.CANAL_EMAIL, para, destino);
-        return EmailEnvelope.ESTADO_ENVIADO;
+        return true;
     }
 }

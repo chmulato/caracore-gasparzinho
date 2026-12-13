@@ -3,7 +3,6 @@
 package br.com.caracore.pdv.sms;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.app.BackgroundServiceStartNotAllowedException;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -15,7 +14,6 @@ import android.util.Base64;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.RadioGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -30,7 +28,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
-import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowPowerManager;
 import org.robolectric.shadows.ShadowToast;
 
@@ -49,9 +46,10 @@ import static org.robolectric.Shadows.shadowOf;
 
 /**
  * O painel que o dono do celular abre para ligar e desligar a loja. Cada botao desta tela
- * e uma promessa: guardar a chave, abrir a tela do lugar, dizer na letra se o sigilo esta
- * de pe, se a licencia vale e se o ultimo backup deu certo. Aqui o que se confere e que a
- * tela cumpre essas promessas e grava o que a pessoa decidiu, sem rede e sem celular.
+ * e uma promessa: dizer na letra se o sigilo esta de pe, se a licencia vale, se o ultimo
+ * backup deu certo e onde abrir a rede, a caixa de e-mail e o leitor do codigo QR. Aqui o
+ * que se confere e que a tela cumpre essas promessas e grava o que a pessoa decidiu, sem
+ * rede e sem celular. A chave de pareamento nao se digita mais: chega do QR.
  */
 @RunWith(RobolectricTestRunner.class)
 public class TelaDeConfiguracaoTest {
@@ -115,17 +113,6 @@ public class TelaDeConfiguracaoTest {
         assertFalse("pausar pelo dono tem de ficar gravado", prefs().isAtivo());
         assertEquals(tela.getString(R.string.config_status_inativo), texto(R.id.textStatus));
         assertEquals(tela.getString(R.string.config_app_ativo_toast_desativado), ShadowToast.getTextOfLatestToast());
-    }
-
-    @Test
-    public void confirmacaoLigadaNaTelaFicaGravadaEditaOCartao() {
-        prefs().setConfirmacaoAtiva(false);
-        tela = controlador.setup().get();
-
-        ((Switch) tela.findViewById(R.id.switchConfirmacao)).setChecked(true);
-
-        assertTrue("a decisao pelo celular so existe se ficar gravada", prefs().isConfirmacaoAtiva());
-        assertEquals(tela.getString(R.string.config_confirmacao_status_on), texto(R.id.textConfirmacaoStatus));
     }
 
     @Test
@@ -235,50 +222,6 @@ public class TelaDeConfiguracaoTest {
     }
 
     @Test
-    public void botaoDaChaveGuardaaOrigemEscolhidaELigaOOuridor() {
-        tela = controlador.setup().get();
-        String chave = chaveBase64();
-
-        campo(R.id.editGatewaySecret).setText(chave);
-        tela.findViewById(R.id.btnGatewayStart).performClick();
-
-        assertEquals(chave, prefs().getGatewaySecretFor(PareamentoPorOrigem.PDV));
-        assertEquals(tela.getString(R.string.config_gateway_iniciado), ShadowToast.getTextOfLatestToast());
-        assertEquals("guardar a chave liga o ouvidor na hora",
-                1, shadowOf(tela).getAllStartedServices().size());
-    }
-
-    @Test
-    public void chaveApagadaDaTelaDespareiaALoja() {
-        pareia(PareamentoPorOrigem.PDV);
-        tela = controlador.setup().get();
-        assertEquals("ao abrir com a loja pareada a tela deixa o ouvidor de pe",
-                1, shadowOf(tela).getAllStartedServices().size());
-
-        campo(R.id.editGatewaySecret).setText("");
-        tela.findViewById(R.id.btnGatewayStart).performClick();
-
-        assertNull("campo vazio apag o pareamento desta origem",
-                prefs().getGatewaySecretFor(PareamentoPorOrigem.PDV));
-        assertEquals(tela.getString(R.string.config_gateway_apagada), ShadowToast.getTextOfLatestToast());
-        assertEquals("desparear nao liga um ouvidor que nao estava la",
-                1, shadowOf(tela).getAllStartedServices().size());
-    }
-
-    @Test
-    public void aOrigemEscolhidaNaTelaMostraAChaveDelaENadaDaOutra() {
-        pareia(PareamentoPorOrigem.PDV, "chave-do-pdv");
-        pareia(PareamentoPorOrigem.HUB, "chave-do-hub");
-        tela = controlador.setup().get();
-        EditText campo = tela.findViewById(R.id.editGatewaySecret);
-
-        assertEquals("a tela nasce na origem do PDV", "chave-do-pdv", campo.getText().toString());
-
-        ((RadioGroup) tela.findViewById(R.id.radioGatewayOrigem)).check(R.id.radioGatewayHub);
-        assertEquals("trocar a origem troca a chave que a tela mostra", "chave-do-hub", campo.getText().toString());
-    }
-
-    @Test
     public void cadaCartaoAbreATelaDoSeuLugar() {
         tela = controlador.setup().get();
 
@@ -290,56 +233,6 @@ public class TelaDeConfiguracaoTest {
 
         tela.findViewById(R.id.btnEmailManage).performClick();
         assertEquals(EmailActivity.class.getName(), componenteDoProximoIntent());
-    }
-
-    @Test
-    public void historicoDeConfirmacaoSemDecisaoDizQueNaoHa() {
-        tela = controlador.setup().get();
-
-        tela.findViewById(R.id.btnConfirmacaoHistorico).performClick();
-
-        AlertDialog caixa = ShadowAlertDialog.getLatestAlertDialog();
-        assertNotNull("o historico tem de aparecer como caixa de dialogo", caixa);
-        assertEquals(tela.getString(R.string.config_confirmacao_historico_titulo),
-                shadowOf(caixa).getTitle().toString());
-        assertEquals(tela.getString(R.string.config_confirmacao_historico_vazio),
-                shadowOf(caixa).getMessage().toString());
-    }
-
-    @Test
-    public void pedidoDeTesteSoAbreComConfirmacaoLigada() {
-        prefs().setConfirmacaoAtiva(false);
-        tela = controlador.setup().get();
-
-        tela.findViewById(R.id.btnConfirmacaoTeste).performClick();
-        assertNull("com a confirmacao desligada nao ha pedido para abrir", pedidoDeTesteAberto());
-        assertEquals(tela.getString(R.string.config_confirmacao_status_off), ShadowToast.getTextOfLatestToast());
-
-        ((Switch) tela.findViewById(R.id.switchConfirmacao)).setChecked(true);
-        tela.findViewById(R.id.btnConfirmacaoTeste).performClick();
-
-        Intent aberto = pedidoDeTesteAberto();
-        assertNotNull("com a confirmacao ligada o pedido de teste abre a tela dele", aberto);
-        assertEquals(ConfirmationActivity.class.getName(), aberto.getComponent().getClassName());
-        assertTrue("o pedido de teste se reconhece pelo identificador",
-                aberto.getStringExtra(ConfirmationActivity.EXTRA_ID).startsWith("teste"));
-    }
-
-    @Test
-    public void pedidoDeTesteQueNaoEnfileiraNaoAbreTelaNemAviso() {
-        prefs().setConfirmacaoAtiva(true);
-        tela = controlador.setup().get();
-
-        try (MockedStatic<ConfirmationStore> loja = Mockito.mockStatic(ConfirmationStore.class)) {
-            loja.when(() -> ConfirmationStore.enfileirar(any(), any())).thenReturn(false);
-
-            tela.findViewById(R.id.btnConfirmacaoTeste).performClick();
-
-            assertNull("sem fila nao ha pedido de teste para abrir", pedidoDeTesteAberto());
-            assertEquals(tela.getString(R.string.config_confirmacao_teste_sem_fila),
-                    ShadowToast.getTextOfLatestToast());
-            loja.verify(() -> ConfirmationStore.enfileirar(any(), any()));
-        }
     }
 
     @Test
@@ -467,21 +360,6 @@ public class TelaDeConfiguracaoTest {
         TextView view = tela.findViewById(id);
         assertNotNull("a tela tem de ter a vista " + id, view);
         return view.getText().toString();
-    }
-
-    /**
-     * O pedido de teste que a tela abriu, se abriu. A fila de saida tambem guarda a
-     * cobranca de permissao que a plataforma faz antes, por isso se olha so a tela dele.
-     */
-    private Intent pedidoDeTesteAberto() {
-        Intent intent;
-        while ((intent = shadowOf(tela).getNextStartedActivity()) != null) {
-            if (intent.getComponent() != null
-                    && ConfirmationActivity.class.getName().equals(intent.getComponent().getClassName())) {
-                return intent;
-            }
-        }
-        return null;
     }
 
     private String componenteDoProximoIntent() {

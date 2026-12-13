@@ -10,8 +10,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <!--
         Serve so para o botao "Baixar agora" poder abrir a tela de instalacao do
         Android. O app nunca instala sozinho: o pacote desce no cache, confere o
@@ -54,36 +52,15 @@
             android:theme="@style/AppTheme" />
 
         <activity
-            android:name=".ConfirmationActivity"
-            android:exported="false"
-            android:theme="@style/AppTheme"
-            android:excludeFromRecents="true" />
-
-        <activity
             android:name=".ScanSetupActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <activity
-            android:name=".SendSmsActivity"
-            android:exported="false"
-            android:permission="br.com.caracore.pdv.sms.permission.SMS_INTERNAL"
-            android:excludeFromRecents="true"
-            android:taskAffinity="" />
 
         <receiver
             android:name=".BackupUpdateReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="br.com.caracore.pdv.sms.BACKUP_UPDATE" />
-            </intent-filter>
-        </receiver>
-
-        <receiver
-            android:name=".SmsStatusReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="br.com.caracore.pdv.sms.SMS_SENT" />
-                <action android:name="br.com.caracore.pdv.sms.SMS_DELIVERED" />
             </intent-filter>
         </receiver>
 

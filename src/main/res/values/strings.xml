@@ -8,8 +8,6 @@
     <string name="config_marca_slogan">Atende o PDV e o CaraCore Hub pela rede da loja</string>
 
     <!-- O que este app faz -->
-    <string name="config_secao_o_que_faz">O que este app faz?</string>
-    <string name="config_o_que_faz_desc">Este é o Gasparzinho, o companheiro do Gaspar no celular. Ele liga este celular ao Gaspar que roda no computador da loja e envia as mensaginhas que o PDV ou o CaraCore Hub precisarem mandar pela rede local. Mantenha o app instalado e com o interruptor ligado.</string>
 
     <!-- Controle -->
     <string name="config_secao_controle">Controle</string>
@@ -64,17 +62,9 @@
     <string name="config_usb_ativa">Depuração USB: ativa. Conexão com o computador operacional.</string>
     <string name="config_usb_inativa">Depuração USB: inativa. Ative em Opções do desenvolvedor.</string>
     <string name="config_sms_permission_negada">A permissão de SMS é necessária para o Gaspar enviar mensagens por este celular.</string>
-    <string name="config_notificacao_negada">Sem notificações, os pedidos de confirmação não aparecem.</string>
+    <string name="config_notificacao_negada">Sem notificações, você não vê quando o celular está escutando.</string>
 
     <!-- Gateway Wi‑Fi (PDV ou CaraCore Hub ↔ APK) -->
-    <string name="config_secao_gateway">Chave do computador (digitação manual)</string>
-    <string name="config_gateway_origem_titulo">Para qual programa é esta chave?</string>
-    <string name="config_gateway_origem_pdv">CaraCore PDV</string>
-    <string name="config_gateway_origem_hub">CaraCore Hub</string>
-    <string name="config_gateway_hint">Chave compartilhada (Base64) — a mesma do PDV ou do Hub</string>
-    <string name="config_gateway_btn">Salvar e ligar</string>
-    <string name="config_gateway_iniciado">Pronto. O computador dessa chave já pode usar este celular na rede Wi‑Fi.</string>
-    <string name="config_gateway_apagada">Chave apagada para este programa.</string>
     <string name="config_secao_pareamento">Ligar ao Gaspar no computador</string>
     <string name="config_setup_qr_btn">Ligar ao Gaspar com QR Code</string>
     <string name="config_setup_qr_ajuda">Aponte a câmera para o QR Code que o Gaspar mostra na tela do computador (PDV ou CaraCore Hub). É o jeito mais fácil de ligar este celular ao Gaspar.</string>
@@ -94,18 +84,6 @@
     <string name="config_wifi_rede_guardada">Rede guardada: %1$s</string>
     <string name="config_wifi_ajuda">Guarde aqui a senha do Wi‑Fi da loja. O celular mostra, copia e gera um QR para outros aparelhos entrarem. Nada é enviado para fora.</string>
     <string name="config_wifi_btn">Abrir painel do Wi‑Fi</string>
-
-    <!-- Confirmação pelo celular -->
-    <string name="config_secao_confirmacao">Confirmação pelo celular</string>
-    <string name="config_confirmacao_status_on">Ativa — o computador pode pedir sua confirmação.</string>
-    <string name="config_confirmacao_status_off">Desligada — nenhum pedido será mostrado.</string>
-    <string name="config_confirmacao_switch">Receber pedidos de confirmação</string>
-    <string name="config_confirmacao_ajuda">O computador pode pedir sua confirmação antes de aplicar desconto, cancelamento ou sangria. A decisão é tomada aqui, com digital, rosto ou senha do celular, e o computador é avisado.</string>
-    <string name="config_confirmacao_btn_historico">Ver histórico</string>
-    <string name="config_confirmacao_btn_teste">Pedido de teste</string>
-    <string name="config_confirmacao_teste_sem_fila">Não consegui guardar o pedido de teste neste celular.</string>
-    <string name="config_confirmacao_historico_vazio">Nenhuma decisão registrada ainda.</string>
-    <string name="config_confirmacao_historico_titulo">Histórico de decisões</string>
 
     <!-- Painel Wi‑Fi -->
     <string name="wifi_titulo">Wi‑Fi da loja</string>
@@ -138,29 +116,6 @@
     <string name="wifi_auth_sub">Para mostrar ou copiar a senha do Wi‑Fi</string>
     <string name="wifi_autorizacao_cancelada">Não autorizado. A senha continua protegida.</string>
     <string name="wifi_sem_trava">Este celular não tem trava (PIN, senha ou biometria). Ative uma trava para proteger a senha do Wi‑Fi.</string>
-
-    <!-- Confirmação de operação -->
-    <string name="confirm_titulo">Confirmação no celular</string>
-    <string name="confirm_teste_badge">Pedido de teste</string>
-    <string name="confirm_expirado_titulo">Pedido expirado</string>
-    <string name="confirm_expirado">Este pedido expirou. Nada foi aplicado no %s.</string>
-    <string name="confirm_aprovar">Aprovar</string>
-    <string name="confirm_negar">Negar</string>
-    <string name="confirm_fechar">Fechar</string>
-    <string name="confirm_aprovar_titulo">Confirme que é você</string>
-    <string name="confirm_aprovar_sub">Para aprovar esta operação no %s</string>
-    <string name="confirm_aprovado_ok">Operação aprovada.</string>
-    <string name="confirm_negado_ok">Pedido negado e registrado.</string>
-    <string name="confirm_enviando">Enviando a decisão ao computador…</string>
-    <string name="confirm_enviado">Computador avisado.</string>
-    <string name="confirm_guardado">Decisão guardada neste celular. O computador recebe quando voltar a responder.</string>
-    <string name="confirm_sem_porta">O computador não recebe decisões por aqui. A decisão ficou guardada neste celular e aparece no histórico.</string>
-    <string name="confirm_teste_resultado">Pedido de teste: decisão registrada só no celular. Nada foi enviado.</string>
-    <string name="confirm_pedido_inexistente">Pedido não encontrado ou já decidido.</string>
-    <string name="confirm_negado_titulo">Negar este pedido?</string>
-    <string name="confirm_negado_msg">A operação não será aplicada no %s.</string>
-    <string name="confirm_nao">Voltar</string>
-    <string name="confirm_prazo">Expira em %1$s</string>
 
     <!-- Tela do lojista: o que esta pareado -->
     <string name="config_pareado_nenhum">Nenhum computador está ligado a este celular ainda.</string>
@@ -221,7 +176,6 @@
     <string name="email_avancado_label">Mais opções (servidores, porta e caixa — opcionais)</string>
     <string name="email_entrada_label">Servidor que guarda os recados (entrada)</string>
     <string name="email_saida_label">Servidor que envia os recados (saída)</string>
-    <string name="email_porta_label">Porta</string>
     <string name="email_porta_padrao_entrada">993</string>
     <string name="email_porta_padrao_saida">465</string>
     <string name="email_caixa_label">Caixa onde o computador escreve</string>
@@ -236,8 +190,6 @@
     <string name="email_estado_off">Desligado — nenhum pedido entra pelo e-mail.</string>
     <string name="email_estado_on">Ligado — o celular procura pedidos novos a cada 30 segundos.</string>
     <string name="email_estado_incompleto">Ligado, mas sem endereço ou senha: nada entra pelo e-mail ainda.</string>
-    <string name="email_fila">%1$d aviso(s) esperando para voltar ao computador.</string>
-    <string name="email_fila_vazia">Nenhum aviso esperando para voltar ao computador.</string>
     <string name="email_testar">Testar agora</string>
     <string name="email_testando">Entrando na caixa de e-mail…</string>
     <string name="email_teste_ok">Deu certo: o celular entrou na caixa e falou com os dois servidores. Nenhum pedido foi enviado agora.</string>
@@ -249,12 +201,12 @@
     <!-- Serviço da ponte de e-mail -->
     <string name="email_canal_nome">Gaspar pelo e-mail</string>
     <string name="email_canal_desc">O celular procura os pedidos do computador na caixa de e-mail da loja</string>
-    <string name="email_notif_titulo">Gaspar está escutando o computador</string>
+    <string name="email_notif_titulo">Gasparzinho está escutando o computador</string>
     <string name="email_notif_texto">Pedidos por e-mail: ligado</string>
 
     <!-- Serviço do canal Wi-Fi -->
     <string name="gateway_canal_nome">Gaspar na rede da loja</string>
     <string name="gateway_canal_desc">O computador da loja envia pedidos por esta rede Wi‑Fi</string>
-    <string name="gateway_notif_titulo">Gaspar está escutando o computador</string>
+    <string name="gateway_notif_titulo">Gasparzinho está escutando o computador</string>
     <string name="gateway_notif_texto">Aguardando pedidos na rede Wi‑Fi da loja</string>
 </resources>

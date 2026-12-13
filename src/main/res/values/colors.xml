@@ -4,7 +4,6 @@
     <color name="brand_primary">#3F6B00</color>
     <color name="brand_primary_dark">#2F5200</color>
     <color name="brand_accent">#65A30D</color>
-    <color name="brand_lime">#A3E635</color>
     <color name="brand_header_text">#FFFFFF</color>
     <color name="brand_header_subtitle">#EAF7C9</color>
     <!-- campo escuro de proposito: o Gasparzinho branco so contrasta em verde profundo -->
@@ -23,6 +22,4 @@
     <color name="status_off">#6B7280</color>
     <color name="licenca_inativa">#B91C1C</color>
     <color name="licenca_ativa">#15803D</color>
-    <color name="chip_background">#ECFCCB</color>
-    <color name="chip_text">#3F6212</color>
 </resources>

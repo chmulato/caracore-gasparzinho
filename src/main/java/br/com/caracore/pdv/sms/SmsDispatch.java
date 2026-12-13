@@ -44,7 +44,7 @@ public final class SmsDispatch {
         void registrar(String origem, String jobId, long sequencia);
     }
 
-    /** O radio do celular, ja com os comprovantes de entrega armados. */
+    /** O radio do celular: manda e nao arma aviso de volta por canal nenhum. */
     public interface Radio {
         void enviar(String numero, String texto, String jobId) throws Exception;
     }

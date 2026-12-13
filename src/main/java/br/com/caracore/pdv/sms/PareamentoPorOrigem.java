@@ -8,25 +8,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * As chaves de pareamento que o celular tem, uma por produto.
+ * As chaves de pareamento que o celular guarda, uma por fala da loja.
  *
- * Cada pedido que entra por Wi-Fi foi escrito com a chave de quem o mandou. Para
- * saber quem mandou, o celular tenta abrir com as chaves que tem: a que abre e o
- * autor. Depois disso a origem declarada no comando ainda tem de bater com a chave
- * que abriu: sem isto um pedido do Hub entraria pela fila do PDV, que tem teto,
- * licenca e tela proprios.
- *
- * O pareamento antigo, de uma chave so para a loja inteira, ainda abre: ele vem
- * antes da isolacao e continua valendo. A limitacao e declarada: enquanto a loja
- * tiver uma unica chave, a origem que manda e a que o comando diz, e o celular nao
- * tem como conferir.
+ * Cada pedido que entra por Wi-Fi ou por e-mail foi escrito com uma das chaves.
+ * Para abrir, o celular tenta as chaves que tem: a que abre e o autor. O celular
+ * e receptor agnostico: nao ha regras de produto aqui, so chaves. A chave que o
+ * QR do Gaspar grava cobre a loja inteira, e uma fala que trouxer chave propria
+ * passa a ter a sua.
  */
 public final class PareamentoPorOrigem {
 
     public static final String PDV = "PDV";
     public static final String HUB = "HUB";
 
-    /** As origens que a barra conhece. O que nao esta aqui nao tem fila nem cota. */
+    /** Nomes de fala com chave propria no cofre; a chave do QR vale para todas. */
     public static final String[] ORIGENS = {PDV, HUB};
 
     /** Onde moram as chaves: em producao as preferencias do app, no teste um mapa. */
@@ -51,9 +46,9 @@ public final class PareamentoPorOrigem {
             return origens.get(0);
         }
 
-        /** Se a origem declarada no comando pode ter saido desta chave. */
-        public boolean servePara(String origem) {
-            return origem == null || origem.trim().isEmpty() || origens.contains(origem.trim());
+        /** A chave desta loja foi registrada tambem para aquela fala. */
+        public boolean cobre(String origem) {
+            return origens.contains(origem);
         }
 
         /** Null quando o blob nao foi escrito com esta chave. */
@@ -107,14 +102,14 @@ public final class PareamentoPorOrigem {
         return !pares.isEmpty();
     }
 
-    /** O pareamento daquela origem, ou null quando aquela loja nao tem chave propria nem legado. */
+    /** O par registrado para aquela fala, ou null quando ela nao tem chave propria nem a da loja. */
     public Par daOrigem(String origem) {
         if (origem == null || origem.trim().isEmpty()) {
             return null;
         }
         String pedida = origem.trim();
         for (Par par : pares) {
-            if (par.servePara(pedida)) {
+            if (par.cobre(pedida)) {
                 return par;
             }
         }
@@ -124,8 +119,7 @@ public final class PareamentoPorOrigem {
     /**
      * Abre o blob com a primeira chave que o abre e devolve junto quem abriu. Null
      * quando nenhuma chave da loja abre o recado: o conteudo nunca sai de uma chave
-     * que nao e a de quem mandou, e a origem declarada no comando e conferida contra
-     * o par devolvido ({@link Par#servePara(String)}).
+     * que nao e a de quem mandou. O rotulo declarado no comando nao porta trava.
      */
     public Aberto abrir(byte[] blob) {
         for (Par par : pares) {
@@ -162,7 +156,7 @@ public final class PareamentoPorOrigem {
             }
             Par mesma = mesmaChave(chave);
             if (mesma != null) {
-                // a chave do pareamento unico cobre os dois produtos: a origem passa a ser a do comando
+                // a chave da loja cobriria mais de uma fala: vira uma chave so, com todos os rotulos
                 mesma.origens.add(origem);
                 continue;
             }

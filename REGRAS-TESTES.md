@@ -24,6 +24,113 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada M em 2026-12-13 (retoque do laudo: comentarios, rotulos e sobra de oficina)
+
+* **Pedido do dono (13/12)**: limpeza pontual das ressalvas leves do laudo do
+  validador, sem alterar a logica de negocio ja testada.
+* **O que mudou (12 arquivos: 8 de codigo/recurso, 4 de documentacao)**: sairam os
+  comentarios da trilha que prometiam a volta de comprovante (`TrilhaDoPedido.java`),
+  o bloco de javadoc orfao em `SmsPreferences.java` e as 3 cores orfas deixadas pela
+  saida do `bg_chip.xml`; o rotulo de log `chave:` virou `aviso ao entregar a chave
+  publica` (`E2EKeySender.java:62`); a cota do dia gravou com `apply()` em vez de
+  `commit()` (`SmsPreferences.java:334`, o ultimo `commit()` do app).
+* **O que ficou de proposito**: `Registro.porEmail()` e `destino` nao foram
+  removidos - tem leitor de teste (3 e 5 asseres em `TrilhaDoPedidoTest` e
+  `DespachoDeEmailTest`) e provam o round-trip pela preferencia. Registrado como
+  estado, nao como defeito: a trilha e escrita por `GatewayListenerService.java:270`
+  e `EmailDespacho.java:36` e nao tem leitor de produto.
+* **Vocabulario alinhado com o caminho de hoje**: o metodo
+  `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem` passou a
+  `pareamentoPorOrigemSobrescreveChaveDaLojaESoLimpaARepeticaoDaPropriaOrigem`,
+  `fonteLegado` passou a `fonteDaLoja`, e o valor `"legado"` passou a
+  `"chave-da-loja"` em `SmsPreferencesTest`, `PareamentoPorOrigemTest` e
+  `EmailPreferenciasTest`. Continuam com o nome certo porque o caso e de verdade:
+  a migracao texto claro -> cofre (`CarimboDeFormatoTest:141`,
+  `CofreDoAparelhoTest:295-331`) e o fixture dourado `canal/latest-174.json`.
+* **Pinos realinhados no mesmo lote**: cortar 4 linhas de comentario deslocou os
+  pinos de `SmsPreferences.java` em -4 (`:328-334` virou `:324-330`, `:342` virou
+  `:338`, `:357` virou `:353`, `:405` virou `:401`, `:332` virou `:328`) e o pino do
+  formato do QR em `BUILD.md` saiu da linha 13 e passou para a 15 de `WifiQr.java`
+  (deriva antiga, nao
+  deste lote). Cada um foi re-medido linha a linha contra a arvore, e o texto do
+  roteiro de campo que dizia "nada de segredo ou dado pessoal em claro" passou a
+  nomear cada lugar: numero cifrado, chaves no cofre, senha no Keystore, e
+  configuracao de caixa e licenca em claro por decisao
+  (`EmailPreferencias.java:74-83`).
+* **Portao reexecutado do zero**: `BUILD SUCCESSFUL in 1m44s`, 40 de 40 tarefas
+  executadas com `--rerun-tasks`, **441 testes em 49 classes** (0 falhas, 0 erros, 0
+  pulos), lint **0 erros / 38 avisos** (cairam exatamente os 3 `UnusedResources` e o
+  1 `ApplySharedPref`), cobertura de linhas **2.994 de 3.459 = 86,56%**, metodos 547
+  de 584 = 93,66%, classes 88 de 92 = 95,65%, `jacocoDebugUnitTestCoverageVerification`
+  verde contra o minimo 0,8. O numerador da cobertura oscila entre execucoes do mesmo
+  codigo (2.995, 2.999, 2.994 - sempre com o mesmo denominador e os mesmos 441
+  testes), sem sorteio em `src/test`; a regua da casa e o percentual.
+* **Matriz**: 75 linhas, placar **38 Implementado / 23 Parcial / 14 Pendente** -
+  inalterado; nenhuma RN saiu nem entrou. Varredura de citacoes dos documentos contra
+  a arvore: os pinos `arquivo:linha` de `SmsPreferences.java`, `EmailPreferencias.java`,
+  `GatewayListenerService.java`, `BackupUpdateReceiver.java`, `AndroidManifest.xml` e
+  `WifiQr.java` caem todos na linha afirmada, e o metodo renomeado existe em
+  `src/test` nas 3 citacoes (2 na matriz, 1 no roteiro). O que a varredura ainda aponta
+  como ausente e de antes deste lote e fica declarado: nomes de tarefa do Gradle
+  (`assembleDebug`, `conferirDadosDeCobertura`), chaves de preferencia e recursos
+  (`config_confirmacao_*`, `confirm_*`) e casos da superficie cortada
+  (`comprovanteComPreferenciasQuebradasViraFalsoENaoLanca`,
+  `ConfirmationActivity.java`, `ConfirmationStore.java`) - todos em blocos
+  historicos ou em texto que descreve o que saiu, nao em linha viva da matriz.
+* **Cerca**: sem commit, sem push, sem etiqueta, sem release, nada executado na
+  esteira. Moto G50 5G (`0076468070`), tunel `49998` e `E:\` nao foram tocados.
+
+## Rodada L em 2026-12-13 (corte 2.0: receptor sem volta, matriz recontada)
+
+* **Pedido do dono (13/12)**: "arrumar a casa e limpar a oficina" - manter a
+  identidade oficial do Gasparzinho, cortar de vez o legado da 1.7.4, fazer o QR
+  entregar tudo sozinho (rede local com o Wi-Fi ligado, caixa de e-mail quando ele
+  cai) e remover classes, layouts, recursos e scripts obsoletos, validando build e
+  testes.
+* **O que saiu do disco**: 21 arquivos apagados e 40 alterados (so codigo e
+  recursos: +337/-4766 linhas).
+  Saiu a confirmacao de operacoes sensiveis inteira - `ConfirmationActivity`,
+  `ConfirmationRequest`, `ConfirmationStore`, `ConfirmationNotifier`,
+  `ConfirmationResponder`, `activity_confirmation.xml` e as seis classes de teste
+  dela (`AvisoDeConfirmacaoTest`, `ConfirmacaoBiometricaTest`,
+  `ConfirmacaoHistoricoTest`, `ConfirmationRequestTest`, `ConfirmationStoreTest`,
+  `TelaDeConfirmacaoTest`) - e a volta de comprovante (`SmsStatusReceiver`,
+  `SmsReceiptSender`, `Comprovantes`, `ComprovantesTest`, `ResultadoDoRadioTest`).
+  Sairam ainda `SendSmsActivity` com `EnvioInternoTest` (acionamento por intent),
+  o `README-PDV-SMS.md` legado, `drawable/bg_chip.xml` e tres strings orfas.
+* **O fluxo que fica**: o celular e receptor. Na porta 49998 entram duas acoes so,
+  `send_sms` e `configurar_email`; qualquer outra devolve `acao desconhecida` e nao
+  faz nada. A unica resposta e o ack cifrado do proprio quadro; a memoria do que
+  saiu e local (`TrilhaDoPedido`, numero cifrado). Pareamento so por QR
+  (`ScanSetupActivity`), sem campo de segredo na tela, e o `BootReceiver` religa as
+  duas escutas.
+* **Matriz**: foi de **96 para 75 linhas**. **24 retiradas** com a superficie
+  cortada (RN-01b, RN-19a/19b, RN-20a/20b, RN-22a a 22f, RN-23a a 23c, RN-24a a
+  24c, RN-25a/25b, RN-31a/31b, RN-33a/33b, RN-34), **7 reescritas** para dizerem o
+  que o corte fez (RN-01a, RN-06, RN-07b, RN-21, RN-30, RN-32, RN-48) e **3
+  novas** (RN-52 entrega da caixa pelo soquete, RN-53 escuta sem pareamento, RN-54
+  a caixa nunca escreve na saida SMTP). Placar vivo: 38 Implementado, 23 Parcial,
+  14 Pendente. Varredura da matriz viva: os 26 arquivos e os 123 simbolos citados
+  existem em `src/` - nenhuma linha aponta para codigo que nao esta mais la.
+* **Gate local nesta arvore**: `BUILD SUCCESSFUL in 1m22s`, **441 testes em 49
+  classes** (0 falhas, 0 erros, 0 pulos), lint **0 erros / 42 avisos**, cobertura de
+  linhas **2.995 de 3.459 = 86,59%** (regua da casa: mais de 80%), metodos 547 de
+  584 = 93,66%, classes 88 de 92 = 95,65%. **A queda de 503 testes em 52 classes
+  para 441 em 49 nao e regressao**: as nove classes de teste apagadas pertenciam a
+  superficie cortada e sairam junto com o codigo que elas exercitavam.
+* **O que nao se prova aqui**: o corte e de maquina. Aparelho fisico, caixa de
+  e-mail de provedor de verdade, os 300 envios de um dia e o Keystore do celular
+  seguem pendentes, com o roteiro em
+  `docs/validacao-de-campo-gasparzinho-2.md`.
+* **Blocos anteriores envelhecem neles**: as rodadas que citam
+  `ConfirmationStore`, `ConfirmationActivity`, `ConfirmationResponder`,
+  `SmsStatusReceiver` e a fila de comprovantes (J/L, H/N-1 a N-3, M-1'/L-c/L-e e o
+  lote identidade/CTA) descrevem codigo que nao existe mais, assim como as
+  comparacoes com a "ponte 1.7/174" e o "aviso do radio volta cifrado". Ficam como
+  registro do dia em que foram medidos; o veredito vigente e este bloco.
+* **Cerca**: sem commit, sem push, sem etiqueta, sem release; nada executado na
+  esteira (o lote nao saiu do disco). O Moto G50 5G (`0076468070`), o tunel 49998
+  (`PID 11588`) e `E:\` nao foram tocados.
 ## Rodada K em 2026-12-13 (caminho feliz da configuracao de e-mail)
 
 * **Pedido do dono (13/12)**: simplificar a configuracao de pedidos por e-mail
@@ -82,6 +189,42 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 * Este registro foi **commitado junto com o lote em `f20226b`**: local
   somente (1 commit a frente de `origin/master`), sem push, sem tag e
   sem release.
+
+## Registro do Portao no push da master em 2026-12-13 (run 49127978858: success)
+
+* **Run "App Android"** (`android.yml`, gatilho `push` na `master`): **completed / success**,
+  tentativa 1, `headSha=127008c` (commit do registro da bancada), criado 15:29:17Z ->
+  completed 15:31:28Z. O verde foi lido no log bruto do job (salvo em
+  `%TEMP%\ci-master-127008c\run-log.txt`), nao na conclusion.
+* **Contexto**: `127008c` e so-docs (+41 linhas do bloco da bancada no
+  REGRAS-TESTES.md) - o codigo deste run e identico ao do `4c6d448` e do `5509756`,
+  ja provados verdes.
+* **Passo do portao** (`lintDebug testDebugUnitTest conferirDadosDeCobertura
+  jacocoDebugUnitTestReport jacocoDebugUnitTestCoverageVerification`): as cinco
+  tasks aparecem no log (lintDebug 15:30:11, testDebugUnitTest 15:30:43,
+  conferirDadosDeCobertura 15:31:23, jacocoDebugUnitTestReport 15:31:23,
+  jacocoDebugUnitTestCoverageVerification 15:31:24), `BUILD SUCCESSFUL in 1m 45s`,
+  `40 actionable tasks: 40 executed`, zero `FAILED`. O console plain nao imprime
+  contagem de testes - a prova de execucao e as tasks + a cobertura que so nasce
+  do report da suite.
+* **Cobertura LINE (o piso diferido localmente)**: **3771 de 4278
+  (88,14%)**, o piso exige 3423 e **sobram 348 linhas**;
+  `jacocoDebugUnitTestCoverageVerification` passou.
+* **Tres corridas verdes com codigo identico**: PR #2 em `5509756` (3772/4278 =
+  88,17%, folga 349), master em `b208c26` (3767/4278 = 88,05%, folga 344) e
+  master em `127008c` (3771/4278 = 88,14%, folga 348). O total e sempre 4278 e o
+  coberto oscila +-5: sorteio sem semente da suite, com folga de sobra nas tres.
+* **lintDebug**: 0 erros (build verde); o log do CI nao imprime a contagem
+  de avisos - a referencia sao os 52 avisos medidos localmente na mesma arvore,
+  byte-identica.
+* **Passos pulados**: `Compilar APK debug`, `Gerar APK e AAB assinados`,
+  `Gerar impressoes digitais` e `Guardar app` = skipped; o job
+  `Rascunho de release` inteiro = skipped (manual-only da casa). `skipped`
+  nao e falha e nenhum pacote foi gerado.
+* **Cercas**: sem tag, sem release; a branch remota
+  `feat/email-feliz-e-botao-fechar-gaveta` segue de pe (limpeza e pedido do dono).
+* Este bloco foi gravado localmente; versionar (commit/push) e pedido aparte do
+  dono.
 
 ## Registro da bancada Moto G50 5G em 2026-12-13 (APK 2.0 instalado no 0076468070)
 
@@ -720,8 +863,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
 | RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
 |---|---|---|---|
-| RN-01a | Preferencia de envio ausente, ativada ou pausada | Valor de ativacao lido apos salvar | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `ativacaoEConfirmacaoComecamLigadasEPodemSerPausadas` |
-| RN-01b | Preferencia de confirmacao ausente, ativada ou pausada | Valor de confirmacao lido apos salvar | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `ativacaoEConfirmacaoComecamLigadasEPodemSerPausadas` |
+| RN-01a | Preferencia de envio ausente, ativada ou pausada | Valor de ativacao lido apos salvar | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `ativacaoComecaLigadaEPodeSerPausada` |
 | RN-02a | Permissao SMS concedida ou negada ao abrir configuracao | Solicitacao de permissao SMS somente quando necessaria | Pendente |
 | RN-02b | Resultado da permissao SMS e permissao de notificacao | Fluxo de solicitacao de notificacao apos SMS | Pendente |
 | RN-03a | Aparelho com ou sem recurso de telefonia | Instalabilidade conforme requisito do manifesto | Pendente |
@@ -729,9 +871,9 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-04 | Ajuste de economia de bateria solicitado | Acao Android de ajuste apresentada | Pendente |
 | RN-05a | Boot com gateway pareado e ativo ou sem uma dessas condicoes | Inicializacao do servico gateway | Implementado: [ReligaAoReiniciarTest](src/test/java/br/com/caracore/pdv/sms/ReligaAoReiniciarTest.java) `celularSemPareamentoNaoAcendeOuvidorDaLoja`, `comPareamentoERadioLigadoReligaOAguiaDaLoja`, `radioDesligadoNaoReligaOOuvidorMesmoComPareamento` |
 | RN-05b | Boot com ponte de e-mail ativa ou inativa | Inicializacao do servico da ponte | Implementado: [ReligaAoReiniciarTest](src/test/java/br/com/caracore/pdv/sms/ReligaAoReiniciarTest.java) `comAPonteDeEmailLigadaReligaATambem`, `comOsDoisLigadosReligaOsDois`, `ponteDeEmailDesligadaNaoReligaMesmoComPareamento` |
-| RN-06 | Chaves e origens PDV/HUB pareadas, ausentes ou trocadas | Aceitacao do comando apenas pelo pareamento autorizado | Parcial: [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `cadaProdutoAbreComaSuaChave`, `origemTrocadaNaoChegaAoRadio`; entrada real pelo servico nao exercitada |
-| RN-07a | Chave especifica ausente ou presente com chave legada configurada | Chave escolhida para a origem | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem` |
-| RN-07b | Comando sem origem declarada usa chave que abriu o envelope | Origem atribuida ao comando pelo gateway | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `pedidoSemOrigemFicaComQuemEscreveuAChave`, `pedidoComOrigemVaziaTambemFicaComQuemEscreveuAChave`, `pedidoComOrigemDeOutraLojaNaoEntraNaFila`; antes so a autorizacao sem origem, em [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `oLegadoDeUmaChaveSoContinuaValendo` |
+| RN-06 | Chaves pareadas uma por fala, uma so para a loja inteira, ou ausentes | Abertura do quadro pela chave que o assinou, nunca pela fala declarada | Implementado: [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `cadaProdutoAbreComaSuaChave`, `cadaChavePropiaCobreSoASuaFala`, `aChaveUnicaDaLojaCobreTodasAsFalas`, `chaveDeQuemNaoEstaPareadoNaoAbreNada` |
+| RN-07a | Chave especifica ausente ou presente com a chave da loja configurada | Chave escolhida para a origem | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveChaveDaLojaESoLimpaARepeticaoDaPropriaOrigem` |
+| RN-07b | Comando com fala declarada, com fala vazia ou sem fala nenhuma | A fala e rotulo da fila: nao trava o atendimento e nao cobra a conta errada | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `aFalaDeclaradaNoComandoERotuloNaoTrava`, `pedidoSemFalaDeclaradaPagaAContaDaFalaQueAbreACifra`; a mesma casa de chaves em [PareamentoPorOrigemTest](src/test/java/br/com/caracore/pdv/sms/PareamentoPorOrigemTest.java) `aChaveUnicaDaLojaCobreTodasAsFalas` |
 | RN-08 | Descoberta UDP com mensagem reconhecida ou alheia | Resposta de descoberta somente para mensagem reconhecida | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `descobertaReconhecidaRecebeQuemEAPortaDaLoja`, `descobertaAlheiaNaoRecebeResposta` |
 | RN-09a | Quadro TCP com tamanho zero, negativo, ate 65536 ou maior | Aceitacao ou descarte do quadro pelo gateway | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `quadroNoTetoExatoAindaEAtendido`, `quadroUmaNotaAcimaDoTetoEIgnorado`, `tamanhoZeroONegativoNoCabecalhoNaoAbreNada` |
 | RN-09b | Recepcao TCP interrompida ou com timeout | Encerramento do atendimento sem despachar comando incompleto | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `cabecalhoIncompletoEncerraSemResponder`, `corpoIncompletoEncerraSemResponder`, `ligacaoMudaEEncerradaPeloCelular`; a variante do timeout custa os quinze segundos que o proprio servico espera |
@@ -743,7 +885,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-13a | Texto de licenca em formatos aceitos, vazio ou invalido | Chave extraida ou ausencia de chave | Parcial: [LicenseSmsTest](src/test/java/br/com/caracore/pdv/sms/LicenseSmsTest.java) `chavePuraEhAceita`, `smsInteiroEhAceito`, `formatoErradoEhRecusado` |
 | RN-13b | Licenca ausente, formato ou mes invalido, mes vencido, atual ou futuro | Validade mensal informada | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `licencaDoMesAtualOuFuturoEValidaMasVencidaNao`, `licencaAusenteOuComMesInvalidoNaoAtiva` |
 
-## Despacho e comprovantes SMS
+## Despacho pelo radio
 
 | RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
 |---|---|---|---|
@@ -759,30 +901,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-17b | Radio aceita ou falha apos cota liberada | Consumo de uma unidade por tentativa | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `radioQuebradoNaoRegistraOPedido`, `depoisDeFalhaNoRadioMesmoPedidoPodeSerTentadoNovamente` |
 | RN-18a | Permissao SMS presente ou negada | Resultado do portao de permissao | Parcial: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaSemPermissaoDeSms`; permissao real Android pendente |
 | RN-18b | Radio aceita ou lanca falha | Registro do pedido apenas apos envio aceito | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `aceitaPedidoValidoEPassaORadioLimpo`, `radioQuebradoNaoRegistraOPedido` |
-| RN-19a | Estado do radio traduzido para comprovante de e-mail | Estado traduzido da ponte | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `traduzOAEstadoDoRadioParaOAEstadoDaPonte`; callbacks reais pendentes |
-| RN-19b | Callback de envio ou entrega bem-sucedido ou com erro | Status de SMS registrado pelo receptor Android | Implementado: [ResultadoDoRadioTest](src/test/java/br/com/caracore/pdv/sms/ResultadoDoRadioTest.java) `radioQueSaiuVoltaComoEnviado`, `entregaAoClienteVoltaPelaCaixaDeQuemEscreveu`, `radioSemServicoDeCelularVoltaComoFalha`, `entregaQueAOperadoraNaoConfirmaVoltaComoEnviadoENaoComoPerda` |
-| RN-20a | Comprovante LAN sem dados necessarios ou com dados validos | Aceitacao do envio do comprovante | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `comprovanteCifradoRepeteUmaVezEEnviaOsCampos`; recusas por dados ausentes pendentes |
-| RN-20b | Primeira tentativa de comprovante falha e segunda tem sucesso ou falha | Numero de tentativas | Parcial: [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java) `comprovanteCifradoRepeteUmaVezEEnviaOsCampos`; duas falhas pendentes |
-| RN-21 | Pedido com trilha Wi-Fi ou e-mail e endereco de retorno presente ou ausente | Canal escolhido para retorno | Parcial: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `oComprovanteVoltaPeloEmailSoQuandoHaParaQuem`; entrega real pendente |
-
-## Confirmacao de operacao
-
-| RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
-|---|---|---|---|
-| RN-22a | ID de confirmacao vazio, valido, longo ou com caracteres proibidos | Resultado de validacao do ID | Parcial: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `respeitaLimitesDeIdentificadorReferenciaEMotivo`, `recusaIdentificadorComCaracteresInvalidos`; ID vazio pendente |
-| RN-22b | Tipo desconto, cancelamento, sangria ou desconhecido | Resultado de validacao do tipo | Implementado: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `aceitaLimitesDePrazoEValorParaTodosOsTipos`, `recusaTipoDesconhecido` |
-| RN-22c | Referencia vazia, de 1 a 64 caracteres ou acima de 64 | Resultado de validacao da referencia | Implementado: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `respeitaLimitesDeIdentificadorReferenciaEMotivo`, `recusaReferenciaVazia` |
-| RN-22d | Valor abaixo de zero, nos limites de 0 a 10.000.000 centavos ou acima | Resultado de validacao do valor | Implementado: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `aceitaLimitesDePrazoEValorParaTodosOsTipos`, `recusaValorNegativoEPrazosForaDosLimites`, `recusaValorAcimaDoTeto` |
-| RN-22e | Motivo com ate 200 ou mais caracteres | Resultado de validacao do motivo | Implementado: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `respeitaLimitesDeIdentificadorReferenciaEMotivo` |
-| RN-22f | Prazo abaixo de 30, de 30 a 900 ou acima de 900 segundos | Resultado de validacao do prazo | Implementado: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `aceitaLimitesDePrazoEValorParaTodosOsTipos`, `recusaValorNegativoEPrazosForaDosLimites` |
-| RN-23a | ID de confirmacao novo ou ja presente na fila ou historico | Aceitacao de enfileiramento | Implementado: [ConfirmationStoreTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationStoreTest.java) `pedidoDuplicadoNaoEntraNovamenteNemDepoisDaDecisao` |
-| RN-23b | Mais de 20 confirmacoes pendentes | IDs mantidos na fila | Implementado: [ConfirmationStoreTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationStoreTest.java) `filaDePendentesGuardaOsVinteMaisRecentes` |
-| RN-23c | Mais de 100 decisoes registradas | IDs mantidos no historico | Implementado: [ConfirmationStoreTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationStoreTest.java) `historicoConservaAsCemDecisoesMaisRecentes` |
-| RN-24a | Aprovacao com autenticacao bem-sucedida ou cancelada | Decisao de aprovacao somente apos sucesso | Pendente |
-| RN-24b | Negacao confirmada ou cancelada pelo usuario | Registro da decisao de negacao | Pendente |
-| RN-24c | Relogio antes, no instante ou apos a expiracao | Indicacao de expiracao | Parcial: [ConfirmationRequestTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationRequestTest.java) `expiraNoPrazo`; instante posterior e registro automatico na tela pendentes |
-| RN-25a | Decisao comum ainda nao enviada ou marcada enviada | Presenca na fila de envio | Implementado: [ConfirmationStoreTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationStoreTest.java) `decisaoAguardaEnvioEEnviadaNaoEReenfileirada` |
-| RN-25b | Decisao de pedido de teste ou de pedido comum | Inclusao na fila de envio | Implementado: [ConfirmationStoreTest](src/test/java/br/com/caracore/pdv/sms/ConfirmationStoreTest.java) `pedidoDeTesteFicaNoHistoricoMasNaoVaiParaOComputador`, `decisaoAguardaEnvioEEnviadaNaoEReenfileirada` |
+| RN-21 | Pedido que saiu pelo Wi-Fi da loja ou pela caixa de e-mail | Canal de origem gravado na trilha local, sem retorno por canal nenhum | Implementado: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `aTrilhaSobreviveAoReinicioComTodosOsCampos`, `oWiFiTambemTemTrilhaMasSemEnderecoDeVolta`; [DespachoDeEmailTest](src/test/java/br/com/caracore/pdv/sms/DespachoDeEmailTest.java) `aceitoGuardaACaixaDeOrigemNaTrilhaLocal` |
 
 ## Ponte de e-mail
 
@@ -795,14 +914,9 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-28 | Consulta IMAP apos ultimo UID, sem marcar ou apagar mensagens | Comandos IMAP emitidos para leitura | Parcial: [EmailClientsTest](src/test/java/br/com/caracore/pdv/sms/EmailClientsTest.java) `leOsRecadosNovosSemTirarNinguemDaCaixaDeNaoLidos`; servidor real e TLS pendentes |
 | RN-29a | Assunto com marca e origem conhecida ou texto alheio | Reconhecimento da origem pelo assunto | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `reconheceOAssuntoDaPonteEaSuaOrigem` |
 | RN-29b | Envelope valido, malformado ou cifrado com outra chave | Resultado da abertura do envelope | Parcial: [EmailEnvelopeTest](src/test/java/br/com/caracore/pdv/sms/EmailEnvelopeTest.java) `leOPedidoQueOGasparEscreveuNoComputador`, `recusaCorpoVazioOuQueNaoEBase64`, `recusaEnvelopeQueNAoAbreComEstaChave`, `juntaColunasComEspacoTabulacaoEOutrasLacunas`; adulteracao do blob nao exercitada aqui |
-| RN-30 | UID de recado recusado seguido de outra leitura | Proximo UID consultado | Parcial: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `parearDepoisNaoReprocessaEmailCujoUidJaFoiAvancado`; persistencia Android real pendente |
-| RN-31a | Comprovantes da mesma referencia em estados sucessivos | Estado conservado na fila | Implementado: [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `oEstadoMaisNovoDoMesmoPedidoEoQueFicaNaFila` |
-| RN-31b | Fila de comprovantes acima do limite | Comprovantes retidos | Implementado: [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `aFilaParaNoLimiteSegurandoOsMaisNovos` |
+| RN-30 | UID de recado recusado seguido de outra leitura | Proximo UID consultado | Parcial: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `parearDepoisRecuperaEmailCujoUidJaTinhaAvancado`; persistencia Android real pendente |
 | RN-31c | Memoria de mensagens lidas acima do limite | Carimbos retidos | Implementado: [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `osCarimbosMaisVelhosSaoOsPrimeirosACairem` |
-| RN-32 | Volta da ponte com sucesso, falhas consecutivas ou comprovante pendente | Intervalo de espera calculado | Pendente |
-| RN-33a | SMTP recusa o comprovante | Permanencia na fila para nova tentativa | Parcial: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `recusaDoServidorMantemOComprovanteNaFila`; servidor real pendente |
-| RN-33b | Conexao SMTP cai apos DATA sem confirmacao | Comprovante nao reenviado automaticamente | Parcial: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `quedaDepoisDoDataNaoReenviaONemContaComoEnviado`; servidor real pendente |
-| RN-34 | Confirmacao de operacao processada pela ponte de e-mail | Ausencia de envio da confirmacao por SMTP | Pendente |
+| RN-32 | Volta da ponte com sucesso ou com falhas consecutivas | Intervalo de espera calculado | Pendente |
 
 ## Wi-Fi, backup e atualizacao
 
@@ -837,10 +951,18 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 |---|---|---|---|
 | RN-46 | Segredo de pareamento ou token de backup ausente, gravado em claro por versao anterior, ou ja no cofre | Persistencia so cifrada e no arquivo proprio, com migracao na primeira leitura | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `segredosNaoFicamEmClaroNasPreferencias`, `segredoEmClaroDeVersaoAnteriorMigraParaOCofre`; a chave do Keystore do aparelho nao e exercitada em maquina |
 | RN-47 | Chave do aparelho trocada, blob danificado, formato mais novo ou nada gravado | Estado nomeado, sem regravar segredo no lugar | Implementado: [CarimboDeFormatoTest](src/test/java/br/com/caracore/pdv/sms/CarimboDeFormatoTest.java) `chaveTrocadaDoAparelhoDizChaveTrocada`, `blobDanificadoComChaveBoaDizDano`, `formatoMaisNovoNuncaEAbertoPorEstaVersao`, `nadaGuardadoDizNenhum`; [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `chaveTrocadaNaoDevolveSegredoEMasNaoGravaOutroNoLugar` |
-| RN-48 | Numero de telefone gravado agora, legado em claro, ou com a chave trocada, na trilha e na fila | Ausencia de numero em claro na guarda e no log | Implementado: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `oNumeroNaoDormeEmClaroNaBarra`, `linhaDeAntesComNumeroEmClaroAindaAbre`, `chaveTrocadaDevolveATilhaSemONumero`; [EmailMemoriaTest](src/test/java/br/com/caracore/pdv/sms/EmailMemoriaTest.java) `oNumeroNaoDormeEmClaroNaFila`, `linhaDeAntesComNumeroEmClaroAindaAbre`, `chaveTrocadaDevolveAFilaSemONumero` |
+| RN-48 | Numero de telefone gravado agora, legado em claro, ou com a chave trocada, na trilha | Ausencia de numero em claro na guarda e no log | Implementado: [TrilhaDoPedidoTest](src/test/java/br/com/caracore/pdv/sms/TrilhaDoPedidoTest.java) `oNumeroNaoDormeEmClaroNaBarra`, `linhaDeAntesComNumeroEmClaroAindaAbre`, `chaveTrocadaDevolveATilhaSemONumero` |
 | RN-49 | Cota do dia gasta por uma origem, pela outra, ou por origem que ainda nao contou nada | Consumo independente por origem, com heranca da conta da loja na primeira vez | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `cotaDoDiaUmaOrigemNaoEsgotaAOutra`, `origemQueAindaNaoContouHerdaAContaDaLojaInteira` |
-| RN-50 | Re-pareamento de uma origem com a outra ja registrada | Sequencia e ids ja vistos da outra origem preservados | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem`, `pedidoVistoPorUmaOrigemNaoEContadoComoNovoParaAOutra` |
+| RN-50 | Re-pareamento de uma origem com a outra ja registrada | Sequencia e ids ja vistos da outra origem preservados | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `pareamentoPorOrigemSobrescreveChaveDaLojaESoLimpaARepeticaoDaPropriaOrigem`, `pedidoVistoPorUmaOrigemNaoEContadoComoNovoParaAOutra` |
 | RN-51 | Texto de 480 caracteres em letras, com emoji, ou um a mais que a barra | Aceitacao contada por caractere, nao por unidade UTF-16 | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `barraDeTextoContaCaracteresNaoUnidadesUtf16` |
+
+## Entrega remota dos ajustes (criada no corte 2.0 de 2026-12-13)
+
+| RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
+|---|---|---|---|
+| RN-52 | Comando `configurar_email` pelo soquete da loja com caixa completa, sem senha ou sem pareamento | Ajustes gravados, e a ponte so liga quando a config esta completa | Parcial: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `aCaixaDeEmailChegaDoComputadorEFicaGuardada` (sem senha selada nada liga, e nenhum conteudo do comando aparece no log); a senha real do Keystore do aparelho e o ramo completo nao se exercitam em maquina |
+| RN-53 | Servico de escuta iniciado sem nenhum pareamento no cofre | A porta de comando nem abre, e nada se guarda | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `semPareamentoOOuvidorNemAbreAPortaDeComando` |
+| RN-54 | Recado da caixa que espera pareamento, que o radio recusa ou que abre um pedido valido | Nenhuma palavra sai pela saida SMTP: o celular e receptor | Implementado: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `leOPedidoDaCaixaSemEscreverNaSaida`, `origemSemPareamentoNaoChegaAoRadio`, `despachoQueRecusaNaoContaMasNaoFazReler` |
 
 ## Evidencia complementar de fluxos
 
@@ -848,11 +970,11 @@ Estes testes percorrem varias regras ou componentes; nao mudam o estado das
 RNs acima nem substituem casos especificos:
 
 * [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java)
-  `leOPedidoDaCaixaDevolveOComprovantePelaSaida`: fluxo com servidores simulados.
+  `oReinicioDoServicoNaoReleONemEntregaDeNovo`: a ponte sobre a memoria real e a guarda do
+  aparelho, com a caixa postal simulada.
 * [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java)
-  `decisaoFicaPendenteSePdvRecusarEEnviadaAposSucesso`: reenvio com servidor local.
-* [ComunicacaoPdvTest](src/test/java/br/com/caracore/pdv/sms/ComunicacaoPdvTest.java)
-  `pedidoDeTesteNaoEnviaDadosParaPdv`: fluxo de resposta de teste.
+  `chavePublicaETransmitidaCifradaSomenteQuandoHaPareamento`: oferta da chave de ponta a
+  ponta contra um servidor local, com reenvio recusado em 403.
 * [SomNoSucessoDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/SomNoSucessoDoPareamentoTest.java)
   `sucessoComOGasparTocaOPlimESoltaOPlayer`: a tela de setup responde a um 2xx e a
   um 500 de servidor de loopback, e o "hu-plim" so soa no ramo de sucesso.

@@ -287,14 +287,6 @@
                     android:textColor="@color/text_primary"
                     android:text="@string/email_estado_off" />
 
-                <TextView
-                    android:id="@+id/textEmailFila"
-                    style="@style/HintText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/email_fila_vazia"
-                    android:layout_marginTop="6dp" />
-
                 <Button
                     android:id="@+id/btnEmailTestar"
                     android:layout_width="match_parent"

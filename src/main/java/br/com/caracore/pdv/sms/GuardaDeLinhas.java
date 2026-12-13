@@ -7,8 +7,7 @@ import java.util.List;
 
 /**
  * As linhas de texto que a barra guarda nas preferencias do app: uma por recado
- * aberto, por comprovante na fila ou por pedido que precisa voltar pelo mesmo
- * caminho por onde entrou.
+ * aberto, por origem pareada ou por pedido ja consumido.
  *
  * O separador e a linha: o que tem controle dentro sai limpo, e o que nao abre
  * fica de fora sem derrubar o resto da guarda.

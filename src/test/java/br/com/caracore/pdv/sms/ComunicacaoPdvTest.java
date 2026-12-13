@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Cara Core Informática - Christian Vladimir Uhdre Mulato
 package br.com.caracore.pdv.sms;
 
-import android.content.Context;
 import android.util.Base64;
 
 import org.json.JSONObject;
@@ -33,11 +32,14 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
+/**
+ * O que o celular ainda diz ao computador por HTTP: o diagnostico do pareamento e a
+ * chave publica do E2E. As duas falam cifrado com a chave da ponte e so saem quando ha
+ * pareamento. O celular receptor nao devolve comprovante nem decisao de pedido: essas
+ * portas nao existem mais.
+ */
 public class ComunicacaoPdvTest {
     /** A cifra da maquina, no mesmo formato da do Keystore do celular. */
     private static final CifraDaBanca CASA = new CifraDaBanca("chave-do-aparelho");
@@ -118,23 +120,6 @@ public class ComunicacaoPdvTest {
     }
 
     @Test
-    public void comprovanteCifradoRepeteUmaVezEEnviaOsCampos() throws Exception {
-        parear();
-        falhasRestantes.set(1);
-        assertTrue(SmsReceiptSender.send(guarda.contexto, "sms-1", "entregue", null));
-        String[] primeira = proxima();
-        String[] segunda = proxima();
-        assertEquals("/api/mobile/receipt", primeira[1]);
-        assertEquals(primeira[1], segunda[1]);
-        JSONObject claro = decifrar(segunda[2]);
-        assertEquals("sms-1", claro.getString("id"));
-        assertEquals("entregue", claro.getString("status"));
-        assertEquals("", claro.getString("detail"));
-        assertTrue(claro.getLong("ts") > 0);
-        assertTrue(recebidos.isEmpty());
-    }
-
-    @Test
     public void chavePublicaETransmitidaCifradaSomenteQuandoHaPareamento() throws Exception {
         assertFalse(E2EKeySender.send(guarda.contexto));
         parear();
@@ -146,86 +131,6 @@ public class ComunicacaoPdvTest {
         assertEquals("publica-ficticia", decifrar(chamada[2]).getString("phone_public_key"));
         codigo.set(403);
         assertFalse(E2EKeySender.send(guarda.contexto));
-    }
-
-    @Test
-    public void decisaoFicaPendenteSePdvRecusarEEnviadaAposSucesso() throws Exception {
-        parear();
-        ConfirmationRequest pedido = new ConfirmationRequest("pedido-1", "desconto", "venda",
-                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "PDV");
-        ConfirmationStore.enfileirar(guarda.contexto, pedido);
-        ConfirmationStore.decidir(guarda.contexto, pedido.id, "negado", "manual");
-        codigo.set(503);
-        ConfirmationResponder.reenviarPendentes(guarda.contexto);
-        assertFalse(ConfirmationStore.marcadoEnviado(guarda.contexto, pedido.id));
-        assertEquals("/api/mobile/confirmacao", proxima()[1]);
-        codigo.set(200);
-        ConfirmationResponder.reenviarPendentes(guarda.contexto);
-        String[] chamada = proxima();
-        JSONObject claro = decifrar(chamada[2]);
-        assertEquals("pedido-1", claro.getString("id"));
-        assertEquals("negado", claro.getString("status"));
-        assertEquals("manual", claro.getString("metodo"));
-        assertTrue(ConfirmationStore.marcadoEnviado(guarda.contexto, pedido.id));
-        assertTrue(ConfirmationStore.filaDeEnvio(guarda.contexto).isEmpty());
-    }
-
-    @Test
-    public void portaSemConfirmacaoParaOBaterDeNovoSemPerderADecisao() throws Exception {
-        parear();
-        ConfirmationRequest pedido = new ConfirmationRequest("pedido-2", "desconto", "venda",
-                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "PDV");
-        ConfirmationStore.enfileirar(guarda.contexto, pedido);
-        ConfirmationStore.decidir(guarda.contexto, pedido.id, "aprovado", "manual");
-        codigo.set(404);
-        ConfirmationResponder.reenviarPendentes(guarda.contexto);
-        assertEquals("/api/mobile/confirmacao", proxima()[1]);
-        assertTrue(ConfirmationStore.filaDeEnvio(guarda.contexto).isEmpty());
-        assertFalse("descartar nao e dizer que chegou", ConfirmationStore.marcadoEnviado(guarda.contexto, pedido.id));
-        ConfirmationResponder.reenviarPendentes(guarda.contexto);
-        assertTrue("a decisao sem porta nao bate na porta de novo", recebidos.isEmpty());
-    }
-
-    @Test
-    public void decisaoDePedidoVencidoSaiDaFilaSemChamarOPdv() {
-        parear();
-        long agora = System.currentTimeMillis();
-        ConfirmationRequest pedido = new ConfirmationRequest("pedido-3", "sangria", "caixa",
-                100, "", agora - 1000L, agora - 60_000L, "PDV");
-        ConfirmationStore.enfileirar(guarda.contexto, pedido);
-        ConfirmationStore.decidir(guarda.contexto, pedido.id, "expirado", "prazo");
-        ConfirmationResponder.reenviarPendentes(guarda.contexto);
-        assertTrue("pedido vencido nao tem mais para onde voltar", recebidos.isEmpty());
-        assertTrue(ConfirmationStore.filaDeEnvio(guarda.contexto).isEmpty());
-    }
-
-    @Test
-    public void pedidoDeTesteNaoEnviaDadosParaPdv() {
-        ConfirmationRequest teste = new ConfirmationRequest("teste", "desconto", "venda",
-                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "teste");
-        assertTrue(ConfirmationResponder.enviar(guarda.contexto, teste, "aprovado", "manual"));
-        assertTrue(recebidos.isEmpty());
-    }
-
-    @Test
-    public void reenvioDePendentesComFilaQuebradaViraLogENaoLanca() {
-        try (MockedStatic<ConfirmationStore> loja = mockStatic(ConfirmationStore.class)) {
-            loja.when(() -> ConfirmationStore.filaDeEnvio(any()))
-                    .thenThrow(new IllegalStateException("historico corrompido"));
-            ConfirmationResponder.reenviarPendentes(guarda.contexto);
-            logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationSender"), contains("falha"), any(Throwable.class)));
-        }
-    }
-
-    @Test
-    public void entregaComPreferenciasQuebradasDevolveTentaDepoisENaoLanca() {
-        // sem aplicacao o SmsPreferences estoura na porta da casa: a decisao fica para depois
-        Context quebrado = mock(Context.class);
-        ConfirmationRequest pedido = new ConfirmationRequest("pedido-quebra", "desconto", "venda",
-                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "PDV");
-        assertEquals(ConfirmationResponder.TENTA_DEPOIS,
-                ConfirmationResponder.entregar(quebrado, pedido, "aprovado", "biometria"));
-        logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationSender"), contains("falha"), any(Throwable.class)));
     }
 
     private void parear() {

@@ -59,7 +59,7 @@ public final class E2EKeySender {
             int code = conn.getResponseCode();
             return code >= 200 && code < 300;
         } catch (Exception e) {
-            PdvSmsLogger.i("E2EKeySender", "chave: " + e.getMessage());
+            PdvSmsLogger.i("E2EKeySender", "aviso ao entregar a chave publica: " + e.getMessage());
             return false;
         } finally {
             if (conn != null) conn.disconnect();

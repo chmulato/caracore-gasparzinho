@@ -6,6 +6,7 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,9 +17,10 @@ import static org.mockito.Mockito.when;
 
 /**
  * O pedido que chega pela caixa de e-mail passa pelos mesmos portoes do pedido que chega
- * pelo Wi-Fi e devolve a palavra que a ponte espera ler: null quando o pedido ja foi visto
- * (avisar duas vezes do mesmo numero e pior que nao avisar), "falhou" quando o portao
- * recusou, "enviado" quando saiu. So o destino do aviso muda, e isso fica na trilha.
+ * pelo Wi-Fi e devolve so a palavra que a ponte precisa para andar: falso quando o pedido
+ * ja tinha sido visto (repetir seria contar duas vezes), verdadeiro quando a tentativa
+ * aconteceu, tenha ela saido ou recusado no portao -- reler a caixa nao destrava nada.
+ * O que sobra de cada tentativa e a trilha local.
  */
 public class DespachoDeEmailTest {
 
@@ -32,7 +34,7 @@ public class DespachoDeEmailTest {
         return new PreferenciasChaveValor(guarda.contexto);
     }
 
-    private String executar(SmsDispatch.Ack ack) {
+    private boolean executar(SmsDispatch.Ack ack) {
         try (MockedStatic<SmsDispatch> gate = mockStatic(SmsDispatch.class);
              MockedStatic<CifraDoKeystore> cifra = mockStatic(CifraDoKeystore.class)) {
             cifra.when(CifraDoKeystore::doAparelho).thenReturn(casa);
@@ -44,48 +46,48 @@ public class DespachoDeEmailTest {
     }
 
     @Test
-    public void pedidoRepetidoNaoDevolveEstadoNenhum() {
+    public void pedidoRepetidoNaoContaComoRecadoNovo() {
         SmsDispatch.Ack repetido = mock(SmsDispatch.Ack.class);
         when(repetido.repetido()).thenReturn(true);
         when(repetido.ok()).thenReturn(false);
-        assertNull("repetido e silencio, nao um comprovante a mais", executar(repetido));
+        assertFalse("repetido e silencio, nao uma entrega a mais", executar(repetido));
         assertEquals("nada se registra quando o pedido ja tinha trilha", 0,
                 new TrilhaDoPedido(store(), casa).tamanho());
     }
 
     @Test
-    public void recusaDoPortaoViraFalhoParaAPonte() {
+    public void recusaDoPortaoConsomeSemTrilha() {
         SmsDispatch.Ack recusado = mock(SmsDispatch.Ack.class);
         when(recusado.repetido()).thenReturn(false);
         when(recusado.ok()).thenReturn(false);
-        assertEquals(EmailEnvelope.ESTADO_FALHOU, executar(recusado));
+        assertTrue("recusado nao volta: reler a caixa nao destrava o portao", executar(recusado));
         assertEquals(0, new TrilhaDoPedido(store(), casa).tamanho());
     }
 
     @Test
-    public void aceitoGuardaACaixaDeOrigemEDevolveEnviado() {
+    public void aceitoGuardaACaixaDeOrigemNaTrilhaLocal() {
         SmsDispatch.Ack aceito = mock(SmsDispatch.Ack.class);
         when(aceito.repetido()).thenReturn(false);
         when(aceito.ok()).thenReturn(true);
-        assertEquals(EmailEnvelope.ESTADO_ENVIADO, executar(aceito));
+        assertTrue(executar(aceito));
 
         TrilhaDoPedido.Registro trilha = new TrilhaDoPedido(store(), casa).de("pdv-1");
-        assertTrue("a trilha existe para o comprovante achar o caminho de volta", trilha != null);
+        assertTrue("a trilha e a memoria local do que a ponte fez", trilha != null);
         assertEquals(TrilhaDoPedido.CANAL_EMAIL, trilha.canal);
         assertEquals(CAIXA, trilha.destino);
         assertEquals("o numero volta igual ao que chegou: " + trilha.para, NUMERO, trilha.para);
     }
 
     @Test
-    public void appPausadoRecusaOPedidoDeEmailSemMexerNaTrilha() {
+    public void appPausadoConsomeOPedidoDeEmailSemMexerNaTrilha() {
         new SmsPreferences(guarda.contexto, casa).setAtivo(false);
-        String devolvido;
+        boolean devolvido;
         try (MockedStatic<CifraDoKeystore> cifra = mockStatic(CifraDoKeystore.class)) {
             cifra.when(CifraDoKeystore::doAparelho).thenReturn(casa);
             devolvido = new EmailDespacho(guarda.contexto, store())
                     .executar("PDV", "pdv-2", NUMERO, "Sua nota 7 esta pronta.", CAIXA);
         }
-        assertEquals(EmailEnvelope.ESTADO_FALHOU, devolvido);
+        assertTrue("o portao do app pausado recusa, e recusa nao se relê", devolvido);
         assertNull(new TrilhaDoPedido(store(), casa).de("pdv-2"));
     }
 }

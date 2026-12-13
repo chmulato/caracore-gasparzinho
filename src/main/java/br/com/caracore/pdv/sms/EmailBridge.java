@@ -12,13 +12,12 @@ import java.util.List;
  * A conversa da ponte de e-mail, do mesmo jeito que o Gaspar no computador a conversa.
  *
  * Cada volta le a caixa depois do ultimo UID, segura o primeiro recado sem
- * pareamento para tentar de novo e devolve os comprovantes que faltam pela saida
- * SMTP. Na primeira volta apos uma atualizacao, tambem confere os UIDs recentes
- * que uma versao anterior pode ter avancado sem chave. As recusas do servidor se
- * separam das duvidas: o que ele recusou pode tentar de novo, o que entrou sem
- * responder nao reenvia nunca.
+ * pareamento para tentar de novo e entrega o pedido ao radio. Na primeira volta
+ * apos uma instalacao, tambem confere os UIDs recentes que podem ter passado sem
+ * chave. O celular e receptor: nenhuma resposta sai pela saida SMTP; o que ele
+ * sabe do pedido fica na trilha local.
  *
- * Nada aqui toca em API do Android. As pecas de fora (soquetes, segredos por origem,
+ * Nada aqui toca em API do Android. As pecas de fora (soquetes, segredos por fala,
  * memoria e despacho) entram por interfaces, para dar para conferir a conversa inteira
  * com servidores falsos na maquina de testes.
  */
@@ -60,32 +59,11 @@ public final class EmailBridge {
     }
 
     /**
-     * Entrega o pedido ao radio e devolve o estado que o comprovante leva, ou null
-     * quando nao ha o que avisar. O destino e o endereco de quem escreveu: quem
-     * despacho pelo e-mail precisa saber para onde o aviso do radio volta.
+     * Entrega o pedido que abriu. Repetido e recusa de gate ficam na conta de quem
+     * atendeu; o que entrou na trilha do aparelho conta como recado consumido.
      */
     public interface Despacho {
-        String executar(String origem, String referencia, String para, String texto, String destino);
-    }
-
-    /** Um comprovante a devolver, com o endereco para onde ele volta. */
-    public static final class Comprovante {
-        public final String origem;
-        public final String referencia;
-        public final String para;
-        public final String estado;
-        public final String destino;
-        public final long quandoEmSegundos;
-
-        public Comprovante(String origem, String referencia, String para, String estado,
-                           String destino, long quandoEmSegundos) {
-            this.origem = origem == null ? "" : origem;
-            this.referencia = referencia == null ? "" : referencia;
-            this.para = para == null ? "" : para;
-            this.estado = estado == null ? "" : estado;
-            this.destino = destino == null ? "" : destino;
-            this.quandoEmSegundos = quandoEmSegundos;
-        }
+        boolean executar(String origem, String referencia, String para, String texto, String destino);
     }
 
     /** O que a ponte aprendeu entre uma volta e outra. */
@@ -107,13 +85,6 @@ public final class EmailBridge {
         boolean jaLido(String mensagemId);
 
         void marcarLido(String mensagemId);
-
-        void anotarComprovante(Comprovante comprovante);
-
-        /** Copia defensiva: a ponte percorre a fila enquanto ela muda. */
-        List<Comprovante> comprovantesPendentes();
-
-        void esquecerComprovante(String referencia);
     }
 
     private final Fabricas fabricas;
@@ -127,11 +98,7 @@ public final class EmailBridge {
     private int corposSemAbertura;
     private int recadosDaPonte;
     private int origensSemPareamento;
-    private int duvidas;
-    private int confirmados;
-    private int recusasDoServidor;
     private String ultimoErro = "";
-    private String ultimaRecusa = "";
 
     public EmailBridge(Fabricas fabricas, Configuracao ajustes, Credenciais credenciais,
                        B64 base64, Despacho despacho, Memoria memoria) {
@@ -155,32 +122,16 @@ public final class EmailBridge {
         return origensSemPareamento;
     }
 
-    /** Quantos comprovantes sairam e a resposta nao voltou: o computador vai desfazer a duvida pelo proprio pedido. */
-    public int duvidas() {
-        return duvidas;
-    }
-
     public String ultimoErro() {
         return ultimoErro;
     }
 
-    public int recusasDoServidor() {
-        return recusasDoServidor;
-    }
-
-    /** Por que o ultimo comprovante ficou na fila. O conteudo do recado nunca aparece aqui. */
-    public String ultimaRecusa() {
-        return ultimaRecusa;
-    }
-
-    /** Uma volta completa: ler a caixa e devolver os comprovantes que faltam. Devolve quantos pedidos entraram. */
+    /** Uma volta completa: ler a caixa. Devolve quantos pedidos entraram. */
     public int umaVolta() throws IOException {
-        int tratados = lerCaixa();
-        enviarPendentes();
-        return tratados;
+        return lerCaixa();
     }
 
-    /** Le a caixa, recupera UIDs recentes de versoes antigas e segura o que espera pareamento. */
+    /** Le a caixa, recupera UIDs recentes e segura o que espera pareamento. */
     public int lerCaixa() throws IOException {
         int tratados = 0;
         int cursor = memoria.ultimoUid();
@@ -235,33 +186,6 @@ public final class EmailBridge {
         return tratados;
     }
 
-    /** Devolve os comprovantes que estao na fila. Devolve quantos o servidor confirmou. */
-    public int enviarPendentes() throws IOException {
-        List<Comprovante> pendentes = memoria.comprovantesPendentes();
-        if (pendentes.isEmpty()) {
-            return 0;
-        }
-        int antes = confirmados;
-        SmtpClient saida = new SmtpClient(base64);
-        try {
-            saida.conectar(fabricas.saida(), ajustes.hostDaSaida, ajustes.portaDaSaida,
-                    ajustes.starttls, ajustes.nomeDoAparelho);
-            saida.entrar(ajustes.usuario, credenciais.senhaDeApp());
-            for (Comprovante comprovante : pendentes) {
-                if (!devolver(saida, comprovante)) {
-                    break;
-                }
-            }
-            ultimoErro = "";
-        } catch (IOException caiu) {
-            ultimoErro = resumo(caiu);
-            throw caiu;
-        } finally {
-            saida.sair();
-        }
-        return confirmados - antes;
-    }
-
     // ------------------------------------------------------------------ leitura
 
     /** Diz se o recado foi entregue, ignorado com seguranca ou espera uma chave de pareamento. */
@@ -304,14 +228,9 @@ public final class EmailBridge {
             return ResultadoRecado.IGNORADO;
         }
         String para = EmailEnvelope.texto(corpo, "para");
-        String estado = despacho.executar(origem, referencia, para, EmailEnvelope.texto(corpo, "texto"),
+        boolean consumido = despacho.executar(origem, referencia, para, EmailEnvelope.texto(corpo, "texto"),
                 recado.enderecoDe());
-        if (estado == null) {
-            return ResultadoRecado.IGNORADO;
-        }
-        memoria.anotarComprovante(new Comprovante(origem, referencia, para, estado,
-                recado.enderecoDe(), System.currentTimeMillis() / 1000L));
-        return ResultadoRecado.CONSUMIDO;
+        return consumido ? ResultadoRecado.CONSUMIDO : ResultadoRecado.IGNORADO;
     }
 
     private enum ResultadoRecado {
@@ -333,50 +252,7 @@ public final class EmailBridge {
         }
     }
 
-    // ------------------------------------------------------------------ escrita
-
-    /** true quando pode passar ao proximo comprovante da fila. */
-    private boolean devolver(SmtpClient saida, Comprovante comprovante) {
-        GatewayCrypto cifra = cifrarDe(comprovante.origem);
-        if (cifra == null || comprovante.destino.isEmpty()) {
-            // sem pareamento ou sem endereco de volta nao ha para quem avisar: a fila nao pode entupir
-            memoria.esquecerComprovante(comprovante.referencia);
-            return true;
-        }
-        String recado;
-        try {
-            JSONObject corpo = EmailEnvelope.comprovante(comprovante.referencia, comprovante.para,
-                    comprovante.estado, comprovante.quandoEmSegundos, ajustes.nomeDoAparelho);
-            String envelope = base64.codificar(EmailEnvelope.selar(cifra, corpo));
-            recado = SmtpClient.montar(ajustes.remetente, comprovante.destino,
-                    EmailEnvelope.assunto(comprovante.origem, comprovante.referencia),
-                    "recibo-" + comprovante.referencia + "@" + ajustes.dominioDoCarimbo, envelope);
-        } catch (EmailEnvelope.Recusa naoMontou) {
-            memoria.esquecerComprovante(comprovante.referencia);
-            ultimaRecusa = resumo(naoMontou.getMessage());
-            return true;
-        }
-        try {
-            saida.entregar(ajustes.remetente, comprovante.destino, recado);
-            memoria.esquecerComprovante(comprovante.referencia);
-            confirmados++;
-            return true;
-        } catch (SmtpClient.Queda caiu) {
-            if (SmtpClient.ETAPA_ENTREGA.equals(caiu.etapa())) {
-                // o corpo saiu e a resposta nao voltou: pode ter entrado. Reenviar seria avisar duas vezes.
-                memoria.esquecerComprovante(comprovante.referencia);
-                duvidas++;
-                return true;
-            }
-            recusasDoServidor++;
-            ultimaRecusa = resumo(caiu.getMessage());
-            return false;
-        } catch (IOException caiu) {
-            ultimaRecusa = resumo(caiu);
-            return false;
-        }
-    }
-
+    /** Resumo sem quebra que caiba no log: o conteudo do recado nunca aparece aqui. */
     private static String resumo(String texto) {
         if (texto == null || texto.isEmpty()) {
             return "sem motivo";

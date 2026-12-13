@@ -29,14 +29,11 @@ public class SmsPreferencesTest {
     private final SmsPreferences prefs = new SmsPreferences(guarda.contexto, CASA);
 
     @Test
-    public void ativacaoEConfirmacaoComecamLigadasEPodemSerPausadas() {
+    public void ativacaoComecaLigadaEPodeSerPausada() {
         assertTrue(prefs.isAtivo());
-        assertTrue(prefs.isConfirmacaoAtiva());
         prefs.setAtivo(false);
-        prefs.setConfirmacaoAtiva(false);
         SmsPreferences depois = new SmsPreferences(guarda.contexto, CASA);
         assertFalse(depois.isAtivo());
-        assertFalse(depois.isConfirmacaoAtiva());
     }
 
     @Test
@@ -104,12 +101,12 @@ public class SmsPreferencesTest {
     }
 
     @Test
-    public void pareamentoPorOrigemSobrescreveLegadoESoLimpaARepeticaoDaPropriaOrigem() {
+    public void pareamentoPorOrigemSobrescreveChaveDaLojaESoLimpaARepeticaoDaPropriaOrigem() {
         try (MockedStatic<TextUtils> texto = simularJoin()) {
-            prefs.setGatewaySharedSecret("legado");
+            prefs.setGatewaySharedSecret("chave-da-loja");
             prefs.setGatewaySecretFor(" pdv ", " loja ");
             assertEquals("loja", prefs.getGatewaySecretFor("PDV"));
-            assertEquals("legado", prefs.getGatewaySecretFor("HUB"));
+            assertEquals("chave-da-loja", prefs.getGatewaySecretFor("HUB"));
             assertNull(prefs.getGatewaySecretOf("desconhecida"));
 
             prefs.setLastSequence("PDV", 5);
@@ -124,7 +121,7 @@ public class SmsPreferencesTest {
             prefs.setGatewaySecretFor("PDV", " ");
             assertEquals(0L, prefs.getLastSequence("PDV"));
             assertFalse(prefs.isKnownJobId("PDV", "pdv-1"));
-            assertEquals("legado", prefs.getGatewaySecretFor("PDV"));
+            assertEquals("chave-da-loja", prefs.getGatewaySecretFor("PDV"));
             // a fala do Hub e do Hub: re-parear o PDV nao apaga nada dela
             assertEquals(8L, prefs.getLastSequence("HUB"));
             assertTrue(prefs.isKnownJobId("HUB", "hub-1"));
