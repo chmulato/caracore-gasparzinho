@@ -671,7 +671,7 @@
         android:orientation="vertical"
         android:background="@color/panel_card_background">
 
-        <!-- Cabecalho da gaveta: marca a esquerda, Gasparzinho a direita -->
+        <!-- Cabecalho da gaveta: marca a esquerda, Gasparzinho e o botao de fechar a direita -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -714,6 +714,16 @@
                 android:contentDescription="@string/config_marca_mascote"
                 android:scaleType="fitCenter"
                 android:layout_marginStart="12dp" />
+
+            <ImageButton
+                android:id="@+id/btnFecharGaveta"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_fechar_menu"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/config_menu_fechar"
+                android:scaleType="centerInside"
+                android:layout_marginStart="4dp" />
         </LinearLayout>
 
         <TextView

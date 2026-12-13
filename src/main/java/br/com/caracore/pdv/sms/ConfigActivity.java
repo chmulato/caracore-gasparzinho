@@ -210,6 +210,10 @@ public class ConfigActivity extends Activity {
         if (btnMenu != null) {
             btnMenu.setOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
         }
+        View btnFechar = findViewById(R.id.btnFecharGaveta);
+        if (btnFechar != null) {
+            btnFechar.setOnClickListener(v -> drawer.closeDrawer(GravityCompat.START));
+        }
         View menuLerQr = findViewById(R.id.menuLerQr);
         if (menuLerQr != null) {
             menuLerQr.setOnClickListener(v -> {

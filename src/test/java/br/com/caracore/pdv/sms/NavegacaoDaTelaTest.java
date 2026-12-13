@@ -30,8 +30,8 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 /**
  * A navegacao nova da tela principal: os tres riscos abrem a gaveta lateral, cada item
- * leva aonde o dono quer ir sem rede e sem celular, e o botao do QR Code nasce a vista,
- * nao escondido atras de "Mais opcoes".
+ * leva aonde o dono quer ir sem rede e sem celular, o botao de fechar recolhe a gaveta
+ * com um toque e o botao do QR Code nasce a vista, nao escondido atras de "Mais opcoes".
  */
 @RunWith(RobolectricTestRunner.class)
 public class NavegacaoDaTelaTest {
@@ -155,6 +155,39 @@ public class NavegacaoDaTelaTest {
         assertNotNull("o cabecalho precisa do Gasparzinho", mascote);
         assertTrue("o Gasparzinho fica na metade direita do cabecalho", mascote.getX() > 540);
         assertTrue("o menu de tres riscos fica a esquerda", menu.getX() < 100);
+    }
+
+    @Test
+    public void botaoDeFecharRecolheAGavetaSemAbrirNada() {
+        tela = controlador.setup().get();
+        laysOut();
+        shadowOf(tela).getNextStartedActivity(); // consome o pedido de permissao do onCreate
+        abreGaveta();
+        assertTrue("a gaveta abre antes de fechar", gaveta().isDrawerOpen(Gravity.START));
+
+        tela.findViewById(R.id.btnFecharGaveta).performClick();
+        assentaGaveta();
+
+        assertFalse("o botao de fechar recolhe a gaveta", gaveta().isDrawerOpen(Gravity.START));
+        assertNull("fechar o menu nao abre tela nenhuma", shadowOf(tela).getNextStartedActivity());
+        assertEquals("o gesto de recuar continua valendo (gaveta destravada)",
+                DrawerLayout.LOCK_MODE_UNLOCKED, gaveta().getDrawerLockMode(Gravity.START));
+    }
+
+    @Test
+    public void botaoDeFecharTemRotuloDeAcessibilidadeEAreaDeToque() {
+        tela = controlador.setup().get();
+        laysOut();
+        View botao = tela.findViewById(R.id.btnFecharGaveta);
+        View mascote = tela.findViewById(R.id.mascoteMenu);
+
+        assertNotNull("o cabecalho da gaveta precisa do botao de fechar", botao);
+        assertEquals("o rotulo de acessibilidade descreve a acao",
+                tela.getString(R.string.config_menu_fechar), botao.getContentDescription());
+        int lado = Math.round(48 * tela.getResources().getDisplayMetrics().density);
+        assertEquals("a area de toque tem 48dp de lado", lado, botao.getWidth());
+        assertEquals("a area de toque tem 48dp de lado", lado, botao.getHeight());
+        assertTrue("o botao de fechar fica a direita do Gasparzinho", botao.getX() > mascote.getX());
     }
 
     // ------------------------------------------------------------------ miudezas

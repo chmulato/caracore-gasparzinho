@@ -31,6 +31,7 @@
 
     <!-- Menu lateral (gaveta) -->
     <string name="config_menu_abrir">Abrir o menu</string>
+    <string name="config_menu_fechar">Fechar o menu</string>
     <string name="menu_inicio">Início</string>
     <string name="menu_ler_qr">Ligar ao Gaspar</string>
     <string name="menu_wifi">Wi‑Fi da loja</string>
