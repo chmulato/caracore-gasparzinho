@@ -83,6 +83,47 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   somente (1 commit a frente de `origin/master`), sem push, sem tag e
   sem release.
 
+## Registro da bancada Moto G50 5G em 2026-12-13 (APK 2.0 instalado no 0076468070)
+
+* **Build**: `./gradlew assembleDebug --console=plain` -> **BUILD SUCCESSFUL in 8s**,
+  `32 actionable tasks: 3 executed, 29 up-to-date`, exit 0. APK
+  `build/outputs/apk/debug/pdv-sms-enviar-2.0.apk`, **2.993.941 B**, sha256
+  `67c753a48196c4c20360ddfd3e558ace281b46ec0bfada5a21c1a7883dd9d187`, **debug**
+  (P-3 fora desta rodada). O Gradle up-to-date prova que o APK bate com o HEAD
+  `4c6d448` (codigo = `5509756`; os dois commits depois sao so-docs).
+* **Rodada L provada dentro do APK** (aapt2 dump): a tabela de recursos tem
+  `id/btnFecharGaveta` `0x7f080050`, `drawable/ic_fechar_menu` `0x7f070064` e
+  `string/config_menu_fechar` `0x7f0e006a`; o layout compilado traz o
+  `ImageButton` 48dp x 48dp com `src=@0x7f070064` e
+  `contentDescription=@0x7f0e006a`, igual a fonte.
+* **Instalacao**: `adb -s 0076468070 install -r` -> **Success**.
+  `versionCode=9 / versionName=2.0` sem mudanca (mesma versao declarada); o que
+  distingue o install novo e o `lastUpdateTime`: 08:54:04 -> **12:24:32**
+  (`firstInstallTime` 2026-12-12 07:49:42 intacto).
+* **Servico apos o reinstall**: o processo morre e o servico **nao** sobe
+  sozinho; lancamento via `monkey` -> `GatewayListenerService` **rodando,
+  `isForeground=true`, PID 21663**.
+* **Pareamento/dados preservados**: `shared_prefs` identicos antes x depois -
+  `gaspar_email_bridge.xml` 351 B, `pdv_sms_prefs.xml` 988 B,
+  `pdv_sms_segs.xml` 1053 B, mtimes inalterados. Os conteudos **nao foram
+  lidos** (podem guardar segredo); a prova e tamanho/mtime. `files/` e
+  `databases/` nao existiam antes e seguem ausentes.
+* **Tunel da porta 49998 intacto**: `adb forward --list` identico antes x depois
+  (`0076468070 tcp:49998 tcp:49998`); **PID 11588 (servidor adb) vivo** - o
+  install nao o reinicia. Conexao TCP de `127.0.0.1:49998` pelo tunel
+  existente: **OK** (listener alcancavel ponta a ponta). GET cru devolve
+  resposta vazia: o gateway 2.0 exige pedido assinado; teste de conteudo e
+  fora desta rodada.
+* **Git/encoding**: `git status --short` **0 linhas** (nada commitado, nada
+  enviado); `git diff --check` exit 0; **0 BOM / 0 U+FFFD** nos 6 arquivos da
+  frente (REGRAS-TESTES.md + lote da Rodada L).
+* **CI**: run `49124595731` (push do `4c6d448`) **success**; nenhum run novo
+  nesta rodada (sem push).
+* **Cercas**: sem commit, sem push, sem tag, sem release; sem acesso a `E:\`,
+  `E:\CC_KEYS`, repos vizinhos nem as portas 8766/8767 do Gaspar.
+* Este bloco foi gravado localmente; versionar (commit/push) e pedido aparte do
+  dono.
+
 ## Registro do Portao no push da master em 2026-12-13 (run 49123496148: success)
 
 * **Run "App Android"** (`android.yml`, gatilho `push` na `master`): **completed / success**,
