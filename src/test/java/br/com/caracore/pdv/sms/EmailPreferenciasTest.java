@@ -94,4 +94,34 @@ public class EmailPreferenciasTest {
             assertEquals("legado", prefs.chaveDaPonte("HUB"));
         }
     }
+
+    @Test
+    public void servidoresEmBrancoSeguemOChuteSeguroDoEndereco() {
+        prefs.salvarAjustes(null, 0, "  ", -1, false, " loja@GMAIL.com ", null, null);
+        EmailBridge.Configuracao config = prefs.configuracao();
+        assertEquals("imap.gmail.com", config.hostDaCaixa);
+        assertEquals("smtp.gmail.com", config.hostDaSaida);
+        assertEquals("porta em branco volta ao par da casa", 993, config.portaDaCaixa);
+        assertEquals(465, config.portaDaSaida);
+        assertEquals("o endereco guardado e o digitado, sem trocar caixa",
+                "loja@GMAIL.com", config.usuario);
+
+        prefs.salvarAjustes("", 993, null, 465, false, "loja@loja.com.br", null, null);
+        config = prefs.configuracao();
+        assertEquals("dominio proprio cai no padrao imap./smtp.", "imap.loja.com.br", config.hostDaCaixa);
+        assertEquals("smtp.loja.com.br", config.hostDaSaida);
+    }
+
+    @Test
+    public void enderecoSemChuteNaoInventaServidorENaoCompletaAConfiguracao() {
+        try (MockedStatic<EmailKeystore> cofre = mockStatic(EmailKeystore.class)) {
+            cofre.when(() -> EmailKeystore.temSenhaDeApp(guarda.contexto)).thenReturn(true);
+            prefs.salvarAjustes(" ", 0, "", 0, false, "loja@semdominio", null, null);
+            EmailBridge.Configuracao config = prefs.configuracao();
+            assertEquals("", config.hostDaCaixa);
+            assertEquals("", config.hostDaSaida);
+            assertFalse("sem servidor que se chuta a configuracao fica incompleta",
+                    prefs.estaConfigurada());
+        }
+    }
 }

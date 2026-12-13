@@ -18,9 +18,10 @@ import java.io.IOException;
  * A tela da ponte de e-mail, na linguagem de quem cuida da loja.
  *
  * O lojista ve tres coisas: se o celular esta escutando, o que falta para comecar a
- * escutar e se a caixa abre de verdade. Os enderecos dos servidores ficam atras de
- * "mais opcoes": quem contrata o e-mail costuma saber os dois de cor, e quem nao
- * sabe recebe-os do suporte junto com a senha.
+ * escutar e se a caixa abre de verdade. O essencial sao tres campos: o interruptor,
+ * o endereco da loja e a senha do aplicativo. Os servidores ficam atras de
+ * "mais opcoes" e sao opcionais: em branco, cada um recebe o chute seguro do
+ * endereco ({@link PadraoDoEndereco}) e a caixa em branco e a caixa de entrada.
  *
  * O botao de teste so entra e sai: abre a caixa, confirma a senha, fecha. Ele nao le
  * recado nenhum, nao manda pedido ao radio e nao escreve nada na saida, para que
@@ -119,7 +120,7 @@ public class EmailActivity extends Activity {
         String usuario = texto(editUsuario);
         String entrada = texto(editEntrada);
         String saida = texto(editSaida);
-        if (usuario.isEmpty() || entrada.isEmpty() || saida.isEmpty()) {
+        if (usuario.isEmpty()) {
             Toast.makeText(this, R.string.email_faltam_dados, Toast.LENGTH_LONG).show();
             return;
         }
@@ -131,10 +132,14 @@ public class EmailActivity extends Activity {
         if (!senha.isEmpty() && editSenha != null) {
             editSenha.setText("");
         }
+        PadraoDoEndereco padrao = PadraoDoEndereco.para(usuario);
         ajustes.salvarAjustes(entrada, porta(editEntradaPorta, 993), saida, porta(editSaidaPorta, 465),
                 false, usuario, texto(editCaixa), null);
         atualizarEstado();
         Toast.makeText(this, R.string.email_salvo, Toast.LENGTH_LONG).show();
+        if (padrao != null && (entrada.isEmpty() || saida.isEmpty())) {
+            Toast.makeText(this, R.string.email_padrao_aplicado, Toast.LENGTH_LONG).show();
+        }
         PdvSmsLogger.i("EmailActivity", "Ajustes da ponte guardados.");
     }
 
@@ -143,9 +148,17 @@ public class EmailActivity extends Activity {
             if (switchAtiva != null) {
                 switchAtiva.setChecked(false);
             }
-            Toast.makeText(this, EmailKeystore.temSenhaDeApp(this)
-                            ? R.string.email_faltam_dados : R.string.email_sem_senha,
-                    Toast.LENGTH_LONG).show();
+            int falta;
+            if (!EmailKeystore.temSenhaDeApp(this)) {
+                falta = R.string.email_sem_senha;
+            } else if (ajustes.usuario().isEmpty()) {
+                falta = R.string.email_faltam_dados;
+            } else {
+                // endereco guardado mas sem servidor: o chute nao valia para este
+                // dominio, e so o suporte (ou o "mais opcoes") sabe os enderecos.
+                falta = R.string.email_sem_padrao;
+            }
+            Toast.makeText(this, falta, Toast.LENGTH_LONG).show();
             return;
         }
         ajustes.setAtiva(marcada);

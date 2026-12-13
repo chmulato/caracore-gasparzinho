@@ -39,9 +39,11 @@ import static org.robolectric.Shadows.shadowOf;
  * com o que entrar.
  *
  * O que se confere aqui e a promessa desta tela: guardar os dados nao liga a ponte;
- * faltando dado ela avisa em vez de gravar meio ajuste; quando a senha nao pode ser
- * cifrada ela diz por que; desligar para o servico; e o botao de teste diz o que falta
- * sem abrir caixa nenhuma, para conferir a configuracao nunca disparar uma mensagem.
+ * o essencial sao o endereco e a senha - servidor em branco segue o chute seguro do
+ * endereco e caixa em branco e a caixa de entrada; o que nao se chuta ela pede em
+ * vez de gravar meio ajuste; quando a senha nao pode ser cifrada ela diz por que;
+ * desligar para o servico; e o botao de teste diz o que falta sem abrir caixa
+ * nenhuma, para conferir a configuracao nunca disparar uma mensagem.
  *
  * O cofre do aparelho e da maquina de testes: nada de rede, nada de celular.
  */
@@ -119,7 +121,7 @@ public class TelaDeEmailTest {
     }
 
     @Test
-    public void salvarSemEnderecosAvisaENaoGravaNada() {
+    public void salvarSemEnderecoAvisaENaoGravaNada() {
         abre();
 
         botao(tela, R.id.btnEmailSalvar).performClick();
@@ -203,7 +205,7 @@ public class TelaDeEmailTest {
     }
 
     @Test
-    public void ligarComSenhaMasSemServidorDeSaidaDizQueFaltaDado() {
+    public void ligarComServidorDeSaidaEmBrancoSegueOCaminhoFeliz() {
         guarda("imap.loja.com.br", "", "loja@loja.com.br", "INBOX");
         senhaGuardada = true;
 
@@ -211,8 +213,56 @@ public class TelaDeEmailTest {
         interruptor().setChecked(true);
         shadowOf(Looper.getMainLooper()).idle();
 
-        assertEquals(tela.getString(R.string.email_faltam_dados), ShadowToast.getTextOfLatestToast());
-        assertFalse("a ponte continua desligada", ajustes().estaAtiva());
+        assertEquals("o servidor de saida em branco recebe o chute do endereco",
+                "smtp.loja.com.br", ajustes().enderecoDaSaida());
+        assertTrue("com servidor chutado a ponte pode ligar", ajustes().estaAtiva());
+        assertTrue("o interruptor fica ligado", interruptor().isChecked());
+        Intent ligado = shadowOf(tela).getNextStartedService();
+        assertNotNull("a ponte tem de subir o servico", ligado);
+        assertEquals(EmailPonteServico.class.getName(), ligado.getComponent().getClassName());
+    }
+
+    @Test
+    public void salvarComServidoresEmBrancoInferirDoEnderecoEExplicarNoAviso() {
+        abre();
+        campo(tela, R.id.editEmailUsuario).setText("loja@gmail.com");
+        campo(tela, R.id.editEmailSenha).setText("senha-do-app");
+
+        botao(tela, R.id.btnEmailSalvar).performClick();
+
+        assertEquals(tela.getString(R.string.email_padrao_aplicado), ShadowToast.getTextOfLatestToast());
+        assertEquals("imap.gmail.com", ajustes().enderecoDaCaixa());
+        assertEquals("smtp.gmail.com", ajustes().enderecoDaSaida());
+        assertEquals(993, ajustes().configuracao().portaDaCaixa);
+        assertEquals(465, ajustes().configuracao().portaDaSaida);
+        assertEquals("caixa em branco continua significando a caixa de entrada",
+                "", ajustes().caixa());
+
+        interruptor().setChecked(true);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertTrue("o caminho feliz liga a ponte sem nenhum campo tecnico", ajustes().estaAtiva());
+        assertNotNull(shadowOf(tela).getNextStartedService());
+    }
+
+    @Test
+    public void salvarComEnderecoSemChuteSeguroContinuaPedindoServidores() {
+        abre();
+        campo(tela, R.id.editEmailUsuario).setText("loja@semdominio");
+        campo(tela, R.id.editEmailSenha).setText("senha-do-app");
+
+        botao(tela, R.id.btnEmailSalvar).performClick();
+
+        assertEquals("sem chute o aviso e o de sempre",
+                tela.getString(R.string.email_salvo), ShadowToast.getTextOfLatestToast());
+        assertEquals("", ajustes().enderecoDaCaixa());
+        assertEquals("", ajustes().enderecoDaSaida());
+
+        interruptor().setChecked(true);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertFalse("a ponte nao liga com servidor que nao se chutou", ajustes().estaAtiva());
+        assertEquals(tela.getString(R.string.email_sem_padrao), ShadowToast.getTextOfLatestToast());
         assertTrue("nenhum servico pode subir", shadowOf(tela).getAllStartedServices().isEmpty());
     }
 
@@ -269,7 +319,7 @@ public class TelaDeEmailTest {
 
     @Test
     public void estadoDizLigadoMasIncompletoQuandoFaltaEndereco() {
-        guarda("imap.loja.com.br", "", "loja@loja.com.br", "INBOX");
+        guarda("imap.loja.com.br", "smtp.loja.com.br", "", "INBOX");
         ajustes().setAtiva(true);
 
         abre();

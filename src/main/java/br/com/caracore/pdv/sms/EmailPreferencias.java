@@ -51,17 +51,33 @@ public final class EmailPreferencias implements EmailBridge.Credenciais {
                 && EmailKeystore.temSenhaDeApp(context);
     }
 
+    /**
+     * Guarda os ajustes seguindo o caminho feliz: servidor em branco recebe o chute
+     * seguro do endereco ({@link PadraoDoEndereco}), porta em branco ou invalida volta
+     * ao par da casa (993/465) e caixa em branco continua significando a caixa de
+     * entrada. O que nao se chuta com seguranca fica de fora, e ai a tela pede o
+     * resto em vez de inventar servidor.
+     */
     public void salvarAjustes(String hostCaixa, int portaCaixa, String hostSaida, int portaSaida,
                               boolean starttls, String usuario, String caixa, String remetente) {
         String quem = limpo(usuario);
         String assinante = limpo(remetente);
+        String entrada = limpo(hostCaixa);
+        String saida = limpo(hostSaida);
+        PadraoDoEndereco padrao = PadraoDoEndereco.para(quem);
+        if (entrada == null && padrao != null) {
+            entrada = padrao.hostDaCaixa;
+        }
+        if (saida == null && padrao != null) {
+            saida = padrao.hostDaSaida;
+        }
         prefs.edit()
-                .putString(KEY_HOST_CAIXA, limpo(hostCaixa))
+                .putString(KEY_HOST_CAIXA, entrada)
                 .putInt(KEY_PORTA_CAIXA, portaCaixa > 0 ? portaCaixa : 993)
-                .putString(KEY_HOST_SAIDA, limpo(hostSaida))
+                .putString(KEY_HOST_SAIDA, saida)
                 .putInt(KEY_PORTA_SAIDA, portaSaida > 0 ? portaSaida : 465)
                 .putBoolean(KEY_STARTTLS, starttls)
-                .putString(KEY_USUARIO, limpo(usuario))
+                .putString(KEY_USUARIO, quem)
                 .putString(KEY_CAIXA, limpo(caixa))
                 .putString(KEY_REMETENTE, assinante == null ? quem : assinante)
                 .apply();

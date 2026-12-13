@@ -217,7 +217,7 @@
     <string name="email_senha_hint">Senha especial criada pelo seu e-mail</string>
     <string name="email_senha_guardada">Senha guardada neste celular (••••••••)</string>
     <string name="email_senha_nenhuma">Nenhuma senha guardada ainda.</string>
-    <string name="email_avancado_label">Mais opções (endereço dos servidores)</string>
+    <string name="email_avancado_label">Mais opções (servidores, porta e caixa — opcionais)</string>
     <string name="email_entrada_label">Servidor que guarda os recados (entrada)</string>
     <string name="email_saida_label">Servidor que envia os recados (saída)</string>
     <string name="email_porta_label">Porta</string>
@@ -227,7 +227,9 @@
     <string name="email_caixa_hint">INBOX</string>
     <string name="email_salvar">Guardar</string>
     <string name="email_salvo">Dados guardados neste celular.</string>
-    <string name="email_faltam_dados">Informe o endereço do e-mail, o servidor de entrada e o de saída.</string>
+    <string name="email_padrao_aplicado">Servidores deixados em branco: a ponte usou o padrão seguro do seu e-mail.</string>
+    <string name="email_sem_padrao">Não deu para adivinhar os servidores deste endereço. Preencha-os em Mais opções ou fale com o suporte.</string>
+    <string name="email_faltam_dados">Informe o endereço do e-mail da loja.</string>
     <string name="email_sem_senha">Digite a senha do aplicativo antes de ligar.</string>
     <string name="email_card_estado">Situação</string>
     <string name="email_estado_off">Desligado — nenhum pedido entra pelo e-mail.</string>
@@ -238,7 +240,7 @@
     <string name="email_testar">Testar agora</string>
     <string name="email_testando">Entrando na caixa de e-mail…</string>
     <string name="email_teste_ok">Deu certo: o celular entrou na caixa e falou com os dois servidores. Nenhum pedido foi enviado agora.</string>
-    <string name="email_teste_entrada_sem">Faltam o servidor de entrada, o endereço ou a senha.</string>
+    <string name="email_teste_entrada_sem">Ainda não há caixa guardada para testar: informe o endereço, a senha e toque em Guardar.</string>
     <string name="email_teste_falha_entrada">Não consegui entrar na caixa de entrada (%1$s:%2$d). Confira o endereço do servidor, a porta e a senha do aplicativo.</string>
     <string name="email_teste_falha_saida">Entrei na caixa, mas o servidor de saída não respondeu (%1$s:%2$d). Confira o endereço, a porta e a senha.</string>
     <string name="email_voltar">Voltar</string>

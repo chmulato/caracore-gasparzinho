@@ -24,6 +24,64 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada K em 2026-12-13 (caminho feliz da configuracao de e-mail)
+
+* **Pedido do dono (13/12)**: simplificar a configuracao de pedidos por e-mail
+  para usuario leigo - so o essencial na tela principal e campos em branco ou
+  em excecao tratavel seguindo o caminho feliz, sem travar o fluxo.
+* **O que ja existia**: o layout separava o essencial (interruptor, endereco,
+  senha de aplicativo, botao de teste) do tecnico (servidores, portas e caixa
+  atras de "mais opcoes", escondido por padrao). O layout nao mudou.
+* **O que mudou - chute seguro** (novo `PadraoDoEndereco`): servidor em branco
+  recebe o padrao do endereco digitado. Provedores conhecidos: gmail/googlemail
+  -> imap/smtp.gmail.com; outlook/hotmail/live/windowslive ->
+  outlook/smtp.office365.com; yahoo/ymail/rocketmail -> imap/smtp.mail.yahoo.com;
+  uol/terra/bol -> os servidores deles. Demais dominios com ponto ->
+  imap.<dominio>/smtp.<dominio>. Endereco sem dominio valido (sem arroba, sem
+  ponto, arroba dupla, ponto nas bordas) devolve null: la a tela pede o resto
+  em vez de inventar servidor.
+* **Caminho feliz campo a campo**: `EmailPreferencias.salvarAjustes` infere os
+  servidores em branco na hora de gravar; porta em branco ou invalida volta ao
+  par da casa 993/465; caixa em branco continua significando a caixa de entrada
+  (`ImapClient.selecionar` ja tratava vazio como INBOX - nao mudou). O aviso
+  novo `email_padrao_aplicado` diz ao lojista que a ponte completou os campos.
+* **Excecoes honestas** (`EmailActivity`): `salvar()` so bloqueia sem endereco
+  (servidor deixou de ser obrigatorio); `ligar()` tem tres mensagens - sem
+  senha (`email_sem_senha`), sem endereco (`email_faltam_dados`, texto novo:
+  "Informe o endereco do e-mail da loja.") e com endereco mas sem servidor
+  chutavel (`email_sem_padrao`, nova: pede "mais opcoes" ou o suporte). O
+  texto de `email_teste_entrada_sem` tambem foi reescrito para leigo.
+* **Limite declarado**: porta e TLS nao se chutam - `TlsDaPonte` abre TLS
+  implicito (993/465), o unico modo que a ponte sabe. Conta que exigir
+  STARTTLS na 587 falha no botao de teste com o erro honesto ja existente e
+  pode ser preenchida em "mais opcoes". `starttls` segue false pela tela.
+* **Retrocompat intacta**: ponte 1.7/174, `CARACORE-PDV-DISCOVER`, pareamento
+  (`chaveDaPonte` inalterada), otimizacao de bateria e cofre de segredos - a
+  senha nunca vai para log nem para a tela (o log so diz "Ajustes da ponte
+  guardados.").
+* **Testes**: novo `PadraoDoEnderecoTest` (4 casos: provedores, dominio
+  proprio, caixa/espacos, dez nao-chutaveis); `TelaDeEmailTest` foi a 16 casos
+  (+2 novos do caminho feliz, 1 reescrito - ligar com saida em branco agora
+  segue o chute - e 1 de setup - estado incompleto agora sem endereco);
+  `EmailPreferenciasTest` foi a 7 (+2). Gate focado (10 classes,
+  `--rerun-tasks`): **112 testes, 0 falhas, 0 erros, 0 pulos**, `BUILD
+  SUCCESSFUL in 1m 13s`, `37 actionable tasks: 37 executed`, `EXITCODE=0`.
+* **lint**: **0 erros e 52 avisos** - a mesma contagem do censo da rodada J,
+  0 dentro do arquivo novo. Dois erros declarados no caminho: o run 1 saiu
+  vermelho porque a assercao nova esperava o endereco em minusculo e o contrato
+  e guarda-lo como digitado (a inferencia e que ignora caixa - corrigido no
+  teste); o run 2 saiu verde com 53 avisos (+1 `DefaultLocale` no arquivo
+  novo, `toLowerCase` sem locale) e o run 3, depois do `Locale.ROOT`, fechou
+  verde com 52.
+* **Bateria completa e cobertura LINE diferidas**: a porta 49998 segue presa
+  pelo tunel da bancada paralela (PID 11588, intocado), entao
+  `OuvidorDaLojaTest` nao roda localmente; a bateria completa e o LINE sao
+  medidos no CI Linux quando houver push (este despacho nao manda push).
+* **Congelado**: 7 arquivos do lote com `sha256sum -c` OK depois do gate
+  (arvore inalterada durante a corrida).
+* Este registro fica **sem commit**, como o resto do lote; versionar e pedido
+  aparte.
+
 ## Registro do Portao no PR #1 em 2026-12-13 (run 49112856688: success)
 
 * **PR #1** (`fix/pom-legado-e-rodadas-h-j` -> `master`): OPEN/MERGEABLE,
@@ -61,6 +119,47 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   direto" e convenio deste despacho, nao trava do GitHub. O merge e
   pedido proprio.
 * Este registro fica **sem commit** (edicao apenas do
+  REGRAS-TESTES.md); versionar e pedido aparte.
+* **Squash-merge do PR #1** (pedido do dono, 13/12): MERGED as
+  13:08:46Z -> `master` em `6b59dea`, pai unico `0c3a3bc` (`^2` nao
+  existe), arvore `2c421430...` **identica** a de `f93dbdd` (nao-perda
+  provada por tree hash), subject com "(#1)", mensagem 4.681 bytes.
+  Branch `fix/pom-legado-e-rodadas-h-j` apagada (remota e local);
+  backup local `backup/pr1-f93dbdd-13-12` = `f93dbdd` mantem a ponta.
+* **Realinhamento da master local** por `update-ref` com o valor
+  antigo como guarda (`f93dbdd`), nunca `--hard` (a arvore tinha o
+  registro nao commitado); HEAD == `origin/master`, ahead 0 / behind 0.
+* **O bullet anterior ("fica sem commit") esta vencido**
+  (`REGRAS-TESTES.md:63-64` na versao commitada em `4ec9717`): o
+  registro foi commitado como `4ec9717` ("docs: registro do Portao do
+  PR #1 no REGRAS-TESTES.md", ASCII provado por byte, DCO) e enviado
+  (`6b59dea..4ec9717`, fast-forward, `ls-remote` == HEAD, 0 tags).
+* **Portao no SHA mesclado - cancelado (erro declarado)**: o run
+  `49113490407` (push em `6b59dea`) fechou `completed/cancelled` aos
+  2min14s. Causa: `android.yml` usa `cancel-in-progress: true` no
+  grupo `android-branch-master` e o push de `4ec9717` entrou no mesmo
+  grupo. A casa manda avisar antes de push com run em voo; o push foi
+  feito sem aviso.
+* **Run substituto `49113715198` em `4ec9717`** (mesmo codigo: diff
+  `6b59dea..4ec9717` e somente docs, provado - unico arquivo
+  `REGRAS-TESTES.md`, +40/-1): **completed / success**,
+  13:11:01Z -> 13:12:57Z. Log do job: `BUILD SUCCESSFUL in 1m 33s`,
+  `40 actionable tasks: 40 executed`, zero `FAILED`, com as tasks
+  `:lintDebug`, `:testDebugUnitTest`, `:conferirDadosDeCobertura` e
+  `:jacocoDebugUnitTestCoverageVerification` no log.
+* **Cobertura LINE em `4ec9717`**: **3732 de 4243 (87,95%)**, o piso
+  exige 3395 e **sobram 337 linhas**; verificacao jacoco passou.
+  Contra o run do PR em `f93dbdd` (3736/4243 = 88,05%) o coberto
+  oscila -4 com o mesmo total: oscilacao +/-4 sem semente (fenomeno
+  conhecido da casa); o codigo e identico e os dois runs estao verdes.
+* **Passos pulados**: APK/AAB assinados, impressoes digitais, guarda
+  do app e o job "Rascunho de release" - regra da casa; `skipped`
+  nao e falha e nenhum pacote foi gerado.
+* **O veredito literal em `6b59dea` nao existe como run verde.** Se o
+  dono quiser, a opcao e rerun do `49113490407` apos o
+  `49113715198` (custo: mais um run de CI para o mesmo codigo) -
+  decisao do dono.
+* Este acrescimo fica **sem commit** (edicao apenas do
   REGRAS-TESTES.md); versionar e pedido aparte.
 
 ## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: rodada J L-J1/L-J2/L-J3/L-J4)
