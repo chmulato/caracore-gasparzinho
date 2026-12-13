@@ -11,6 +11,21 @@ vendas da loja pede um SMS, o Gaspar encaminha o pedido ao celular pela rede
 Wi-Fi da loja. O celular envia a mensagem usando o chip e avisa o computador
 sobre o resultado.
 
+## Licença e Propriedade Intelectual
+
+O **Gasparzinho** é o nó mobile de um sistema de transmissão peer-to-peer (P2P)
+local via Wi-Fi e Bluetooth, atuando em conjunto com o **Gaspar** (desktop) e o
+**Eco** (descoberta e enlace sem fio).
+
+Este software é distribuído sob a licença **GNU General Public License v2.0
+(GPL-2.0-only)**. Qualquer redistribuição ou modificação distribuída deve
+manter o código-fonte aberto sob a mesma licença — o texto integral está no
+arquivo [LICENSE](LICENSE).
+
+Desenvolvido e mantido por **Cara Core Informática**.
+
+Vitrine oficial de downloads: https://download.caracore.com.br
+
 ## Como começar
 
 1. Instale e abra o aplicativo em um celular Android 7.0 ou mais novo.
@@ -36,3 +51,13 @@ O passo a passo de uso está no guia [SMS no dia a dia](https://wiki.caracore.co
 
 Para build, testes e estrutura do projeto, consulte a
 [documentação técnica](BUILD.md).
+
+## Licença e Propriedade Intelectual
+
+O **Gasparzinho** é o nó mobile de um sistema de transmissão peer-to-peer (P2P)
+local via Wi-Fi e Bluetooth, atuando em conjunto com o **Gaspar** (desktop) e o
+**Eco** (descoberta e enlace sem fio). Distribuído sob a **GNU General Public
+License v2.0 (GPL-2.0-only)** — qualquer redistribuição ou modificação
+distribuída deve manter o código-fonte aberto sob a mesma licença
+([LICENSE](LICENSE)). Desenvolvido e mantido por **Cara Core Informática**.
+Vitrine oficial de downloads: https://download.caracore.com.br
