@@ -24,8 +24,11 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowToast;
 
+import java.net.ServerSocket;
+import java.net.SocketTimeoutException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -34,6 +37,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.robolectric.Shadows.shadowOf;
@@ -49,9 +53,12 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 public class TelaDeConfirmacaoTest {
 
+    private static final String SEGREDO_DA_CASA = "Z2FzcGFyLXBvbnRlLWN1cnRh";
+
     private Context app;
     private MockedStatic<DeviceAuth> autorizacao;
     private DeviceAuth.Callback capturada;
+    private String subCapturada;
     private ActivityController<ConfirmationActivity> controlador;
 
     @Before
@@ -62,6 +69,7 @@ public class TelaDeConfirmacaoTest {
         autorizacao = Mockito.mockStatic(DeviceAuth.class);
         autorizacao.when(() -> DeviceAuth.confirmar(any(FragmentActivity.class), anyString(), anyString(),
                 any(DeviceAuth.Callback.class))).thenAnswer(chamada -> {
+            subCapturada = chamada.getArgument(2);
             capturada = chamada.getArgument(3);
             return null;
         });
@@ -90,6 +98,22 @@ public class TelaDeConfirmacaoTest {
         assertTrue("id que nao esta na fila nem no historico nao abre a decisao", tela.isFinishing());
         assertEquals(tela.getString(R.string.confirm_pedido_inexistente), ShadowToast.getTextOfLatestToast());
         assertNull(ConfirmationStore.pendente(app, "pedido-que-nunca-entrou"));
+    }
+
+    @Test
+    public void pedidoJaDecididoNaoAbreParaDecidirDeNovo() {
+        ConfirmationRequest p = pedido("pedido-decidido", "PDV", 120_000L);
+        assertTrue(ConfirmationStore.enfileirar(app, p));
+        ConfirmationStore.decidir(app, p.id, "aprovado", "biometria");
+
+        ConfirmationActivity tela = abreEConfigura(p.id);
+
+        assertTrue("pedido ja decidido nao pode abrir para decidir de novo", tela.isFinishing());
+        assertEquals(tela.getString(R.string.confirm_pedido_inexistente), ShadowToast.getTextOfLatestToast());
+        assertEquals("a tela nao chega a preencher o tipo: ", "", texto(tela, R.id.textConfirmTipo));
+        assertFalse("o registro sai da fila de pendentes", ConfirmationStore.pendentesIds(app).contains(p.id));
+        assertEquals("a decisao registrada segue na fila de reenvio",
+                1, ConfirmationStore.filaDeEnvio(app).size());
     }
 
     @Test
@@ -186,7 +210,8 @@ public class TelaDeConfirmacaoTest {
         AlertDialog caixa = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("negar tem de pedir confirmacao", caixa);
         assertEquals(tela.getString(R.string.confirm_negado_titulo), shadowOf(caixa).getTitle().toString());
-        assertEquals(tela.getString(R.string.confirm_negado_msg), shadowOf(caixa).getMessage().toString());
+        assertEquals(tela.getString(R.string.confirm_negado_msg, "CaraCore PDV"),
+                shadowOf(caixa).getMessage().toString());
 
         caixa.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         // a caixa manda a resposta pelo handler dela na fila do main: sem destravar a fila
@@ -215,7 +240,7 @@ public class TelaDeConfirmacaoTest {
     }
 
     @Test
-    public void pedidoQueVenceuAntesDeAbrirSaiDaFilaComoExpirado() throws Exception {
+    public void pedidoQueVenceuAntesDeAbrirSaiDaFilaComoExpirado() {
         ConfirmationRequest vencido = new ConfirmationRequest("pedido-6", ConfirmationRequest.TIPO_SANGRIA,
                 "Caixa 2", 5000L, "sangria de teste", System.currentTimeMillis() - 1000L,
                 System.currentTimeMillis() - 60_000L, "PDV");
@@ -229,7 +254,12 @@ public class TelaDeConfirmacaoTest {
         assertEquals("expirado", fila.get(0).status);
         assertEquals("prazo", fila.get(0).metodo);
         assertFalse(botao(tela, R.id.btnConfirmAprovar).isEnabled());
-        esperarResultado(tela, tela.getString(R.string.confirm_guardado));
+        assertEquals(tela.getString(R.string.confirm_expirado, "CaraCore PDV"),
+                texto(tela, R.id.textConfirmResultado));
+        shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS);
+        assertEquals("a mensagem de prazo vencido e final: a tela nao promete entrega futura",
+                tela.getString(R.string.confirm_expirado, "CaraCore PDV"),
+                texto(tela, R.id.textConfirmResultado));
     }
 
     @Test
@@ -261,6 +291,94 @@ public class TelaDeConfirmacaoTest {
 
         assertTrue("o botao de fechar tem de encerrar a tela", tela.isFinishing());
         assertTrue("fechar nao decide pelo dono", naFila("pedido-8"));
+    }
+
+    @Test
+    public void aprovarPerguntaComONomeDeQuemPediuQuandoVEioDoHub() {
+        ConfirmationStore.enfileirar(app, pedido("pedido-hub", "HUB", 120_000L));
+        ConfirmationActivity tela = abreEConfigura("pedido-hub");
+
+        botao(tela, R.id.btnConfirmAprovar).performClick();
+
+        assertNotNull("o dono tem de ser perguntado antes de registrar", capturada);
+        assertTrue("a pergunta tem de dizer quem pediu: " + subCapturada,
+                subCapturada.contains("CaraCore Hub"));
+        assertFalse("pedido do Hub nao pode dizer PDV: " + subCapturada,
+                subCapturada.contains("PDV"));
+    }
+
+    @Test
+    public void negarDizQueNAoAplicaNoHubQuandoEhPedidoDoHub() {
+        ConfirmationStore.enfileirar(app, pedido("pedido-hub-negar", "HUB", 120_000L));
+        ConfirmationActivity tela = abreEConfigura("pedido-hub-negar");
+
+        botao(tela, R.id.btnConfirmNegar).performClick();
+
+        AlertDialog caixa = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("negar tem de pedir confirmacao", caixa);
+        String mensagem = shadowOf(caixa).getMessage().toString();
+        assertTrue("a caixa tem de dizer quem pediu: " + mensagem, mensagem.contains("CaraCore Hub"));
+        assertFalse("e nao pode dizer PDV: " + mensagem, mensagem.contains("PDV"));
+    }
+
+    @Test
+    public void pedidoExpiradoMostraQueNadaFoiAplicadoEmQuemPediu() throws Exception {
+        ConfirmationRequest vencido = new ConfirmationRequest("pedido-expirado", ConfirmationRequest.TIPO_SANGRIA,
+                "Caixa 2", 5000L, "sangria de teste", System.currentTimeMillis() - 1000L,
+                System.currentTimeMillis() - 60_000L, "HUB");
+        ConfirmationStore.enfileirar(app, vencido);
+        // computador falso no endereco e com chave: se a tela fosse procurar o
+        // computador com um pedido vencido, a conexao apareceria no probe abaixo
+        try (ServerSocket escuta = new ServerSocket(0)) {
+            SmsPreferences prefs = new SmsPreferences(app);
+            prefs.setPdvBaseUrl("http://127.0.0.1:" + escuta.getLocalPort());
+            // sem keystore no robolectric o cofre nao cifra: a chave entra em claro
+            // no arquivo de antes, como no pareamento velho, e o cofre a migra na
+            // primeira leitura
+            app.getSharedPreferences("pdv_sms_prefs", Context.MODE_PRIVATE).edit()
+                    .putString("gateway_shared_secret", SEGREDO_DA_CASA).apply();
+            ConfirmationActivity tela = abreEConfigura("pedido-expirado");
+
+            String mensagem = texto(tela, R.id.textConfirmResultado);
+            assertEquals(tela.getString(R.string.confirm_expirado, "CaraCore Hub"), mensagem);
+            assertTrue("a mensagem tem de dizer quem pediu: " + mensagem, mensagem.contains("CaraCore Hub"));
+            assertFalse("pedido do Hub nao pode dizer PDV: " + mensagem, mensagem.contains("PDV"));
+            assertEquals("a tela continua de pe para o dono fechar",
+                    View.VISIBLE, visibilidade(tela, R.id.btnConfirmFechar));
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS);
+            assertEquals("a mensagem de prazo vencido e final",
+                    tela.getString(R.string.confirm_expirado, "CaraCore Hub"),
+                    texto(tela, R.id.textConfirmResultado));
+            escuta.setSoTimeout(500);
+            try {
+                escuta.accept();
+                fail("pedido expirado nao pode procurar o computador depois da decisao");
+            } catch (SocketTimeoutException naoChamou) {
+                // o computador nao foi procurado: vencido nao tem mais para onde voltar
+            }
+        }
+    }
+
+    @Test
+    public void decisaoQueNaoGravaViraLogENaoQuebraATela() throws Exception {
+        ConfirmationStore.enfileirar(app, pedido("pedido-quebra", "PDV", 120_000L));
+        ConfirmationActivity tela = abreEConfigura("pedido-quebra");
+        try (MockedStatic<ConfirmationStore> loja =
+                     Mockito.mockStatic(ConfirmationStore.class, Mockito.CALLS_REAL_METHODS)) {
+            loja.when(() -> ConfirmationStore.decidir(any(), any(), any(), any()))
+                    .thenThrow(new IllegalStateException("preferencias no chao"));
+
+            botao(tela, R.id.btnConfirmAprovar).performClick();
+            assertNotNull("o dono tem de ser perguntado antes de registrar", capturada);
+            capturada.onSuccess("biometria");
+
+            assertTrue("a falha ao gravar tem de virar log, nao queda da tela",
+                    logApareceu("[Confirmacao] falha ao registrar a decisao pedido-quebra"));
+            assertTrue("a decisao que nao gravou continua na fila",
+                    naFila("pedido-quebra"));
+            // a tela segue de pe e mostra que a decisao ficou guardada no celular
+            esperarResultado(tela, tela.getString(R.string.confirm_guardado));
+        }
     }
 
     // ------------------------------------------------------------------ miudezas
@@ -295,6 +413,16 @@ public class TelaDeConfirmacaoTest {
             Thread.sleep(20L);
         }
         assertTrue("a tela nao chegou no resultado esperado: " + trecho, textoDe(alvo).contains(trecho));
+    }
+
+    /** O log que a propria tela escreveu na hora da falha: ja esta la quando se pergunta. */
+    private boolean logApareceu(String trecho) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogsForTag(PdvSmsLogger.TAG)) {
+            if (item.msg != null && item.msg.contains(trecho)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ConfirmationRequest pedido(String id, String origem, long prazoMs) {

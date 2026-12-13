@@ -9,7 +9,7 @@
 
     <!-- O que este app faz -->
     <string name="config_secao_o_que_faz">O que este app faz?</string>
-    <string name="config_o_que_faz_desc">Este é o Gasparzinho, o companheiro do Gaspar no celular. Ele liga este celular ao Gaspar que roda no computador da loja e envie as mensaginhas que o PDV ou o CaraCore Hub precisarem mandar pela rede local. Mantenha o app instalado e com o interruptor ligado.</string>
+    <string name="config_o_que_faz_desc">Este é o Gasparzinho, o companheiro do Gaspar no celular. Ele liga este celular ao Gaspar que roda no computador da loja e envia as mensaginhas que o PDV ou o CaraCore Hub precisarem mandar pela rede local. Mantenha o app instalado e com o interruptor ligado.</string>
 
     <!-- Controle -->
     <string name="config_secao_controle">Controle</string>
@@ -65,7 +65,7 @@
     <string name="config_sms_permission_negada">A permissão de SMS é necessária para o Gaspar enviar mensagens por este celular.</string>
     <string name="config_notificacao_negada">Sem notificações, os pedidos de confirmação não aparecem.</string>
 
-    <!-- Gateway Wi‑Fi (PDV ↔ APK) -->
+    <!-- Gateway Wi‑Fi (PDV ou CaraCore Hub ↔ APK) -->
     <string name="config_secao_gateway">Chave do computador (digitação manual)</string>
     <string name="config_gateway_origem_titulo">Para qual programa é esta chave?</string>
     <string name="config_gateway_origem_pdv">CaraCore PDV</string>
@@ -141,22 +141,21 @@
     <string name="confirm_titulo">Confirmação no celular</string>
     <string name="confirm_teste_badge">Pedido de teste</string>
     <string name="confirm_expirado_titulo">Pedido expirado</string>
-    <string name="confirm_expirado">Este pedido expirou. Nada foi aplicado no PDV.</string>
+    <string name="confirm_expirado">Este pedido expirou. Nada foi aplicado no %s.</string>
     <string name="confirm_aprovar">Aprovar</string>
     <string name="confirm_negar">Negar</string>
     <string name="confirm_fechar">Fechar</string>
     <string name="confirm_aprovar_titulo">Confirme que é você</string>
-    <string name="confirm_aprovar_sub">Para aprovar esta operação no PDV</string>
+    <string name="confirm_aprovar_sub">Para aprovar esta operação no %s</string>
     <string name="confirm_aprovado_ok">Operação aprovada.</string>
     <string name="confirm_negado_ok">Pedido negado e registrado.</string>
     <string name="confirm_enviando">Enviando a decisão ao computador…</string>
     <string name="confirm_enviado">Computador avisado.</string>
     <string name="confirm_guardado">Decisão guardada neste celular. O computador recebe quando voltar a responder.</string>
-    <string name="confirm_sem_porta">O computador não recebe decisões por aqui. A decisão ficou guardada neste celular e aparece no histórico.</string>
     <string name="confirm_teste_resultado">Pedido de teste: decisão registrada só no celular. Nada foi enviado.</string>
     <string name="confirm_pedido_inexistente">Pedido não encontrado ou já decidido.</string>
     <string name="confirm_negado_titulo">Negar este pedido?</string>
-    <string name="confirm_negado_msg">A operação não será aplicada no PDV.</string>
+    <string name="confirm_negado_msg">A operação não será aplicada no %s.</string>
     <string name="confirm_nao">Voltar</string>
     <string name="confirm_prazo">Expira em %1$s</string>
     <string name="confirm_prazo_vencido">Prazo vencido</string>

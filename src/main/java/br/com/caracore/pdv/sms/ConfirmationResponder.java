@@ -47,43 +47,54 @@ public final class ConfirmationResponder {
     }
 
     static int entregar(Context context, ConfirmationRequest pedido, String status, String metodo) {
-        if (pedido.ehTeste()) {
-            return CHEGOU;
-        }
-        SmsPreferences prefs = new SmsPreferences(context);
-        String baseUrl = prefs.getPdvBaseUrl();
-        String secret = prefs.getGatewaySharedSecret();
-        if (baseUrl == null || baseUrl.isEmpty() || secret == null || secret.isEmpty()) {
+        try {
+            if (pedido.ehTeste()) {
+                return CHEGOU;
+            }
+            SmsPreferences prefs = new SmsPreferences(context);
+            String baseUrl = prefs.getPdvBaseUrl();
+            String secret = prefs.getGatewaySharedSecret();
+            if (baseUrl == null || baseUrl.isEmpty() || secret == null || secret.isEmpty()) {
+                return TENTA_DEPOIS;
+            }
+            GatewayCrypto crypto = GatewayCrypto.fromBase64(secret);
+            if (crypto == null) {
+                return TENTA_DEPOIS;
+            }
+            String endpoint = baseUrl.replaceAll("/+$", "") + "/api/mobile/confirmacao";
+            int resposta = post(endpoint, crypto, pedido.id, status, metodo);
+            if (resposta >= 200 && resposta < 300) {
+                ConfirmationStore.marcarEnviado(context, pedido.id);
+                return CHEGOU;
+            }
+            if (resposta == 404 || resposta == 405) {
+                ConfirmationStore.marcarDescarte(context, pedido.id,
+                        "o computador não recebe decisões por esta porta");
+                return SEM_PORTA;
+            }
+            return TENTA_DEPOIS;
+        } catch (Exception falha) {
+            // sem keystore ou sem memoria a decisao continua no celular: tentar depois
+            PdvSmsLogger.w("ConfirmationSender", "falha inesperada na volta da decisao " + pedido.id, falha);
             return TENTA_DEPOIS;
         }
-        GatewayCrypto crypto = GatewayCrypto.fromBase64(secret);
-        if (crypto == null) {
-            return TENTA_DEPOIS;
-        }
-        String endpoint = baseUrl.replaceAll("/+$", "") + "/api/mobile/confirmacao";
-        int resposta = post(endpoint, crypto, pedido.id, status, metodo);
-        if (resposta >= 200 && resposta < 300) {
-            ConfirmationStore.marcarEnviado(context, pedido.id);
-            return CHEGOU;
-        }
-        if (resposta == 404 || resposta == 405) {
-            ConfirmationStore.marcarDescarte(context, pedido.id,
-                    "o computador não recebe decisões por esta porta");
-            return SEM_PORTA;
-        }
-        return TENTA_DEPOIS;
     }
 
     public static void reenviarPendentes(Context context) {
-        long agora = System.currentTimeMillis();
-        for (ConfirmationStore.Envio envio : ConfirmationStore.filaDeEnvio(context)) {
-            if (envio.pedido.expirado(agora)) {
-                ConfirmationStore.marcarDescarte(context, envio.pedido.id, "o prazo do pedido venceu");
-                continue;
+        try {
+            long agora = System.currentTimeMillis();
+            for (ConfirmationStore.Envio envio : ConfirmationStore.filaDeEnvio(context)) {
+                if (envio.pedido.expirado(agora)) {
+                    ConfirmationStore.marcarDescarte(context, envio.pedido.id, "o prazo do pedido venceu");
+                    continue;
+                }
+                if (entregar(context, envio.pedido, envio.status, envio.metodo) == TENTA_DEPOIS) {
+                    break;
+                }
             }
-            if (entregar(context, envio.pedido, envio.status, envio.metodo) == TENTA_DEPOIS) {
-                break;
-            }
+        } catch (Exception falha) {
+            // o dreno nunca derruba quem o chama: a fila tenta de novo na proxima subida
+            PdvSmsLogger.w("ConfirmationSender", "falha ao reenviar decisoes pendentes", falha);
         }
     }
 

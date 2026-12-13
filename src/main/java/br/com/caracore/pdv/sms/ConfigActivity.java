@@ -26,9 +26,9 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import java.io.File;
 
 /**
- * Painel administrativo CaraCore PDV - Envio SMS.
+ * Painel administrativo do Gasparzinho no celular.
  * Ativa ou pausa o envio de SMS; exibe status da licença Premium e verifica conexão USB.
- * Componente do Enlace de Contingência (operação sem internet) do CaraCore-PDV.
+ * Componente do Enlace de Contingência (operação sem internet) entre o celular e o Gaspar.
  */
 public class ConfigActivity extends Activity {
 

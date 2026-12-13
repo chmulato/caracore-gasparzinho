@@ -5,7 +5,7 @@ package br.com.caracore.pdv.sms;
 import android.app.Application;
 
 /**
- * Application do PDV Enviar SMS. Configura o handler global de exceções não capturadas.
+ * Application do Gasparzinho. Configura o handler global de exceções não capturadas.
  */
 public class PdvSmsApp extends Application {
 

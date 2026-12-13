@@ -3,7 +3,7 @@
 package br.com.caracore.pdv.sms;
 
 /**
- * Exceção base da aplicação PDV Enviar SMS.
+ * Exceção base da aplicação Gasparzinho.
  * Subclasses permitem tratamento específico e mensagens orientadas ao uso.
  */
 public class PdvSmsException extends RuntimeException {

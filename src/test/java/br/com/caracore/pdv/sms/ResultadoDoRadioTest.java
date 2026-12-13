@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.BroadcastReceiver.PendingResult;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.telephony.SmsManager;
 
@@ -14,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLog;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -117,6 +119,28 @@ public class ResultadoDoRadioTest {
         assertEquals(EmailEnvelope.ESTADO_FALHOU, esperaChegarNaFila("radio-7").estado);
     }
 
+    @Test
+    public void falhaInesperadaNaVoltaDoComprovanteViraLogENaoMorre() throws Exception {
+        // contexto sem aplicacao estoura o PreferenciasChaveValor dentro da thread do receptor
+        Context semAplicacao = new ContextWrapper(contexto) {
+            @Override
+            public Context getApplicationContext() {
+                return null;
+            }
+        };
+        SmsStatusReceiver receptor = new SmsStatusReceiver();
+        Intent intent = new Intent(SmsStatusReceiver.ACTION_SENT);
+        intent.putExtra(SmsStatusReceiver.EXTRA_ID, "radio-explosao");
+        entregaOCodigoDoRadio(receptor, Activity.RESULT_OK);
+        receptor.onReceive(semAplicacao, intent);
+
+        assertTrue("o receptor continua async mesmo com a volta quebrada",
+                shadowOf(receptor).wentAsync());
+        assertTrue("a falha inesperada tem de virar log com o id do pedido",
+                logApareceu("[Comprovante] falha ao devolver comprovante radio-explosao"));
+        assertFalse("e nao pode subir como excecao nao capturada", logApareceu("[UncaughtException]"));
+    }
+
     // ------------------------------------------------------------------ miudezas
 
     /** true quando o receptor foi async, que e o que segura a resposta do radio. */
@@ -172,6 +196,20 @@ public class ResultadoDoRadioTest {
         }
         fail("o comprovante do pedido " + jobId + " nao voltou para quem escreveu");
         return null;
+    }
+
+    /** Espera o trecho aparecer no log sem correr para sempre. */
+    private boolean logApareceu(String trecho) {
+        long fim = System.currentTimeMillis() + 5_000L;
+        while (System.currentTimeMillis() < fim) {
+            for (ShadowLog.LogItem item : ShadowLog.getLogsForTag(PdvSmsLogger.TAG)) {
+                if (item.msg != null && item.msg.contains(trecho)) {
+                    return true;
+                }
+            }
+            esperarUmPouco();
+        }
+        return false;
     }
 
     private static void esperarUmPouco() {

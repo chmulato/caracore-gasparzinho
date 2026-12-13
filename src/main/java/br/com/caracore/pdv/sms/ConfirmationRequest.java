@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Pedido de confirmação enviado pelo computador para uma operação sensível do PDV.
+ * Pedido de confirmação enviado pelo computador para uma operação sensível (PDV ou CaraCore Hub).
  * Regras puras (sem Android) para poderem ser testadas sem aparelho.
  */
 public final class ConfirmationRequest {
@@ -72,6 +72,17 @@ public final class ConfirmationRequest {
 
     public boolean ehTeste() {
         return "teste".equals(origem);
+    }
+
+    /** Quem pediu, com nome de vitrine; origem desconhecida vale "computador". */
+    public String nomeDaOrigem() {
+        if (PareamentoPorOrigem.PDV.equals(origem)) {
+            return "CaraCore PDV";
+        }
+        if (PareamentoPorOrigem.HUB.equals(origem)) {
+            return "CaraCore Hub";
+        }
+        return "computador";
     }
 
     public String valorFormatado() {

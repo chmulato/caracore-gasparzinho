@@ -2,13 +2,22 @@
 // Copyright (C) 2026 Cara Core Informática - Christian Vladimir Uhdre Mulato
 package br.com.caracore.pdv.sms;
 
+import android.content.Context;
+
 import org.junit.Test;
+import org.mockito.MockedStatic;
 
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
 public class ConfirmationStoreTest {
 
@@ -66,6 +75,18 @@ public class ConfirmationStoreTest {
     }
 
     @Test
+    public void decididoSoMarcaQuemJaTemRegistroNoHistorico() {
+        ConfirmationStore.enfileirar(guarda.contexto, pedido("p1", "PDV"));
+        assertFalse("pendente ainda nao foi decidido", ConfirmationStore.decidido(guarda.contexto, "p1"));
+        assertFalse("inexistente nao foi decidido", ConfirmationStore.decidido(guarda.contexto, "p9"));
+        ConfirmationStore.decidir(guarda.contexto, "p1", "aprovado", "biometria");
+        assertTrue("decidido fica sabido pelo historico", ConfirmationStore.decidido(guarda.contexto, "p1"));
+        ConfirmationStore.marcarDescarte(guarda.contexto, "p1", "prazo vencido");
+        assertTrue("descartado continua sendo decidido", ConfirmationStore.decidido(guarda.contexto, "p1"));
+        assertTrue("o descarte nao apaga a decisao", ConfirmationStore.conhecido(guarda.contexto, "p1"));
+    }
+
+    @Test
     public void decisaoDescartadaNaoContaComoGuardada() {
         ConfirmationStore.enfileirar(guarda.contexto, pedido("p1", "PDV"));
         ConfirmationStore.decidir(guarda.contexto, "p1", "aprovado", "manual");
@@ -93,5 +114,21 @@ public class ConfirmationStoreTest {
         assertFalse(ConfirmationStore.conhecido(guarda.contexto, "p0"));
         assertTrue(ConfirmationStore.conhecido(guarda.contexto, "p1"));
         assertTrue(ConfirmationStore.conhecido(guarda.contexto, "p100"));
+    }
+
+    @Test
+    public void preferenciasQuebradasViramRetornoControladoENaoLancam() {
+        // sem aplicacao o prefs(context) estoura: o contrato e retorno controlado, nao queda
+        Context quebrado = mock(Context.class);
+        try (MockedStatic<PdvSmsLogger> logs = mockStatic(PdvSmsLogger.class)) {
+            assertFalse("enfileirar sem preferencias devolve false em vez de lancar",
+                    ConfirmationStore.enfileirar(quebrado, pedido("p-quebra", "PDV")));
+            assertTrue("a fila de envio sem preferencias vem vazia",
+                    ConfirmationStore.filaDeEnvio(quebrado).isEmpty());
+            ConfirmationStore.marcarEnviado(quebrado, "p-quebra");
+            ConfirmationStore.marcarDescarte(quebrado, "p-quebra", "motivo qualquer");
+            logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationStore"), contains("falha"), any(Throwable.class)),
+                    atLeast(4));
+        }
     }
 }

@@ -62,6 +62,9 @@ public class SmsStatusReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 Comprovantes.devolver(app, id, status, detail);
+            } catch (Exception falha) {
+                // volta do comprovante e best-effort: falha aqui nao derruba o processo
+                PdvSmsLogger.w("Comprovante", "falha ao devolver comprovante " + id, falha);
             } finally {
                 pending.finish();
             }

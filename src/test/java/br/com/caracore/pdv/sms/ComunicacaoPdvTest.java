@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Cara Core Informática - Christian Vladimir Uhdre Mulato
 package br.com.caracore.pdv.sms;
 
+import android.content.Context;
 import android.util.Base64;
 
 import org.json.JSONObject;
@@ -32,6 +33,9 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 public class ComunicacaoPdvTest {
@@ -201,6 +205,27 @@ public class ComunicacaoPdvTest {
                 100, "", 1_800_000_000_000L, 1_700_000_000_000L, "teste");
         assertTrue(ConfirmationResponder.enviar(guarda.contexto, teste, "aprovado", "manual"));
         assertTrue(recebidos.isEmpty());
+    }
+
+    @Test
+    public void reenvioDePendentesComFilaQuebradaViraLogENaoLanca() {
+        try (MockedStatic<ConfirmationStore> loja = mockStatic(ConfirmationStore.class)) {
+            loja.when(() -> ConfirmationStore.filaDeEnvio(any()))
+                    .thenThrow(new IllegalStateException("historico corrompido"));
+            ConfirmationResponder.reenviarPendentes(guarda.contexto);
+            logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationSender"), contains("falha"), any(Throwable.class)));
+        }
+    }
+
+    @Test
+    public void entregaComPreferenciasQuebradasDevolveTentaDepoisENaoLanca() {
+        // sem aplicacao o SmsPreferences estoura na porta da casa: a decisao fica para depois
+        Context quebrado = mock(Context.class);
+        ConfirmationRequest pedido = new ConfirmationRequest("pedido-quebra", "desconto", "venda",
+                100, "", 1_800_000_000_000L, 1_700_000_000_000L, "PDV");
+        assertEquals(ConfirmationResponder.TENTA_DEPOIS,
+                ConfirmationResponder.entregar(quebrado, pedido, "aprovado", "biometria"));
+        logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationSender"), contains("falha"), any(Throwable.class)));
     }
 
     private void parear() {
