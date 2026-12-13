@@ -78,6 +78,20 @@ public class AvisoDeConfirmacaoTest {
     }
 
     @Test
+    public void avisoDizDeQuemEOPedidoQuandoVEioDoHub() {
+        ConfirmationRequest hub = new ConfirmationRequest("confirmar-hub", ConfirmationRequest.TIPO_DESCONTO,
+                "Venda 4711", 1500L, "cliente pediu desconto",
+                System.currentTimeMillis() + 120_000L, System.currentTimeMillis(), "HUB");
+
+        ConfirmationNotifier.notificar(contexto, hub);
+
+        String corpo = texto(bancada.getNotification(hub.id.hashCode())
+                .extras.getCharSequence(Notification.EXTRA_TEXT));
+        assertTrue("o aviso tem de dizer quem pediu: " + corpo, corpo.contains("CaraCore Hub"));
+        assertFalse("pedido do Hub nao pode dizer PDV: " + corpo, corpo.contains("PDV"));
+    }
+
+    @Test
     public void cancelarTiraOAvisoDepoisDaDecisao() {
         ConfirmationRequest pedido = pedido("confirmar-2");
         ConfirmationNotifier.notificar(contexto, pedido);

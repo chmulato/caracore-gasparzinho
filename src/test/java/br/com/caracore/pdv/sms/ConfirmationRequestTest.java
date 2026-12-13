@@ -53,6 +53,21 @@ public class ConfirmationRequestTest {
                 AGORA + 30_000L, AGORA, "").validar(AGORA));
     }
 
+    @Test
+    public void nomeDaOrigemDizQuemPediuSemForcarPDV() {
+        assertEquals("CaraCore PDV", comOrigem("PDV").nomeDaOrigem());
+        assertEquals("CaraCore Hub", comOrigem("HUB").nomeDaOrigem());
+        assertEquals("computador", comOrigem("teste").nomeDaOrigem());
+        assertEquals("computador", comOrigem("").nomeDaOrigem());
+        assertEquals("computador", comOrigem(null).nomeDaOrigem());
+        assertEquals("computador", comOrigem("OUTRA_COSA").nomeDaOrigem());
+    }
+
+    private static ConfirmationRequest comOrigem(String origem) {
+        return new ConfirmationRequest("pedido-1", ConfirmationRequest.TIPO_DESCONTO, "VENDA-10",
+                100L, "", AGORA + 120_000L, AGORA, origem);
+    }
+
     private static String repetir(char caractere, int quantidade) {
         char[] texto = new char[quantidade];
         java.util.Arrays.fill(texto, caractere);

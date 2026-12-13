@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Cara Core Informática - Christian Vladimir Uhdre Mulato
 package br.com.caracore.pdv.sms;
 
+import android.content.Context;
+
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -12,6 +14,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 
@@ -106,5 +111,16 @@ public class ComprovantesTest {
                     SmsStatusReceiver.ESTADO_DELIVERED, ""));
         }
         assertEquals(0, new EmailMemoria(store(), casa).comprovantesNaFila());
+    }
+
+    @Test
+    public void comprovanteComPreferenciasQuebradasViraFalsoENaoLanca() {
+        // sem aplicacao o PreferenciasChaveValor estoura na porta da casa: devolver cai no log
+        Context quebrado = mock(Context.class);
+        try (MockedStatic<PdvSmsLogger> logs = mockStatic(PdvSmsLogger.class)) {
+            assertFalse("falha ao devolver vira false controlado, nao excecao",
+                    Comprovantes.devolver(quebrado, "pdv-13", SmsStatusReceiver.ESTADO_SENT, ""));
+            logs.verify(() -> PdvSmsLogger.w(eq("Comprovante"), contains("pdv-13"), any(Throwable.class)));
+        }
     }
 }

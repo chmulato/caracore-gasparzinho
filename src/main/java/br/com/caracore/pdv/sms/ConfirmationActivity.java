@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /**
  * Tela onde o dono do celular aprova ou nega um desconto, cancelamento ou sangria
- * pedidos pelo computador. A decisão é registrada e devolvida ao PDV.
+ * pedidos pelo computador. A decisão é registrada e devolvida a quem pediu.
  */
 public class ConfirmationActivity extends FragmentActivity {
 
@@ -62,7 +62,8 @@ public class ConfirmationActivity extends FragmentActivity {
 
         String id = getIntent().getStringExtra(EXTRA_ID);
         pedido = id == null ? null : ConfirmationStore.pendente(this, id);
-        if (pedido == null) {
+        // pedido ja decidido nao reabre: o aviso ja promete "nao encontrado ou ja decidido"
+        if (pedido == null || ConfirmationStore.decidido(this, id)) {
             Toast.makeText(this, R.string.confirm_pedido_inexistente, Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -108,13 +109,13 @@ public class ConfirmationActivity extends FragmentActivity {
             }
         };
         DeviceAuth.confirmar(this, getString(R.string.confirm_aprovar_titulo),
-                getString(R.string.confirm_aprovar_sub), callback);
+                getString(R.string.confirm_aprovar_sub, pedido.nomeDaOrigem()), callback);
     }
 
     private void perguntarNegar() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.confirm_negado_titulo)
-                .setMessage(R.string.confirm_negado_msg)
+                .setMessage(getString(R.string.confirm_negado_msg, pedido.nomeDaOrigem()))
                 .setPositiveButton(R.string.confirm_negar, (d, w) -> finalizar("negado", "usuario"))
                 .setNegativeButton(R.string.confirm_nao, null)
                 .show();
@@ -124,8 +125,16 @@ public class ConfirmationActivity extends FragmentActivity {
         if (pedido == null || decidido) return;
         decidido = true;
         handler.removeCallbacksAndMessages(null);
-        ConfirmationStore.decidir(this, pedido.id, status, metodo);
-        ConfirmationNotifier.cancelar(this, pedido.id);
+        try {
+            ConfirmationStore.decidir(this, pedido.id, status, metodo);
+        } catch (Exception falha) {
+            PdvSmsLogger.w("Confirmacao", "falha ao registrar a decisao " + pedido.id, falha);
+        }
+        try {
+            ConfirmationNotifier.cancelar(this, pedido.id);
+        } catch (Exception falha) {
+            PdvSmsLogger.w("Confirmacao", "falha ao cancelar o aviso do pedido " + pedido.id, falha);
+        }
         bloquear();
 
         if (pedido.ehTeste()) {
@@ -133,23 +142,35 @@ public class ConfirmationActivity extends FragmentActivity {
             return;
         }
         if ("expirado".equals(status)) {
-            mostrarResultado(getString(R.string.confirm_expirado));
-        } else if ("aprovado".equals(status)) {
+            // prazo venceu: a decisao nao persegue o computador - quem tira os vencidos
+            // da fila e o dreno do servico, com o motivo no historico
+            mostrarResultado(getString(R.string.confirm_expirado, pedido.nomeDaOrigem()));
+            return;
+        }
+        if ("aprovado".equals(status)) {
             mostrarResultado(getString(R.string.confirm_aprovado_ok) + "\n" + getString(R.string.confirm_enviando));
         } else {
             mostrarResultado(getString(R.string.confirm_negado_ok) + "\n" + getString(R.string.confirm_enviando));
         }
         new Thread(() -> {
-            final int volta = ConfirmationResponder.entregar(ConfirmationActivity.this, pedido, status, metodo);
-            runOnUiThread(() -> {
-                if (volta == ConfirmationResponder.CHEGOU) {
-                    mostrarResultado(getString(R.string.confirm_enviado));
-                } else if (volta == ConfirmationResponder.SEM_PORTA) {
-                    mostrarResultado(getString(R.string.confirm_sem_porta));
-                } else {
-                    mostrarResultado(getString(R.string.confirm_guardado));
-                }
-            });
+            try {
+                final int volta = ConfirmationResponder.entregar(ConfirmationActivity.this, pedido, status, metodo);
+                runOnUiThread(() -> {
+                    if (volta == ConfirmationResponder.CHEGOU) {
+                        mostrarResultado(getString(R.string.confirm_enviado));
+                    } else if (volta == ConfirmationResponder.SEM_PORTA) {
+                        // a volta foi descartada com motivo no historico: nao existe
+                        // "quando voltar a responder" e a mensagem nao promete reenvio
+                        mostrarResultado(getString(R.string.confirm_sem_porta));
+                    } else {
+                        mostrarResultado(getString(R.string.confirm_guardado));
+                    }
+                });
+            } catch (Exception falha) {
+                // sem volta a decisao fica no celular: e o que a tela passa a dizer
+                PdvSmsLogger.w("Confirmacao", "falha ao devolver a decisao do pedido " + pedido.id, falha);
+                runOnUiThread(() -> mostrarResultado(getString(R.string.confirm_guardado)));
+            }
         }).start();
     }
 

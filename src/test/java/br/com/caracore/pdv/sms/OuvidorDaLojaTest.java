@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -268,6 +269,64 @@ public class OuvidorDaLojaTest {
             assertNull("a ligacao muda tem de ser encerrada pelo celular",
                     leResposta(cliente, CHAVE_PDV, 20000));
         }
+    }
+
+    // ------------------------------------------------------------------ M-1' dreno
+
+    @Test
+    public void drenoDasDecisoesGuardadasTerminaSemComputadorESoltaATrava() throws Exception {
+        pareia(PareamentoPorOrigem.HUB, CHAVE_HUB);
+        // porta fechada de verdade: o dreno bate, ouve o silencio e devolve a decisao a fila
+        SmsPreferences prefs = new SmsPreferences(contexto);
+        prefs.setPdvBaseUrl("http://127.0.0.1:1");
+        // sem keystore no robolectric o cofre nao cifra: a chave entra em claro no
+        // arquivo de antes e o cofre a migra na primeira leitura, igual ao pareia()
+        contexto.getSharedPreferences("pdv_sms_prefs", Context.MODE_PRIVATE).edit()
+                .putString("gateway_shared_secret", "Z2FzcGFyLXBvbnRlLWN1cnRh").apply();
+        ConfirmationRequest pedido = new ConfirmationRequest("dreno-1", "desconto", "venda-1",
+                100, "", System.currentTimeMillis() + 120_000L, System.currentTimeMillis(), "HUB");
+        assertTrue(ConfirmationStore.enfileirar(contexto, pedido));
+        ConfirmationStore.decidir(contexto, pedido.id, "negado", "manual");
+        assertTrue("tem de haver decisao guardada para o dreno comer",
+                ConfirmationStore.haDecisoesGuardadas(contexto));
+
+        sobeOOuvidor();
+
+        assertTrue("o dreno bate na porta fechada e diz o que houve",
+                aguardarLog("[ConfirmationSender] decisao:", 10_000L));
+        long prazo = System.currentTimeMillis() + 10_000L;
+        while (drenoAindaRoda() && System.currentTimeMillis() < prazo) {
+            esperarUmPouco();
+        }
+        assertFalse("a linha do dreno termina sozinha sem computador", drenoAindaRoda());
+        assertTrue("a decisao fica guardada, nao some nem finge entrega",
+                ConfirmationStore.haDecisoesGuardadas(contexto));
+        assertFalse("o que nao chegou nao pode ser marcado como enviado",
+                ConfirmationStore.marcadoEnviado(contexto, pedido.id));
+    }
+
+    /** Espera o trecho aparecer no log da casa sem correr para sempre. */
+    private static boolean aguardarLog(String trecho, long esperaMs) {
+        long inicio = System.currentTimeMillis();
+        while (System.currentTimeMillis() < inicio + esperaMs) {
+            for (ShadowLog.LogItem item : ShadowLog.getLogsForTag(PdvSmsLogger.TAG)) {
+                if (item.msg != null && item.msg.contains(trecho)) {
+                    return true;
+                }
+            }
+            esperarUmPouco();
+        }
+        return false;
+    }
+
+    /** A linha do dreno existe enquanto come a fila; o nome e o do proprio servico. */
+    private static boolean drenoAindaRoda() {
+        for (Thread linha : Thread.getAllStackTraces().keySet()) {
+            if ("gaspar-confirm-reenvio".equals(linha.getName()) && linha.isAlive()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ miudezas

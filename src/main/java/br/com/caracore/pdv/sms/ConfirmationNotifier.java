@@ -46,7 +46,7 @@ public final class ConfirmationNotifier {
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentTitle("Confirme: " + pedido.tituloTipo() + " " + pedido.valorFormatado())
-                .setContentText("Venda " + pedido.referencia + " — toque para decidir")
+                .setContentText("Venda " + pedido.referencia + " — pedido do " + pedido.nomeDaOrigem() + ", toque para decidir")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

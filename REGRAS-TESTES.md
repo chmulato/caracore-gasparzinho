@@ -24,7 +24,330 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
-## Estado da bancada em 2026-12-12
+## Estado da bancada em 2026-12-13 (rodada J: L-J1/L-J2/L-J3/L-J4)
+
+* **L-J1 (guardas contra leitura quebrada no ConfirmationStore)**: as
+  cinco leituras publicas ganhou try/catch com log
+  `PdvSmsLogger.w("ConfirmationStore", ...)`: `pendente` devolve null,
+  `decidido` devolve false, `pendentesIds` devolve lista vazia,
+  `marcadoEnviado` devolve false e `historicoFormatado` devolve lista
+  vazia. Guardas apenas na fronteira do store, por decisao de
+  revisao dos chamadores: `ConfirmationActivity.java:64` le via
+  `pendente` e a guarda de `:66` (`pedido == null || decidido`) ja
+  mostra `confirm_pedido_inexistente` e fecha a tela; `ConfigActivity
+  .java:495-498` (`mostrarHistoricoConfirmacao`) ja ramifica
+  `linhas.isEmpty()` para `config_confirmacao_historico_vazio`. com as
+  leituras protegidas um try/catch nos chamadores seria codigo morto e
+  nao foi feito. Chamadores de producao medidos zero (grep em
+  src/main/java fora do proprio store): `pendentesIds` e
+  `marcadoEnviado` (so contratos de teste); `conhecido` so interno
+  (`ConfirmationStore.java:93`, guarda ja existente de `enfileirar`).
+  Teste: `preferenciasQuebradasViramRetornoControladoENaoLancam`
+  ganhou 5 assercoes (null/false/vazia/false/vazia) e o `atLeast(4)`
+  virou `atLeast(9)`.
+* **L-J2 (mensagem propria para SEM_PORTA)**: o recurso
+  `confirm_sem_porta` (removido na rodada H como orphan) volta ao
+  `strings.xml` agora com referencia real - reversao nomeada da
+  remocao: ela estava correta na epoca (zero referencias medidas), e
+  a rodada J da um destino real ao retorno. O ramo `SEM_PORTA` de
+  `ConfirmationActivity.finalizar` mostra mensagem que nao promete
+  reenvio. Teste novo `semPortaDizQueFicouGuardadaSemPrometerReenvio`:
+  computador falso (ServerSocket(0) em loopback) aceita o POST, le o
+  corpo ate o fim e responde 404 (helper `responder404`, com
+  `Bancada.leLinha`/`Bancada.escrever`); a tela deve mostrar
+  `confirm_sem_porta`, o texto nao pode conter "quando voltar", a
+  decisao sai da fila de envio e continua no historico com o motivo
+  "nao chegou".
+* **L-J3 (orphan confirm_prazo_vencido)**: removido do `strings.xml`;
+  medida: zero referencias em src/ (codigo, layouts e testes). O lint
+  antigo do lote M-1' prova que ele era avisado (`UnusedResources`);
+  o lint da rodada J ja nao o acusa.
+* **L-J4 (aviso honesto quando a fila recusa)**:
+  `ConfigActivity.abrirPedidoDeTeste` confere o retorno de
+  `ConfirmationStore.enfileirar`; na recusa registra
+  `PdvSmsLogger.w("Config.teste", ...)`, mostra o toast
+  `config_confirmacao_teste_sem_fila` e retorna sem notificar nem
+  abrir tela que fecharia sozinha. Teste novo
+  `pedidoDeTesteQueNaoEnfileiraNaoAbreTelaNemAviso` (mockStatic com
+  `enfileirar` false): nenhum ConfirmationActivity iniciado, toast e o
+  do recurso novo e `enfileirar` chamado uma vez.
+* **Gate focado da rodada J** (5 classes, `--rerun-tasks --continue`):
+  **72 testes, 0 falhas, 0 erros e 0 pulos** (`BUILD SUCCESSFUL in
+  1m 7s`, `EXITCODE=0`, `37 actionable tasks: 37 executed`, zero
+  `FAILED` no log): TelaDeConfirmacaoTest 17 (16 da rodada H + 1
+  novo), TelaDeConfiguracaoTest 30 (inclui o novo da L-J4; a contagem
+  anterior nao foi re-medida nesta rodada), ConfirmationStoreTest 8
+  (mesmo 7+1 da rodada H, teste existente estendido),
+  ConfirmacaoHistoricoTest 7 e ComunicacaoPdvTest 10.
+* **lintDebug**: **0 erros e 52 avisos**. Delta: 53 (rodada H) para 52,
+  o aviso a menos e exatamente o orphan `confirm_prazo_vencido`;
+  contra os 54 do lote M-1' o delta e -2, ambos nomeados
+  (`confirm_sem_porta` removido na H e agora usado - sem aviso; e
+  `confirm_prazo_vencido` removido na J). Os 11 avisos dentro dos 7
+  arquivos da rodada sao byte-identicos ao censo antigo (pre-existentes;
+  unica mudanca entre os censos: `UnusedResources` em strings.xml de
+  5 para 3). Zero avisos sobre as tres strings mexidas na rodada.
+* **Congelado**: 7 arquivos do lote congelados por sha256; conferencia
+  apos o gate **7 OK / 0 FAILED** (`sha256sum -c`).
+* **Bateria completa e cobertura LINE: nao executadas nesta rodada.**
+  A porta 49998 segue ocupada pelo tunel `adb forward tcp:49998
+  tcp:49998` da sessao paralela de bancada (netstat medido nesta
+  rodada: 127.0.0.1:49998 LISTENING no PID 11588, intocado), o que
+  trava `OuvidorDaLojaTest`. O piso de 80% LINE so pode ser medido
+  quando a porta liberar.
+* **Retrocompatibilidade**: a ponte 1.7 (versao 174), o
+  `CARACORE-PDV-DISCOVER`, o pareamento por origem e o som de sucesso
+  nao foram tocados nesta rodada (nenhum desses arquivos foi editado).
+* **Sem commit nesta rodada**: o diff fica pronto (7 arquivos de
+  L-J1..L-J4 + este bloco do REGRAS-TESTES.md = 8 modificados),
+  aguardando autorizacao do dono.
+* Erro declarado: a primeira versao do script de correcao trazia a
+  ancora `decidedo` (typo por `decidido`); a assercao de contagem
+  unique pegou o erro apos 6 de 15 edicoes aplicadas e as 9 restantes
+  foram aplicadas por script de continuacao com a ancora correta.
+
+## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: rodada H N-1/N-2/N-3)
+
+* **N-2 (recurso orphan e ramo duplicado)**: `confirm_sem_porta` saiu
+  de `strings.xml` (zero referencias no codigo antes da remocao) e o
+  ramo duplicado de `ConfirmationActivity.finalizar` (`SEM_PORTA` e o
+  `else` com o mesmo `confirm_guardado`) virou um `else` so. Prova
+  medida: o lint da bateria anterior acusava `UnusedResources:
+  R.string.confirm_sem_porta`; o lint novo tem **53 avisos contra 54**
+  - o aviso a menos e exatamente o do orphan.
+  `ConfirmationResponder.SEM_PORTA` continua existindo e sendo
+  devolvido internamente (:40/:73), sem aviso novo.
+* **N-3 (transicao expirado/guardado)**: para status `expirado`, a
+  tela mostra `confirm_expirado` com o nome de quem pediu e **termina**
+  - sem linha de volta. Antes, a linha de volta rodava para todo status
+  e sobrescrevia "Nada foi aplicado" com `confirm_guardado` ("o
+  computador recebe quando voltar a responder"), uma promessa falsa:
+  a casa descarta vencidos sem tentar de novo
+  (`ConfirmationResponder.reenviarPendentes`) e o contrato
+  `decisaoDePedidoVencidoSaiDaFilaSemChamarOPdv` (`ComunicacaoPdvTest`)
+  prova que decisao vencida nao chama o PDV. A limpeza da fila de
+  vencidos continua sendo do dreno do servico (motivo no historico).
+* **N-1 (pedido ja decidido)**: leitura nova `ConfirmationStore.decidido`
+  (varre so o historico) e guarda no `onCreate` da tela: `pedido == null
+  || decidido` -> aviso `confirm_pedido_inexistente` + `finish`. O aviso
+  ja prometia "nao encontrado ou ja decidido", mas `pendente` faz busca
+  dupla (pendentes e historico - contrato provado em
+  `ConfirmacaoHistoricoTest`) e a tela abria pedido ja decidido para
+  decidir de novo, com `decidir` ignorando o id em silencio. Revisao das
+  demais leituras pedidas: `pendentesIds` e `marcadoEnviado` tem zero
+  chamadores de producao (contratos de teste apenas, cobertos por
+  testes existentes); `historicoFormatado` e `enfileirar` em
+  `ConfigActivity` (:495/:516) estao consistentes com o store - nenhum
+  dos tres mudou.
+* Testes: 2 novos (`pedidoJaDecididoNaoAbreParaDecidirDeNovo` na tela,
+  `decididoSoMarcaQuemJaTemRegistroNoHistorico` no store) e 2
+  atualizados: o do pedido-6 agora exige mensagem final `confirm_expirado`
+  (`idleFor` de 3 s sem mudanca na mensagem) e o L-c troca o
+  `Thread.sleep(3000)` por um probe no soquete falso (`setSoTimeout(500)`
+  + `accept` com `fail`): conexao nenhuma depois da decisao vencida.
+* Gate focado da rodada (4 classes, `--rerun-tasks --continue`):
+  **41 testes, 0 falhas, 0 erros e 0 pulos** (`BUILD SUCCESSFUL in 48s`,
+  `EXITCODE=0`): TelaDeConfirmacaoTest 16 (15+1), ConfirmationStoreTest
+  8 (7+1), ConfirmacaoHistoricoTest 7 e ComunicacaoPdvTest 10.
+  `lintDebug`: **0 erros e 53 avisos**, 0 nos 5 arquivos da rodada.
+  A arvore do lote foi recongelada antes do gate e os 22 hashes
+  conferiram **22 OK / 0 FAILED** antes e depois do run.
+* **Bateria completa e cobertura LINE: nao executadas nesta rodada.**
+  A porta 49998 do host segue ocupada pelo tunel `adb forward
+  tcp:49998 tcp:49998` da sessao paralela de bancada (netstat medido
+  nesta rodada: 127.0.0.1:49998 LISTENING no PID 11588), o que trava
+  `OuvidorDaLojaTest`. A regra da casa e nao tocar estado de sessao
+  alheia: a bateria completa e o piso de 80% LINE so podem ser medidos
+  quando a porta liberar.
+* Observacoes registradas (sem acao): apos o colapso do N-2, o caso
+  SEM_PORTA da linha de volta mostra `confirm_guardado` generico; o
+  motivo honesto ("o computador nao recebe decisoes por esta porta")
+  continua no historico via `marcarDescarte`. E `confirm_prazo_vencido`
+  (`strings.xml`) tambem e orphan (zero referencias medidas), mas nao
+  foi nomeado na rodada H - permanece intocado.
+* Retrocompatibilidade: a ponte 1.7 (versao 174), o
+  `CARACORE-PDV-DISCOVER`, o pareamento por origem e o som de sucesso
+  nao foram tocados nesta rodada.
+* Rodada H commitada localmente com `git commit -s` nesta mesma arvore,
+  sobre o HEAD `552aef0`; sem `git push`, sem tag e sem release. Os 23
+  arquivos do commit sao os 22 do lote M-1'/L-c/L-e (os 5 da rodada H
+  ja estavam dentro dele) mais este bloco do `REGRAS-TESTES.md`. Os
+  vizinhos medidos nesta rodada: `caracore-mascote` 0, `caracore-oidc`
+  0 e `caracore-site` 0 arquivos sujos.
+
+## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: lote M-1'/L-c/L-e blindagem defensiva)
+
+* A bateria completa rodou com `--rerun-tasks` e `--continue` na arvore
+  congelada deste lote (22 arquivos, sha256 verificado 22/22 antes e
+  depois do run) e terminou **vermelha por causa ambiental**: **546
+  testes, 12 falhas, 0 erros e 0 ignorados**, em **57 classes**, em 4m50s
+  (`BUILD FAILED`, `EXITCODE=1`, 51/51 tasks executadas). As 12 falhas sao
+  todas de `OuvidorDaLojaTest`, todas com a mesma mensagem ("as portas da
+  loja continuam atendidas ~15000 ms depois de desligar o servico"): a
+  porta 49998 do host esta ocupada pelo `adb forward tcp:49998
+  tcp:49998` do aparelho `0076468070`, registrado por uma sessao paralela
+  de bancada (evidencia: `netstat` mostra 127.0.0.1:49998 LISTENING no
+  PID 11588 e `adb forward --list` mostra o tunel). A regra da casa e nao
+  tocar o estado de sessao alheia: enquanto o tunel existir o servico nao
+  consegue prender a porta e a classe nao fecha verde. As outras 56
+  classes fecharam verdes, inclusive os **7 testes novos deste lote
+  (7/7 presentes e executados)**.
+* A primeira execucao deste lote parou vermelha com 13 falhas: as 12
+  ambientais mais **1 defeito meu no teste L-c**. Causa raiz medida: sem
+  AndroidKeyStore no Robolectric o `CofreDeSegredos.guardar` engole a
+  falha da cifra e devolve false, entao `setGatewaySharedSecret` nao
+  grava nada e `ConfirmationResponder.entregar` devolve `TENTA_DEPOIS` na
+  porta do `secret == null` (:57) sem nunca tocar o soquete falso -
+  `confirm_guardado` sobrescrevia `confirm_expirado`. Correcao pelo padrao
+  da casa (o `pareia()` de `OuvidorDaLojaTest`): a chave entra em CLARO no
+  arquivo `pdv_sms_prefs` e o cofre a migra na primeira leitura
+  (`CofreDeSegredos.migrar`), o que vale tambem na linha da volta, que
+  roda sem mock. Prova em execucao focada antes da bateria nova:
+  `TelaDeConfirmacaoTest` 15/15 com o caso do prazo vencido ok em 3,24 s;
+  depois a arvore foi recongelada e a bateria reexecutada do zero. O mesmo
+  padrao foi aplicado ao teste do dreno
+  (`drenoDasDecisoesGuardadasTerminaSemComputadorESoltaATrava`), mas a
+  prova em execucao dele fica **suspendida** enquanto a classe estiver
+  bloqueada pela porta (ele falha na guarda de portas antes da assercao
+  nova - mensagem medida).
+* Erro declarado desta rodada: a primeira bateria foi **encerrada no meio
+  da execucao** (`TaskStop`) contra a regra da casa de nunca matar gate em
+  voo. O estrago foi contido e medido: nenhum dos 22 arquivos do lote
+  mudou (sha256 22/22 conferidos apos o kill) e a reinjecao regenera tudo
+  do zero com `--rerun-tasks`.
+* Cobertura LINE: **nao medida nesta bateria**. A cadeia
+  `conferirDadosDeCobertura` -> `jacocoDebugUnitTestReport` ->
+  `jacocoDebugUnitTestCoverageVerification` depende de
+  `testDebugUnitTest`, e task com falha bloqueia as dependentes mesmo com
+  `--continue` (rodou apenas o que nao depende dela: `lintDebug` e
+  `assembleDebug`). O portao da casa fecha as saidas: `conferir` exige a
+  task de testes no grafo (recusa `-x`) e recusa filtro de testes ("A
+  cobertura exige a suite unitaria completa"). O exec fresco existe
+  (`build/jacoco/testDebugUnitTest.exec`) mas o relatorio nao foi
+  regenerado; os 3675/4181 (87,8976%) que estao no disco sao de um
+  relatorio anterior (07:48, arvore do lote anterior) e **nao descrevem
+  esta arvore**. O piso de 80% segue sem prova nesta arvore ate a classe
+  destravar.
+* O `lintDebug` reportou **0 erros e 54 avisos** (XML de 61.334 B). A
+  bateria vermelha do mesmo dia mediu 53 numa arvore que difere desta so
+  pelos dois arquivos de teste corrigidos; uma sonda com
+  `lintDebug --rerun-tasks` **reproduziu 54** (deterministico nesta
+  arvore) e os dois arquivos corrigidos tem **0 avisos** medidos. O XML
+  da vermelha foi sobrescrito pela bateria, entao a entrada que mudou nao
+  e mais comparavel.
+* O `assembleDebug` gerou o APK de teste
+  `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (**2.539.150 B**,
+  sha256
+  `8e774a635ce9421410976c0d5a66bed101e7e98a12d4c3b76a3e76baa6ed3721`,
+  assinatura de debug, nao publicado). O Moto G50 `0076468070` **estava
+  conectado** e o `adb install -r` devolveu **Success** ("Performing
+  Streamed Install"), sem aviso de assinatura (a chave de debug e a da
+  maquina); o `install -r` preserva os dados da sessao de bancada.
+* **M-1' (blindagem defensiva)**: falha inesperada de keystore, E/S,
+  banco ou rede vira log via `PdvSmsLogger` e retorno controlado, nunca
+  queda do processo - `GatewayListenerService` (linha da chave e2e e
+  linha do dreno com `catch (Exception)` antes do `finally` que solta a
+  trava), `ConfirmationActivity` (registrar a decisao, cancelar o aviso e
+  a linha de volta na tela), `ConfirmationResponder` (`entregar` devolve
+  `TENTA_DEPOIS`; `reenviarPendentes` so loga), `Comprovantes.devolver`
+  (false + log) e `ConfirmationStore` (`enfileirar` false;
+  `marcarEnviado` e `marcarDescarte` log; `filaDeEnvio` fila vazia).
+  **L-e**: o `SmsStatusReceiver` estreitou o `catch (Throwable)` para
+  `catch (Exception)`, para nao engolir `Error` fatal da JVM.
+* **L-c**: o teste `pedidoExpiradoMostraQueNadaFoiAplicadoEmQuemPediu`
+  prova que pedido expirado mostra `confirm_expirado` com o nome de quem
+  pediu ("CaraCore Hub", jamais "PDV"), a tela segue de pe com o botao de
+  fechar, e a volta da decisao fica presa num soquete real que aceita a
+  conexao mas nunca responde (timeout de leitura de 2,5 s).
+* Os 7 testes novos: `preferenciasQuebradasViramRetornoControladoENaoLancam`,
+  `comprovanteComPreferenciasQuebradasViraFalsoENaoLanca`,
+  `reenvioDePendentesComFilaQuebradaViraLogENaoLanca`,
+  `entregaComPreferenciasQuebradasDevolveTentaDepoisENaoLanca`,
+  `pedidoExpiradoMostraQueNadaFoiAplicadoEmQuemPediu`,
+  `decisaoQueNaoGravaViraLogENaoQuebraATela` e
+  `drenoDasDecisoesGuardadasTerminaSemComputadorESoltaATrava`.
+* Retrocompatibilidade do lote: a ponte 1.7 (versao 174), o
+  `CARACORE-PDV-DISCOVER`, o pareamento por origem e o som de sucesso nao
+  foram tocados.
+* Este lote nao fez `git commit`, nao fez `git push`, nao criou tag e nao
+  publicou release; a arvore fica com os 22 arquivos do lote mais este
+  bloco, sobre o HEAD `552aef0`. Os vizinhos `caracore-mascote` e
+  `caracore-oidc` ficaram limpos; `caracore-site` segue com 7 PNGs nao
+  rastreados em `vibe_images/` (alheio, intocado).
+
+## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: lote identidade/CTA M-1, M-2, M-3 e ajustes leves)
+
+* A bateria completa rodou com `--rerun-tasks` na arvore congelada deste lote
+  (`lintDebug`, `testDebugUnitTest`, `conferirDadosDeCobertura`,
+  `jacocoDebugUnitTestReport`, `jacocoDebugUnitTestCoverageVerification` e
+  `assembleDebug`) e terminou sem falha: **539 testes, nenhuma falha, nenhum
+  erro e nenhum ignorado**, em **57 classes de teste**, em 2m 49s de build
+  (54/54 tasks). A medida anterior da casa era 534 testes em 57 classes (lote
+  GPL-3 do mesmo dia): este lote acrescenta 5 testes e nenhuma classe. A
+  primeira execucao deste lote parou vermelha por dois motivos deste proprio
+  builder: a API do `ShadowLog` (`Log` contra `LogItem`, corrigida pelo
+  precedente da casa em `OuvidorDaLojaTest`) e o token `(?U)` literal na
+  mensagem de assercao de `EmailEnvelopeTest`, que a guarda da casa pegou,
+  como promete; ambos corrigidos, a arvore recongelada e a bateria reexecutada
+  do zero.
+* O relatorio JaCoCo unitario registrou **3679 de 4181 linhas (87,9933%)** na
+  bateria final, que correu sobre a arvore congelada deste lote. A verificacao
+  de cobertura **passou**: o alvo e **mais de 80%**. A medida anterior era 3672
+  de 4174 (87,9732%): o lote acrescentou 7 linhas ao denominador e 7 cobertas
+  ao numerador, que sao exatamente as linhas novas do lote (`nomeDaOrigem` e o
+  `catch` do receptor), todas exercitadas. A oscilacao de +ou-4 entre duas
+  execucoes da mesma arvore vale aqui como sempre. O `lintDebug` reportou
+  **0 erros e 53 avisos**; o registro da casa em 12/12 era 54 e a diferenca e
+  anterior a este lote, que nao criou nem removeu aviso: os 14 avisos que
+  moram em arquivos do lote sao de categorias pre-existentes
+  (`UseSwitchCompatOrMaterialCode`, `ObsoleteSdkInt`, `UnusedResources`,
+  `PluralsCandidate`, `SetTextI18n`).
+* **M-1**: `SmsStatusReceiver` cerca agora `Comprovantes.devolver` com um
+  `catch (Throwable)` que registra `[Comprovante]` via `PdvSmsLogger.w` e
+  segue com o `finally` do `pending.finish()`: falha de keystore, de rede ou
+  de processamento na volta do comprovante vira log em vez de excecao nao
+  capturada que mata o processo. O teste
+  `falhaInesperadaNaVoltaDoComprovanteViraLogENaoMorre` (em
+  `ResultadoDoRadioTest`) entrega a thread do receptor um contexto sem
+  aplicacao (`ContextWrapper` com `getApplicationContext()` nulo) e confere o
+  log no `ShadowLog` pela tag da casa, o `wentAsync()` vivo e a ausencia de
+  `[UncaughtException]`.
+* **M-2**: `ConfirmationRequest.nomeDaOrigem()` da o nome de vitrine de quem
+  pediu (`PDV` = CaraCore PDV, `HUB` = CaraCore Hub, origem vazia, de teste ou
+  desconhecida = computador). As tres strings que forvavam "no PDV"
+  (`confirm_expirado`, `confirm_aprovar_sub`, `confirm_negado_msg`) viraram
+  `%s` preenchido pela origem; `ConfirmationNotifier` passou a dizer de quem
+  e o pedido no corpo do aviso; e a docstring da tela deixou de prometer
+  "devolvida ao PDV". Quatro testes novos cobrem o mapeamento (puro), a
+  pergunta de aprovacao, a caixa de negacao e o aviso na variacao HUB, e a
+  assercao da caixa de negacao PDV passou a exigir "CaraCore PDV".
+* **L-1 a L-4 (ajustes leves)**: docstrings residuais de "PDV Enviar SMS" e
+  "reporta ao PDV" alinhadas com a identidade (`PdvSmsApp`, `PdvSmsException`,
+  `SetupDiagnosticHelper`, `ConfigActivity`); concordancia "envie" corrigida
+  em `config_o_que_faz_desc`; o comentario da secao do gateway passou a cobrir
+  PDV e CaraCore Hub; e a guarda de `EmailEnvelopeTest` recusa agora apenas a
+  bandeira que derruba o ICU (o token fica fragmentado no proprio teste para
+  nao contaminar a varredura da guarda da casa), em vez de qualquer prefixo de
+  bandeira, que marcaria tambem um grupo sem captura legitimo como ofensor.
+* Esta matriz segue com os 96 cenarios e as mesmas contagens do bloco de
+  12/12 (48 implementados, 31 parciais e 17 pendentes): os testes novos deste
+  lote complementam RN-19b e as RN-22/RN-24 sem mover oraculos canonicos, e
+  nenhuma linha foi reescrita.
+* O `assembleDebug` gerou o APK de teste
+  `build\outputs\apk\debug\pdv-sms-enviar-2.0.apk` (**2.538.258 B**, sha256
+  `b7825a3d39a93da4a3884f4e07e6cb6839543a6d0e1c01051e92cbb11742a36f`,
+  assinatura de debug, nao publicado); o nome do artefato segue o de sempre.
+  O Moto G50 **nao estava conectado** (`adb devices` vazio) e o
+  `adb install -r` nao foi executado nesta rodada; o "hu-plim" real segue
+  **nao exercitado em aparelho**.
+* Retrocompatibilidade do lote: a ponte 1.7 (versao 174), o pareamento por
+  origem e o som de sucesso nao foram tocados -- `Comprovantes.devolver` mantem
+  assinatura e protocolo, o gateway e as chaves ficam intactos e
+  `SomDoPareamento` nao mudou.
+* Este lote nao fez `git commit`, nao fez `git push`, nao criou tag e nao
+  publicou release; a arvore fica com os 14 arquivos do lote mais este bloco.
+
+## Estado da bancada em 2026-12-12 (historico, superado pelo bloco acima)
 
 * A bateria completa rodou com `--rerun-tasks` na arvore deste lote (`lintDebug`,
   `testDebugUnitTest`, `conferirDadosDeCobertura`, `jacocoDebugUnitTestReport`,

@@ -72,7 +72,13 @@ public class GatewayListenerService extends Service {
         } catch (Exception e) {
             PdvSmsLogger.i("GatewayListener", "chave de ponta a ponta: " + e.getMessage());
         }
-        new Thread(() -> E2EKeySender.send(this)).start();
+        new Thread(() -> {
+            try {
+                E2EKeySender.send(this);
+            } catch (Exception falha) {
+                PdvSmsLogger.w("GatewayListener", "falha ao enviar a chave de ponta a ponta", falha);
+            }
+        }).start();
         drenarDecisoesGuardadas();
 
         if (udpThread == null || !udpThread.isAlive()) {
@@ -114,6 +120,9 @@ public class GatewayListenerService extends Service {
         new Thread(() -> {
             try {
                 ConfirmationResponder.reenviarPendentes(this);
+            } catch (Exception falha) {
+                // o dreno e melhor esforco: a trava solta no finally mesmo com falha
+                PdvSmsLogger.w("GatewayListener", "falha ao reenviar decisoes guardadas", falha);
             } finally {
                 drenoEmAndamento.set(false);
             }

@@ -88,43 +88,87 @@ public final class ConfirmationStore {
 
     /** Guarda o pedido; devolve false se o mesmo identificador já foi visto. */
     public static synchronized boolean enfileirar(Context context, ConfirmationRequest pedido) {
-        SharedPreferences p = prefs(context);
-        if (conhecido(context, pedido.id)) return false;
-        JSONArray pendentes = lerArray(p, KEY_PENDENTES);
-        JSONArray novo = new JSONArray();
-        novo.put(paraJson(pedido));
-        int limite = Math.min(pendentes.length(), MAX_PENDENTES - 1);
-        for (int i = 0; i < limite; i++) {
-            JSONObject o = pendentes.optJSONObject(i);
-            if (o != null) novo.put(o);
+        try {
+            SharedPreferences p = prefs(context);
+            if (conhecido(context, pedido.id)) return false;
+            JSONArray pendentes = lerArray(p, KEY_PENDENTES);
+            JSONArray novo = new JSONArray();
+            novo.put(paraJson(pedido));
+            int limite = Math.min(pendentes.length(), MAX_PENDENTES - 1);
+            for (int i = 0; i < limite; i++) {
+                JSONObject o = pendentes.optJSONObject(i);
+                if (o != null) novo.put(o);
+            }
+            p.edit().putString(KEY_PENDENTES, novo.toString()).apply();
+            return true;
+        } catch (Exception falha) {
+            // sem preferencias nao ha fila: o pedido nao entra e o chamador segue vivo
+            PdvSmsLogger.w("ConfirmationStore", "falha ao enfileirar pedido " + pedido.id, falha);
+            return false;
         }
-        p.edit().putString(KEY_PENDENTES, novo.toString()).apply();
-        return true;
     }
 
     public static synchronized ConfirmationRequest pendente(Context context, String id) {
-        JSONObject o = buscar(prefs(context), id);
-        if (o == null) return null;
-        return paraPedido(o);
+        try {
+            JSONObject o = buscar(prefs(context), id);
+            if (o == null) return null;
+            return paraPedido(o);
+        } catch (Exception falha) {
+            // leitura quebrada nao derruba quem pergunta: sem pedido legivel a tela fecha
+            PdvSmsLogger.w("ConfirmationStore", "falha ao ler o pedido " + id, falha);
+            return null;
+        }
+    }
+
+    /** true quando o pedido já foi decidido: o registro dele está no histórico. */
+    public static synchronized boolean decidido(Context context, String id) {
+        try {
+            JSONArray historico = lerArray(prefs(context), KEY_HISTORICO);
+            for (int i = 0; i < historico.length(); i++) {
+                JSONObject o = historico.optJSONObject(i);
+                if (o != null && id.equals(o.optString("id"))) return true;
+            }
+            return false;
+        } catch (Exception falha) {
+            // leitura quebrada vale como "nao decidido": pendente tambem vem null e a tela fecha
+            PdvSmsLogger.w("ConfirmationStore", "falha ao consultar a decisao de " + id, falha);
+            return false;
+        }
     }
 
     public static synchronized List<String> pendentesIds(Context context) {
-        JSONArray pendentes = lerArray(prefs(context), KEY_PENDENTES);
-        List<String> ids = new ArrayList<>();
-        for (int i = 0; i < pendentes.length(); i++) {
-            JSONObject o = pendentes.optJSONObject(i);
-            if (o != null) ids.add(o.optString("id"));
+        try {
+            JSONArray pendentes = lerArray(prefs(context), KEY_PENDENTES);
+            List<String> ids = new ArrayList<>();
+            for (int i = 0; i < pendentes.length(); i++) {
+                JSONObject o = pendentes.optJSONObject(i);
+                if (o != null) ids.add(o.optString("id"));
+            }
+            return ids;
+        } catch (Exception falha) {
+            // fila ilegivel vale como vazia: a pergunta nao pode derrubar quem consulta
+            PdvSmsLogger.w("ConfirmationStore", "falha ao ler a fila de pendentes", falha);
+            return new ArrayList<>();
         }
-        return ids;
     }
 
     public static synchronized boolean marcadoEnviado(Context context, String id) {
-        JSONObject o = buscar(prefs(context), id);
-        return o != null && o.optBoolean("enviado");
+        try {
+            JSONObject o = buscar(prefs(context), id);
+            return o != null && o.optBoolean("enviado");
+        } catch (Exception falha) {
+            // sem leitura nao ha como afirmar envio: vale como "nao enviado", com log
+            PdvSmsLogger.w("ConfirmationStore", "falha ao consultar o envio de " + id, falha);
+            return false;
+        }
     }
 
     public static synchronized void marcarEnviado(Context context, String id) {
-        marcar(context, id, "enviado", true);
+        try {
+            marcar(context, id, "enviado", true);
+        } catch (Exception falha) {
+            PdvSmsLogger.w("ConfirmationStore", "falha ao marcar envio de " + id, falha);
+        }
     }
 
     /**
@@ -133,7 +177,11 @@ public final class ConfirmationStore {
      * com o motivo, e nunca é apagada nem fingida como entregue.
      */
     public static synchronized void marcarDescarte(Context context, String id, String motivo) {
-        marcar(context, id, "descarte", motivo);
+        try {
+            marcar(context, id, "descarte", motivo);
+        } catch (Exception falha) {
+            PdvSmsLogger.w("ConfirmationStore", "falha ao registrar descarte de " + id, falha);
+        }
     }
 
     private static synchronized void marcar(Context context, String id, String campo, Object valor) {
@@ -184,16 +232,22 @@ public final class ConfirmationStore {
     }
 
     public static synchronized List<Envio> filaDeEnvio(Context context) {
-        JSONArray historico = lerArray(prefs(context), KEY_HISTORICO);
-        List<Envio> fila = new ArrayList<>();
-        for (int i = 0; i < historico.length(); i++) {
-            JSONObject o = historico.optJSONObject(i);
-            if (o == null || o.optBoolean("enviado")) continue;
-            if (!o.optString("descarte").isEmpty()) continue;
-            if ("teste".equals(o.optString("origem"))) continue;
-            fila.add(new Envio(paraPedido(o), o.optString("status"), o.optString("metodo")));
+        try {
+            JSONArray historico = lerArray(prefs(context), KEY_HISTORICO);
+            List<Envio> fila = new ArrayList<>();
+            for (int i = 0; i < historico.length(); i++) {
+                JSONObject o = historico.optJSONObject(i);
+                if (o == null || o.optBoolean("enviado")) continue;
+                if (!o.optString("descarte").isEmpty()) continue;
+                if ("teste".equals(o.optString("origem"))) continue;
+                fila.add(new Envio(paraPedido(o), o.optString("status"), o.optString("metodo")));
+            }
+            return fila;
+        } catch (Exception falha) {
+            // fila ilegivel nao pode derrubar quem pergunta: vale como vazia, com log
+            PdvSmsLogger.w("ConfirmationStore", "falha ao ler a fila de envio", falha);
+            return new ArrayList<>();
         }
-        return fila;
     }
 
     /** Fecha o pedido: sai da fila e entra no histórico com a decisão. */
@@ -233,22 +287,28 @@ public final class ConfirmationStore {
 
     /** Linhas prontas para a tela de histórico, da mais recente para a mais antiga. */
     public static synchronized List<String> historicoFormatado(Context context) {
-        JSONArray historico = lerArray(prefs(context), KEY_HISTORICO);
-        List<String> linhas = new ArrayList<>();
-        for (int i = 0; i < historico.length(); i++) {
-            JSONObject o = historico.optJSONObject(i);
-            if (o == null) continue;
-            ConfirmationRequest pedido = paraPedido(o);
-            String status = o.optString("status", "?");
-            String metodo = o.optString("metodo", "");
-            String quando = android.text.format.DateFormat.format("dd/MM HH:mm",
-                    new java.util.Date(o.optLong("decididoEm", System.currentTimeMillis()))).toString();
-            String descarte = o.optString("descarte", "");
-            linhas.add(quando + " — " + pedido.tituloTipo() + " " + pedido.valorFormatado()
-                    + " (" + pedido.referencia + "): " + status
-                    + (metodo.isEmpty() ? "" : " via " + metodo)
-                    + (descarte.isEmpty() ? "" : " — não chegou: " + descarte));
+        try {
+            JSONArray historico = lerArray(prefs(context), KEY_HISTORICO);
+            List<String> linhas = new ArrayList<>();
+            for (int i = 0; i < historico.length(); i++) {
+                JSONObject o = historico.optJSONObject(i);
+                if (o == null) continue;
+                ConfirmationRequest pedido = paraPedido(o);
+                String status = o.optString("status", "?");
+                String metodo = o.optString("metodo", "");
+                String quando = android.text.format.DateFormat.format("dd/MM HH:mm",
+                        new java.util.Date(o.optLong("decididoEm", System.currentTimeMillis()))).toString();
+                String descarte = o.optString("descarte", "");
+                linhas.add(quando + " — " + pedido.tituloTipo() + " " + pedido.valorFormatado()
+                        + " (" + pedido.referencia + "): " + status
+                        + (metodo.isEmpty() ? "" : " via " + metodo)
+                        + (descarte.isEmpty() ? "" : " — não chegou: " + descarte));
+            }
+            return linhas;
+        } catch (Exception falha) {
+            // historico ilegivel vale como vazio: a tela diz "nenhuma decisao" em vez de cair
+            PdvSmsLogger.w("ConfirmationStore", "falha ao ler o historico", falha);
+            return new ArrayList<>();
         }
-        return linhas;
     }
 }

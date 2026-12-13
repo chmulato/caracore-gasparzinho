@@ -19,7 +19,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Auto-diagnóstico: verifica permissões SMS e bateria e reporta ao PDV.
+ * Auto-diagnóstico: verifica permissões SMS e bateria e reporta ao computador.
  */
 public final class SetupDiagnosticHelper {
 
@@ -42,7 +42,7 @@ public final class SetupDiagnosticHelper {
     }
 
     /**
-     * Envia o resultado do diagnóstico para o PDV. Executar em background.
+     * Envia o resultado do diagnóstico para o computador. Executar em background.
      * @return mensagem de sucesso ou erro
      */
     public static String reportToPdv(String baseUrl, String setupToken, boolean smsOk, boolean batteryOk,

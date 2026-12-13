@@ -26,9 +26,9 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import java.io.File;
 
 /**
- * Painel administrativo CaraCore PDV - Envio SMS.
+ * Painel administrativo do Gasparzinho no celular.
  * Ativa ou pausa o envio de SMS; exibe status da licença Premium e verifica conexão USB.
- * Componente do Enlace de Contingência (operação sem internet) do CaraCore-PDV.
+ * Componente do Enlace de Contingência (operação sem internet) entre o celular e o Gaspar.
  */
 public class ConfigActivity extends Activity {
 
@@ -513,7 +513,12 @@ public class ConfigActivity extends Activity {
         ConfirmationRequest pedido = new ConfirmationRequest(id,
                 ConfirmationRequest.TIPO_DESCONTO, "TESTE-0001", 1500L,
                 "Pedido de teste gerado no próprio celular", agora + 120_000L, agora, "teste");
-        ConfirmationStore.enfileirar(this, pedido);
+        if (!ConfirmationStore.enfileirar(this, pedido)) {
+            // sem fila nao ha pedido de teste: nem aviso nem tela que fecharia sozinha
+            PdvSmsLogger.w("Config.teste", "falha ao enfileirar o pedido de teste " + id);
+            Toast.makeText(this, R.string.config_confirmacao_teste_sem_fila, Toast.LENGTH_LONG).show();
+            return;
+        }
         ConfirmationNotifier.notificar(this, pedido);
         Intent intent = new Intent(this, ConfirmationActivity.class);
         intent.putExtra(ConfirmationActivity.EXTRA_ID, id);

@@ -326,6 +326,23 @@ public class TelaDeConfiguracaoTest {
     }
 
     @Test
+    public void pedidoDeTesteQueNaoEnfileiraNaoAbreTelaNemAviso() {
+        prefs().setConfirmacaoAtiva(true);
+        tela = controlador.setup().get();
+
+        try (MockedStatic<ConfirmationStore> loja = Mockito.mockStatic(ConfirmationStore.class)) {
+            loja.when(() -> ConfirmationStore.enfileirar(any(), any())).thenReturn(false);
+
+            tela.findViewById(R.id.btnConfirmacaoTeste).performClick();
+
+            assertNull("sem fila nao ha pedido de teste para abrir", pedidoDeTesteAberto());
+            assertEquals(tela.getString(R.string.config_confirmacao_teste_sem_fila),
+                    ShadowToast.getTextOfLatestToast());
+            loja.verify(() -> ConfirmationStore.enfileirar(any(), any()));
+        }
+    }
+
+    @Test
     public void semChaveDeSigiloATelaDizQueFaltaPareamento() {
         tela = controlador.setup().get();
 
