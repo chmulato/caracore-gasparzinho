@@ -24,7 +24,46 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
-## Estado da bancada em 2026-12-13 (rodada J: L-J1/L-J2/L-J3/L-J4)
+## Registro do Portao no PR #1 em 2026-12-13 (run 49112856688: success)
+
+* **PR #1** (`fix/pom-legado-e-rodadas-h-j` -> `master`): OPEN/MERGEABLE,
+  head `f93dbdd`, 3 commits (`552aef0` pom legado, `95f2dae` rodada H,
+  `f93dbdd` rodada J), 25 arquivos, **+1005/-205** medido em
+  `git diff --stat 0c3a3bc..f93dbdd`.
+* **Run "App Android"** (`android.yml`, unico workflow do repo),
+  gatilho `pull_request`: **completed / success**, `headSha=f93dbdd`,
+  queued 13:02:25Z -> completed 13:04:40Z. O verde foi lido no log do
+  job, nao na conclusion.
+* **Passo do portao** (`lintDebug testDebugUnitTest
+  conferirDadosDeCobertura jacocoDebugUnitTestReport
+  jacocoDebugUnitTestCoverageVerification`): as cinco tasks aparecem no
+  log (`> Task :lintDebug` ... `> Task
+  :jacocoDebugUnitTestCoverageVerification`), `BUILD SUCCESSFUL in
+  1m 43s`, `40 actionable tasks: 40 executed`, zero `FAILED`. O console
+  plain nao imprime contagem de testes - a prova de execucao e as
+  tasks + a cobertura que so nasce do report da suite.
+* **Cobertura LINE (o piso diferido localmente)**: **3736 de 4243
+  (88,05%)**, o piso exige 3395 e **sobram 341 linhas**;
+  `jacocoDebugUnitTestCoverageVerification` passou. A
+  `OuvidorDaLojaTest`, travada localmente pelo tunel da porta 49998
+  (PID 11588, intocado), rodou no CI Linux onde a porta esta livre -
+  a suite inteira ficou verde.
+* **lintDebug**: 0 erros (build verde); o log do CI nao imprime a
+  contagem de avisos - a referencia sao os 52 avisos medidos
+  localmente no mesmo SHA `f93dbdd`.
+* **Passos pulados**: compilacao e geracao de APK/AAB assinados,
+  impressoes digitais, guarda do app e o job de rascunho de release -
+  regra da casa: empacotamento apenas em etiqueta/dispatch manual;
+  `skipped` nao e falha e nenhum pacote foi gerado.
+* **Cercas cumpridas**: sem push na `master` (remota `0c3a3bc`
+  inalterada), sem tag, sem release; a `master` foi medida **sem
+  protection** (404 "Branch not protected") - a cerca "sem push
+  direto" e convenio deste despacho, nao trava do GitHub. O merge e
+  pedido proprio.
+* Este registro fica **sem commit** (edicao apenas do
+  REGRAS-TESTES.md); versionar e pedido aparte.
+
+## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: rodada J L-J1/L-J2/L-J3/L-J4)
 
 * **L-J1 (guardas contra leitura quebrada no ConfirmationStore)**: as
   cinco leituras publicas ganhou try/catch com log
