@@ -83,6 +83,43 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   somente (1 commit a frente de `origin/master`), sem push, sem tag e
   sem release.
 
+## Registro do Portao no push da master em 2026-12-13 (run 49123496148: success)
+
+* **Run "App Android"** (`android.yml`, gatilho `push` na `master`): **completed / success**,
+  tentativa 1, `headSha=b208c26` (commit do registro do PR #2), criado 14:46:27Z,
+  primeiro passo 14:46:31Z -> completed 14:48:49Z. O verde foi lido no log do job,
+  nao na conclusion.
+* **Contexto**: o mesmo push que enviou `b208c26` fechou o PR #2 como MERGED
+  (mergedAt 14:46:27Z, mergeCommit oid `5509756`). O codigo deste run e identico ao
+  que o Portao do PR #2 ja provou: `b208c26` so acrescenta 40 linhas de doc ao
+  REGRAS-TESTES.md (numstat medido no commit).
+* **Passo do portao** (`lintDebug testDebugUnitTest conferirDadosDeCobertura
+  jacocoDebugUnitTestReport jacocoDebugUnitTestCoverageVerification`): as cinco
+  tasks aparecem no log (lintDebug 14:47:26, testDebugUnitTest 14:47:59,
+  conferirDadosDeCobertura 14:48:43, jacocoDebugUnitTestReport 14:48:44,
+  jacocoDebugUnitTestCoverageVerification 14:48:45), `BUILD SUCCESSFUL in 1m 55s`,
+  `40 actionable tasks: 40 executed`, zero `FAILED`. O console plain nao imprime
+  contagem de testes - a prova de execucao e as tasks + a cobertura que so nasce
+  do report da suite.
+* **Cobertura LINE (o piso diferido localmente)**: **3767 de 4278
+  (88,05%)**, o piso exige 3423 e **sobram 344 linhas**;
+  `jacocoDebugUnitTestCoverageVerification` passou.
+* **Contra o run do PR #2 em `5509756`** (3772/4278 = 88,17%, folga 349): mesmo
+  total de 4278 linhas, coberto 5 linhas abaixo e folga de 349 para 344 -
+  oscilacao do sorteio sem semente da suite em arvore de codigo identica; as duas
+  corridas verdes com folga de sobra.
+* **lintDebug**: 0 erros (build verde); o log do CI nao imprime a contagem
+  de avisos - a referencia sao os 52 avisos medidos localmente na mesma arvore,
+  byte-identica.
+* **Passos pulados**: `Compilar APK debug`, `Gerar APK e AAB assinados`,
+  `Gerar impressoes digitais` e `Guardar app` = skipped; o job
+  `Rascunho de release` inteiro = skipped (manual-only da casa). `skipped`
+  nao e falha e nenhum pacote foi gerado.
+* **Cercas**: sem tag, sem release; a branch remota
+  `feat/email-feliz-e-botao-fechar-gaveta` segue de pe (limpeza e pedido do dono).
+* Este bloco foi gravado localmente; versionar (commit/push) e pedido aparte do
+  dono.
+
 ## Registro do Portao no PR #2 em 2026-12-13 (run 49120182938: success)
 
 * **PR #2** (`feat/email-feliz-e-botao-fechar-gaveta` -> `master`): OPEN/MERGEABLE,
