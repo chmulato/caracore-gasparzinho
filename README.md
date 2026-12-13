@@ -23,6 +23,13 @@ posterior (GPL-3.0-or-later)**. Qualquer redistribuição ou modificação
 distribuída deve manter o código-fonte aberto sob a mesma licença — o texto
 integral está no arquivo [LICENSE](LICENSE).
 
+**Aviso de Marca:** *CaraCore Gasparzinho* é uma denominação de software
+utilitário mobile desenvolvida e mantida pela **Cara Core Informática**. O
+projeto, seu nome e sua identidade visual própria são voltados exclusivamente
+à engenharia de software local-first e não possuem qualquer vínculo,
+afiliação, endosso ou relação com personagens, obras audiovisuais ou marcas
+registradas de terceiros.
+
 Desenvolvido e mantido por **Cara Core Informática**.
 
 Vitrine oficial de downloads: https://download.caracore.com.br
