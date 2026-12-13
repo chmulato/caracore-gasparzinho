@@ -102,6 +102,7 @@
     <string name="config_confirmacao_ajuda">O computador pode pedir sua confirmação antes de aplicar desconto, cancelamento ou sangria. A decisão é tomada aqui, com digital, rosto ou senha do celular, e o computador é avisado.</string>
     <string name="config_confirmacao_btn_historico">Ver histórico</string>
     <string name="config_confirmacao_btn_teste">Pedido de teste</string>
+    <string name="config_confirmacao_teste_sem_fila">Não consegui guardar o pedido de teste neste celular.</string>
     <string name="config_confirmacao_historico_vazio">Nenhuma decisão registrada ainda.</string>
     <string name="config_confirmacao_historico_titulo">Histórico de decisões</string>
 
@@ -152,13 +153,13 @@
     <string name="confirm_enviando">Enviando a decisão ao computador…</string>
     <string name="confirm_enviado">Computador avisado.</string>
     <string name="confirm_guardado">Decisão guardada neste celular. O computador recebe quando voltar a responder.</string>
+    <string name="confirm_sem_porta">O computador não recebe decisões por aqui. A decisão ficou guardada neste celular e aparece no histórico.</string>
     <string name="confirm_teste_resultado">Pedido de teste: decisão registrada só no celular. Nada foi enviado.</string>
     <string name="confirm_pedido_inexistente">Pedido não encontrado ou já decidido.</string>
     <string name="confirm_negado_titulo">Negar este pedido?</string>
     <string name="confirm_negado_msg">A operação não será aplicada no %s.</string>
     <string name="confirm_nao">Voltar</string>
     <string name="confirm_prazo">Expira em %1$s</string>
-    <string name="confirm_prazo_vencido">Prazo vencido</string>
 
     <!-- Tela do lojista: o que esta pareado -->
     <string name="config_pareado_nenhum">Nenhum computador está ligado a este celular ainda.</string>

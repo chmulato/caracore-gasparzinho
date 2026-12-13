@@ -158,6 +158,10 @@ public class ConfirmationActivity extends FragmentActivity {
                 runOnUiThread(() -> {
                     if (volta == ConfirmationResponder.CHEGOU) {
                         mostrarResultado(getString(R.string.confirm_enviado));
+                    } else if (volta == ConfirmationResponder.SEM_PORTA) {
+                        // a volta foi descartada com motivo no historico: nao existe
+                        // "quando voltar a responder" e a mensagem nao promete reenvio
+                        mostrarResultado(getString(R.string.confirm_sem_porta));
                     } else {
                         mostrarResultado(getString(R.string.confirm_guardado));
                     }

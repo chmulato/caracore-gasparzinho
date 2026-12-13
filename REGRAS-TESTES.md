@@ -24,7 +24,89 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
-## Estado da bancada em 2026-12-13 (rodada H: N-1/N-2/N-3)
+## Estado da bancada em 2026-12-13 (rodada J: L-J1/L-J2/L-J3/L-J4)
+
+* **L-J1 (guardas contra leitura quebrada no ConfirmationStore)**: as
+  cinco leituras publicas ganhou try/catch com log
+  `PdvSmsLogger.w("ConfirmationStore", ...)`: `pendente` devolve null,
+  `decidido` devolve false, `pendentesIds` devolve lista vazia,
+  `marcadoEnviado` devolve false e `historicoFormatado` devolve lista
+  vazia. Guardas apenas na fronteira do store, por decisao de
+  revisao dos chamadores: `ConfirmationActivity.java:64` le via
+  `pendente` e a guarda de `:66` (`pedido == null || decidido`) ja
+  mostra `confirm_pedido_inexistente` e fecha a tela; `ConfigActivity
+  .java:495-498` (`mostrarHistoricoConfirmacao`) ja ramifica
+  `linhas.isEmpty()` para `config_confirmacao_historico_vazio`. com as
+  leituras protegidas um try/catch nos chamadores seria codigo morto e
+  nao foi feito. Chamadores de producao medidos zero (grep em
+  src/main/java fora do proprio store): `pendentesIds` e
+  `marcadoEnviado` (so contratos de teste); `conhecido` so interno
+  (`ConfirmationStore.java:93`, guarda ja existente de `enfileirar`).
+  Teste: `preferenciasQuebradasViramRetornoControladoENaoLancam`
+  ganhou 5 assercoes (null/false/vazia/false/vazia) e o `atLeast(4)`
+  virou `atLeast(9)`.
+* **L-J2 (mensagem propria para SEM_PORTA)**: o recurso
+  `confirm_sem_porta` (removido na rodada H como orphan) volta ao
+  `strings.xml` agora com referencia real - reversao nomeada da
+  remocao: ela estava correta na epoca (zero referencias medidas), e
+  a rodada J da um destino real ao retorno. O ramo `SEM_PORTA` de
+  `ConfirmationActivity.finalizar` mostra mensagem que nao promete
+  reenvio. Teste novo `semPortaDizQueFicouGuardadaSemPrometerReenvio`:
+  computador falso (ServerSocket(0) em loopback) aceita o POST, le o
+  corpo ate o fim e responde 404 (helper `responder404`, com
+  `Bancada.leLinha`/`Bancada.escrever`); a tela deve mostrar
+  `confirm_sem_porta`, o texto nao pode conter "quando voltar", a
+  decisao sai da fila de envio e continua no historico com o motivo
+  "nao chegou".
+* **L-J3 (orphan confirm_prazo_vencido)**: removido do `strings.xml`;
+  medida: zero referencias em src/ (codigo, layouts e testes). O lint
+  antigo do lote M-1' prova que ele era avisado (`UnusedResources`);
+  o lint da rodada J ja nao o acusa.
+* **L-J4 (aviso honesto quando a fila recusa)**:
+  `ConfigActivity.abrirPedidoDeTeste` confere o retorno de
+  `ConfirmationStore.enfileirar`; na recusa registra
+  `PdvSmsLogger.w("Config.teste", ...)`, mostra o toast
+  `config_confirmacao_teste_sem_fila` e retorna sem notificar nem
+  abrir tela que fecharia sozinha. Teste novo
+  `pedidoDeTesteQueNaoEnfileiraNaoAbreTelaNemAviso` (mockStatic com
+  `enfileirar` false): nenhum ConfirmationActivity iniciado, toast e o
+  do recurso novo e `enfileirar` chamado uma vez.
+* **Gate focado da rodada J** (5 classes, `--rerun-tasks --continue`):
+  **72 testes, 0 falhas, 0 erros e 0 pulos** (`BUILD SUCCESSFUL in
+  1m 7s`, `EXITCODE=0`, `37 actionable tasks: 37 executed`, zero
+  `FAILED` no log): TelaDeConfirmacaoTest 17 (16 da rodada H + 1
+  novo), TelaDeConfiguracaoTest 30 (inclui o novo da L-J4; a contagem
+  anterior nao foi re-medida nesta rodada), ConfirmationStoreTest 8
+  (mesmo 7+1 da rodada H, teste existente estendido),
+  ConfirmacaoHistoricoTest 7 e ComunicacaoPdvTest 10.
+* **lintDebug**: **0 erros e 52 avisos**. Delta: 53 (rodada H) para 52,
+  o aviso a menos e exatamente o orphan `confirm_prazo_vencido`;
+  contra os 54 do lote M-1' o delta e -2, ambos nomeados
+  (`confirm_sem_porta` removido na H e agora usado - sem aviso; e
+  `confirm_prazo_vencido` removido na J). Os 11 avisos dentro dos 7
+  arquivos da rodada sao byte-identicos ao censo antigo (pre-existentes;
+  unica mudanca entre os censos: `UnusedResources` em strings.xml de
+  5 para 3). Zero avisos sobre as tres strings mexidas na rodada.
+* **Congelado**: 7 arquivos do lote congelados por sha256; conferencia
+  apos o gate **7 OK / 0 FAILED** (`sha256sum -c`).
+* **Bateria completa e cobertura LINE: nao executadas nesta rodada.**
+  A porta 49998 segue ocupada pelo tunel `adb forward tcp:49998
+  tcp:49998` da sessao paralela de bancada (netstat medido nesta
+  rodada: 127.0.0.1:49998 LISTENING no PID 11588, intocado), o que
+  trava `OuvidorDaLojaTest`. O piso de 80% LINE so pode ser medido
+  quando a porta liberar.
+* **Retrocompatibilidade**: a ponte 1.7 (versao 174), o
+  `CARACORE-PDV-DISCOVER`, o pareamento por origem e o som de sucesso
+  nao foram tocados nesta rodada (nenhum desses arquivos foi editado).
+* **Sem commit nesta rodada**: o diff fica pronto (7 arquivos de
+  L-J1..L-J4 + este bloco do REGRAS-TESTES.md = 8 modificados),
+  aguardando autorizacao do dono.
+* Erro declarado: a primeira versao do script de correcao trazia a
+  ancora `decidedo` (typo por `decidido`); a assercao de contagem
+  unique pegou o erro apos 6 de 15 edicoes aplicadas e as 9 restantes
+  foram aplicadas por script de continuacao com a ancora correta.
+
+## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: rodada H N-1/N-2/N-3)
 
 * **N-2 (recurso orphan e ramo duplicado)**: `confirm_sem_porta` saiu
   de `strings.xml` (zero referencias no codigo antes da remocao) e o

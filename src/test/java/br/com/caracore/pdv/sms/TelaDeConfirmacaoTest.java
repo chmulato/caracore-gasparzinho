@@ -27,9 +27,13 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowToast;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
@@ -378,6 +382,66 @@ public class TelaDeConfirmacaoTest {
                     naFila("pedido-quebra"));
             // a tela segue de pe e mostra que a decisao ficou guardada no celular
             esperarResultado(tela, tela.getString(R.string.confirm_guardado));
+        }
+    }
+
+    @Test
+    public void semPortaDizQueFicouGuardadaSemPrometerReenvio() throws Exception {
+        ConfirmationStore.enfileirar(app, pedido("pedido-sem-porta", "PDV", 120_000L));
+        try (ServerSocket escuta = new ServerSocket(0)) {
+            SmsPreferences prefs = new SmsPreferences(app);
+            prefs.setPdvBaseUrl("http://127.0.0.1:" + escuta.getLocalPort());
+            // sem keystore no robolectric o cofre nao cifra: a chave entra em claro
+            // no arquivo de antes e o cofre a migra na primeira leitura
+            app.getSharedPreferences("pdv_sms_prefs", Context.MODE_PRIVATE).edit()
+                    .putString("gateway_shared_secret", SEGREDO_DA_CASA).apply();
+            // computador falso que responde 404: a rota da decisao nao existe e
+            // insistir no mesmo endereco nao muda nada - a casa descarta com motivo
+            Thread computador = new Thread(() -> responder404(escuta), "computador-404-de-teste");
+            computador.setDaemon(true);
+            computador.start();
+
+            ConfirmationActivity tela = abreEConfigura("pedido-sem-porta");
+            botao(tela, R.id.btnConfirmAprovar).performClick();
+            assertNotNull(capturada);
+            capturada.onSuccess("biometria");
+
+            esperarResultado(tela, tela.getString(R.string.confirm_sem_porta));
+            assertFalse("a mensagem nao pode prometer reenvio quando o computador voltar",
+                    texto(tela, R.id.textConfirmResultado).contains("quando voltar"));
+            assertTrue("a decisao sai da fila de reenvio",
+                    ConfirmationStore.filaDeEnvio(app).isEmpty());
+            assertTrue("e continua no historico com o motivo do descarte",
+                    ConfirmationStore.conhecido(app, "pedido-sem-porta"));
+            List<String> historico = ConfirmationStore.historicoFormatado(app);
+            assertEquals(1, historico.size());
+            assertTrue("o historico tem de dizer por que nao chegou: " + historico,
+                    historico.get(0).contains("não chegou"));
+            computador.join(2000);
+        }
+    }
+
+    /** Um POST aceito, lido ate o fim do corpo e respondido 404: a rota nao existe. */
+    private void responder404(ServerSocket escuta) {
+        try (Socket cliente = escuta.accept()) {
+            cliente.setSoTimeout(5000);
+            BufferedInputStream entrada = new BufferedInputStream(cliente.getInputStream());
+            Bancada.leLinha(entrada);
+            String cabecalho;
+            int tamanho = -1;
+            while ((cabecalho = Bancada.leLinha(entrada)) != null && !cabecalho.isEmpty()) {
+                if (cabecalho.toLowerCase(Locale.ROOT).startsWith("content-length:")) {
+                    tamanho = Integer.parseInt(cabecalho.substring(cabecalho.indexOf(':') + 1).trim());
+                }
+            }
+            ByteArrayOutputStream corpo = new ByteArrayOutputStream();
+            for (int i = 0; i < tamanho; i++) {
+                corpo.write(entrada.read());
+            }
+            Bancada.escrever(cliente.getOutputStream(),
+                    "HTTP/1.1 404 Teste\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        } catch (Exception fim) {
+            // quando o teste fecha o socket a linha apenas termina
         }
     }
 

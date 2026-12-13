@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
@@ -127,8 +128,18 @@ public class ConfirmationStoreTest {
                     ConfirmationStore.filaDeEnvio(quebrado).isEmpty());
             ConfirmationStore.marcarEnviado(quebrado, "p-quebra");
             ConfirmationStore.marcarDescarte(quebrado, "p-quebra", "motivo qualquer");
+            assertNull("a leitura do pedido devolve null em vez de lancar",
+                    ConfirmationStore.pendente(quebrado, "p-quebra"));
+            assertFalse("a consulta de decisao devolve false em vez de lancar",
+                    ConfirmationStore.decidido(quebrado, "p-quebra"));
+            assertTrue("a fila de pendentes devolve vazia em vez de lancar",
+                    ConfirmationStore.pendentesIds(quebrado).isEmpty());
+            assertFalse("marcadoEnviado devolve false em vez de lancar",
+                    ConfirmationStore.marcadoEnviado(quebrado, "p-quebra"));
+            assertTrue("o historico devolve vazio em vez de lancar",
+                    ConfirmationStore.historicoFormatado(quebrado).isEmpty());
             logs.verify(() -> PdvSmsLogger.w(eq("ConfirmationStore"), contains("falha"), any(Throwable.class)),
-                    atLeast(4));
+                    atLeast(9));
         }
     }
 }
