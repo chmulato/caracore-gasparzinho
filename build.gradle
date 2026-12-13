@@ -97,6 +97,12 @@ android {
     }
 }
 
+// Fixa UTF-8 na compilacao Java: os fontes trazem acentuacao (cabecalhos
+// SPDX e mensagens na tela) e o padrao de codificacao da maquina varia por SO.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
 dependencies {
     implementation 'androidx.core:core:1.6.0'
     implementation 'androidx.drawerlayout:drawerlayout:1.0.0'
