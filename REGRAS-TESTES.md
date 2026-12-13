@@ -83,6 +83,46 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   somente (1 commit a frente de `origin/master`), sem push, sem tag e
   sem release.
 
+## Registro do Portao no PR #2 em 2026-12-13 (run 49120182938: success)
+
+* **PR #2** (`feat/email-feliz-e-botao-fechar-gaveta` -> `master`): OPEN/MERGEABLE,
+  head `5509756`, 3 commits (`f20226b` rodada K, `9299b63` frases corrigidas,
+  `5509756` rodada L), 12 arquivos, **+421/-24** medido em
+  `git diff --stat 4ec9717..5509756`.
+* **Run "App Android"** (`android.yml`, unico workflow do repo),
+  gatilho `pull_request`: **completed / success**, tentativa 1,
+  `headSha=5509756`, criado e iniciado 14:14:46Z -> completed 14:16:45Z.
+  O verde foi lido no log do job, nao na conclusion.
+* **Passo do portao** (`lintDebug testDebugUnitTest conferirDadosDeCobertura
+  jacocoDebugUnitTestReport jacocoDebugUnitTestCoverageVerification`): as
+  cinco tasks aparecem no log, `BUILD SUCCESSFUL in 1m 34s`, `40 actionable
+  tasks: 40 executed`, zero `FAILED`. O console plain nao imprime contagem
+  de testes - a prova de execucao e as tasks + a cobertura que so nasce do
+  report da suite.
+* **Cobertura LINE (o piso diferido localmente)**: **3772 de 4278
+  (88,17%)**, o piso exige 3423 e **sobram 349 linhas**;
+  `jacocoDebugUnitTestCoverageVerification` passou. A `OuvidorDaLojaTest`
+  rodou no CI Linux onde a porta 49998 esta livre - a suite inteira ficou
+  verde (local segue presa pelo tunel da bancada paralela, PID 11588,
+  intocado).
+* **Contra o run do PR #1 em `f93dbdd`** (3736/4243 = 88,05%, piso 3395,
+  folga 341): o total cresceu 35 linhas (codigo novo das rodadas K e L), o
+  coberto cresceu 36 e a folga subiu de 341 para 349.
+* **lintDebug**: 0 erros (build verde); o log do CI nao imprime a contagem
+  de avisos - a referencia sao os 52 avisos medidos localmente na mesma
+  arvore, byte-identica (congelados 7/7 da rodada K e 5/5 da rodada L OK
+  por sha256 apos os commits).
+* **Passos pulados**: `Compilar APK debug`, `Gerar APK e AAB assinados`,
+  `Gerar impressoes digitais` e `Guardar app` = skipped; o job
+  `Rascunho de release` inteiro = skipped (manual-only da casa). `skipped`
+  nao e falha e nenhum pacote foi gerado.
+* **Cercas cumpridas**: sem push na `master` (remota `4ec9717` inalterada;
+  a branch do PR saiu do HEAD local sem checkout e foi enviada so como
+  branch), sem tag, sem release; 0 runs em voo conferidos antes do push
+  (nada cancelado); a master local segue com 3 commits a frente do remoto.
+  O merge e pedido proprio.
+* Este registro fica **sem commit**; versionar e pedido aparte.
+
 ## Registro do Portao no PR #1 em 2026-12-13 (run 49112856688: success)
 
 * **PR #1** (`fix/pom-legado-e-rodadas-h-j` -> `master`): OPEN/MERGEABLE,
