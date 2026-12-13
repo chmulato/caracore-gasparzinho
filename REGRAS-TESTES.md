@@ -79,8 +79,9 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   medidos no CI Linux quando houver push (este despacho nao manda push).
 * **Congelado**: 7 arquivos do lote com `sha256sum -c` OK depois do gate
   (arvore inalterada durante a corrida).
-* Este registro fica **sem commit**, como o resto do lote; versionar e pedido
-  aparte.
+* Este registro foi **commitado junto com o lote em `f20226b`**: local
+  somente (1 commit a frente de `origin/master`), sem push, sem tag e
+  sem release.
 
 ## Registro do Portao no PR #1 em 2026-12-13 (run 49112856688: success)
 
@@ -159,8 +160,8 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   dono quiser, a opcao e rerun do `49113490407` apos o
   `49113715198` (custo: mais um run de CI para o mesmo codigo) -
   decisao do dono.
-* Este acrescimo fica **sem commit** (edicao apenas do
-  REGRAS-TESTES.md); versionar e pedido aparte.
+* Este acrescimo foi **commitado em `f20226b`**: local somente (1 commit
+  a frente de `origin/master`), sem push, sem tag e sem release.
 
 ## Estado da bancada em 2026-12-13 (historico, superado pelo bloco acima: rodada J L-J1/L-J2/L-J3/L-J4)
 
