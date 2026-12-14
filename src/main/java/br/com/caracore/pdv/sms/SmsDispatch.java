@@ -107,7 +107,7 @@ public final class SmsDispatch {
             return recusa(ERRO_NUMERO);
         }
         // a barra e de caracteres, nao de unidades UTF-16: um emoji conta um, como no
-        // computador e no PDV, e nao dois como media o length() de antes
+        // computador, e nao dois como media o length() de antes
         if (texto.codePointCount(0, texto.length()) > TEXTO_MAXIMO) {
             return recusa(ERRO_TEXTO);
         }

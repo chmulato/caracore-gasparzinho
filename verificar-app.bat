@@ -45,7 +45,7 @@ set "INST=0"
 "%ADB%" shell pm list packages br.com.caracore.pdv.sms 2>nul | findstr /C:"br.com.caracore.pdv.sms" >nul 2>&1
 if !ERRORLEVEL! equ 0 set "INST=1"
 if "!INST!"=="0" (
-    echo [FALHA] App: pdv-sms-enviar NAO instalado. Rode publicar-celular.bat
+    echo [FALHA] App: Gasparzinho NAO instalado. Rode publicar-celular.bat
     echo.
     exit /b 1
 )

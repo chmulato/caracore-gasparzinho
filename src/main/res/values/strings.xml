@@ -5,13 +5,13 @@
     <!-- Marca (header) -->
     <string name="config_marca_titulo">Gasparzinho</string>
     <string name="config_marca_subtitulo">O mensageiro do Gaspar</string>
-    <string name="config_marca_slogan">Atende o PDV e o CaraCore Hub pela rede da loja</string>
+    <string name="config_marca_slogan">Envio de SMS comandado pelo Gaspar, sem regra de negócio</string>
 
     <!-- O que este app faz -->
 
     <!-- Controle -->
     <string name="config_secao_controle">Controle</string>
-    <string name="config_status_ativo">Ativo — o Gaspar pode enviar mensagens por este celular, atendendo o PDV e o CaraCore Hub.</string>
+    <string name="config_status_ativo">Ativo — o Gaspar pode enviar mensagens por este celular.</string>
     <string name="config_status_inativo">Pausado — Nenhuma mensagem será enviada.</string>
     <string name="config_switch_label">Permitir envio de SMS</string>
     <string name="config_switch_summary">Ligue para o Gaspar poder enviar; desligue para pausar.</string>
@@ -24,7 +24,7 @@
 
     <!-- Ajuda (para leigos) -->
     <string name="config_ajuda_titulo">Precisa de ajuda?</string>
-    <string name="config_ajuda_desc">Mantenha o interruptor ligado e aceite a permissão de enviar SMS quando o celular pedir. O resto é automático. Este app é o companheiro do Gaspar no celular: ele atende o PDV e o CaraCore Hub.</string>
+    <string name="config_ajuda_desc">Mantenha o interruptor ligado e aceite a permissão de enviar SMS quando o celular pedir. O resto é automático. Este app é o companheiro do Gaspar no celular: ele só envia a mensagem que o computador manda.</string>
     <string name="config_versao">Versão %1$s</string>
 
     <!-- Menu lateral (gaveta) -->
@@ -64,10 +64,10 @@
     <string name="config_sms_permission_negada">A permissão de SMS é necessária para o Gaspar enviar mensagens por este celular.</string>
     <string name="config_notificacao_negada">Sem notificações, você não vê quando o celular está escutando.</string>
 
-    <!-- Gateway Wi‑Fi (PDV ou CaraCore Hub ↔ APK) -->
+    <!-- Gateway Wi‑Fi (computador ↔ APK) -->
     <string name="config_secao_pareamento">Ligar ao Gaspar no computador</string>
     <string name="config_setup_qr_btn">Ligar ao Gaspar com QR Code</string>
-    <string name="config_setup_qr_ajuda">Aponte a câmera para o QR Code que o Gaspar mostra na tela do computador (PDV ou CaraCore Hub). É o jeito mais fácil de ligar este celular ao Gaspar.</string>
+    <string name="config_setup_qr_ajuda">Aponte a câmera para o QR Code que o Gaspar mostra na tela do computador. É o jeito mais fácil de ligar este celular ao Gaspar.</string>
     <!-- Setup por QR -->
     <string name="setup_scan_prompt">Aponte para o QR Code do Gaspar na tela do computador</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>
@@ -110,7 +110,7 @@
     <string name="wifi_testando">Testando…</string>
     <string name="wifi_teste_sem_pareamento">Este celular ainda não foi pareado com o Gaspar. Use o QR de configuração primeiro.</string>
     <string name="wifi_teste_ok">Computador respondeu em %1$d ms (%2$s).</string>
-    <string name="wifi_teste_falhou">Sem resposta do computador em %1$s. Verifique se o computador (PDV ou CaraCore Hub) está ligado e na mesma rede.</string>
+    <string name="wifi_teste_falhou">Sem resposta do computador em %1$s. Verifique se o computador está ligado e na mesma rede.</string>
     <string name="wifi_voltar">Voltar</string>
     <string name="wifi_auth_titulo">Confirme que é você</string>
     <string name="wifi_auth_sub">Para mostrar ou copiar a senha do Wi‑Fi</string>

@@ -2,6 +2,55 @@
 
 Documento de acompanhamento do estado da aplicação e da evolução. Atualizado conforme mudanças relevantes.
 
+> **Medido em 13/12/2026 (lote de agnosticidade e identidade branca):** o
+> Gasparzinho passou a aparecer no app como ele ja e na pratica: **branco**, produto da
+> **Cara Core** so de **envio de SMS**, **agnostico**.
+> **Tela (6 linhas de `strings.xml`, mesma contagem de linhas)**: `config_marca_slogan`
+> (`:8`), `config_status_ativo` (`:14`), `config_ajuda_desc` (`:27`), o comentario do
+> gateway (`:67`), `config_setup_qr_ajuda` (`:70`) e `wifi_teste_falhou` (`:113`) falam
+> agora em **computador** e **Gaspar** - nenhum nome de programa de origem sobra em texto
+> de tela (censo case-insensitive de `pdv`/`hub`/`comprovante` no arquivo: **0**). A linha
+> `Este celular atende: %1$s` (`:122`) continua ecoando o rotulo que o pareamento declara,
+> porque isso e dado do fio, nao conhecimento do app.
+> **Teste de identidade invertido**: `IdentidadeGasparzinhoTest` *exigia* que slogan e
+> status nomeassem as origens; agora `aMarcaCentralizaGasparzinhoECalaAsOrigens` e
+> `oStatusDizQuemEnviaSemNomearOrigem` **proibem**, e a guarda nova
+> `nenhumaStringDeTelaNomeiaProgramaDeOrigem` varre todos os `R.string` do app e falha se
+> algum texto de tela nomear programa (os rotulos vedados sao montados por pedacos para a
+> varredura do repo nao ler esta classe como superficie).
+> **Visual branco sobre grafite**: os 10 PNGs legado do launcher (`ic_launcher.png` e
+> `ic_launcher_round.png` de `mdpi` a `xxxhdpi`) trocaram o campo `#2F5200` por `#1E293B`
+> pixel a pixel pela cobertura do fundo - **alfa identico**, **pixels do mascote byte
+> identicos** e nenhum canal se moveu mais que o deslocamento do proprio campo
+> (dr<=17, dg<=41, db<=59); verde dominante restante: **0** em todos. A paleta da marca em
+> `colors.xml` saiu do verde para o grafite (`brand_primary #334155`,
+> `brand_primary_dark #1E293B`, `brand_accent #64748B`, `brand_header_subtitle #CBD5E1`) e
+> o `ic_launcher_background` da linha **10** acompanhou. Ficaram verdes de proposito as
+> cores de **estado** (`status_on` e `licenca_ativa`, `#15803D`): semantica, nao marca.
+> **Comentarios e scripts**: 11 linhas de javadoc em 10 arquivos apresentavam o app como
+> produto do PDV e passaram a dizer "o computador" (`E2ECrypto`, `GatewayCrypto`,
+> `WifiActivity`, `ScanSetupActivity`, `SmsPreferences`, `LicencaContentProvider` x2,
+> `BackupToken`, `BackupUpdateReceiver`, `DeviceAuth`, `SmsDispatch`); `verificar-app.bat:48`
+> deixou de chamar o app de artefato na mensagem de falha.
+> **Fio intocado** (contagens re-medidas na arvore): `CARACORE-PDV-DISCOVER` 9,
+> `CARACORE-APK` 5, `GASPAR PDV` 8, `br.com.caracore.pdv.sms` 156, `pdv-sms-enviar` 84,
+> `pdv_sms_prefs` 5, `pdv_base_url` 1, `pdv_gateway_channel` 1, `pdv-phone` 2, e os rotulos
+> `PDV`/`HUB` de `PareamentoPorOrigem.java:21-22`. A unica linha removida do lote que
+> carregava token do fio foi a frase de display do `.bat`.
+> **Deriva declarada**: o bloco de 12/12 acima descreve o campo verde que existia entao e
+> pinava uma linha acima da atual para o fundo do launcher e uma abaixo para a descricao do
+> mascote - medido hoje, `ic_launcher_background` esta em `values/colors.xml:10` e
+> `config_marca_mascote` em `values/strings.xml:79`. O registro de 12/12 fica como foi
+> escrito; esta linha nomeia a deriva. As quatro cercas que ainda dizem que o lote nao
+> saiu do disco, no `REGRAS-TESTES.md`, sao de rodadas datadas (uma ja se declara
+> vencida no proprio bloco), nao promessa viva; neste arquivo nao resta nenhuma delas.
+> **Portao**: `lintDebug testDebugUnitTest jacocoDebugUnitTestCoverageVerification
+> --rerun-tasks` - `BUILD SUCCESSFUL in 1m48s`, 40 de 40 tarefas executadas, **442 testes
+> em 49 classes** (0 falhas, 0 erros, 0 pulos), lint **0 erros / 38 avisos**, cobertura de
+> linhas **2.993 de 3.459 = 86,53%** (piso da casa 80%), metodos 547/584, classes 88/92.
+> **Cerca**: commit local apenas, sem push, sem etiqueta, sem release, nada na esteira;
+> Moto G50 5G (`0076468070`), tunel `49998` e `E:\` intocados.
+
 > **Medido em 13/12/2026 (lote de limpeza sobre a árvore do corte, sem
 > commit):** depois do laudo do validador, a oficina recebeu um retoque de 12
 > arquivos — 8 de código e recurso, 4 de documentação. Saíram os **comentários que
@@ -192,8 +241,8 @@ e-mail que o computador entrega, com a senha selada no Keystore do aparelho.
 
 A partir da 2.0 o celular tem **duas portas** para escutar o computador — a
 rede Wi‑Fi da loja e a **caixa de e-mail da loja** (quando o celular está no
-4G, em casa, ou fora da rede) — e atende o PDV e o CaraCore Hub pelo mesmo
-canal, sem conhecer regra nenhuma de cada programa: a chave que abre a cifra
+4G, em casa, ou fora da rede) — e atende o que o computador mandar pelo mesmo
+canal, sem conhecer regra nenhuma de programa algum: a chave que abre a cifra
 é da loja e a fala declarada no pedido é só o rótulo da fila. As duas portas
 entram pelo mesmo portão de regras (`SmsDispatch`), que é onde a licença, o
 teto do dia, a sequência e a conferência de pedido repetido moram — regra
@@ -264,11 +313,11 @@ vontade de quem atende.
   a senha somente depois da confirmação do dono (digital/rosto ou PIN do
   aparelho, `DeviceAuth` + `androidx.biometric`); a senha na tela some em 30 s e
   a cópia em 60 s; gera QR no formato `WIFI:` (`WifiQr`) para outro aparelho
-  entrar; testa se o computador do PDV responde (TCP no host/porta do
+  entrar; testa se o computador responde (TCP no host/porta do
   pareamento). Não altera o roteador.
 - Painel de controle (launcher): `ConfigActivity` com o cabeçalho do
-  Gasparzinho e verde da marca, texto em linguagem simples, a linha de quem
-  está pareado ("Este celular atende: PDV e HUB", sem nunca mostrar a chave),
+  Gasparzinho e grafite da marca, texto em linguagem simples, a linha de quem
+  está pareado ("Este celular atende: <rótulo do pareamento>"), sem nunca mostrar a chave,
   o aviso do sigilo (o que fazer quando a chave do aparelho mudou), switch
   para ativar/pausar o envio e os cartões de **Ligar ao Gaspar no computador**
   (um botão: ler o QR), **Wi‑Fi da loja**, **Pedidos por e-mail (fora da rede
@@ -320,8 +369,8 @@ vontade de quem atende.
   `SmsPermissionException`, `SmsDisabledException`, `SmsValidationException` e
   `PdvSmsException`.
 - Ícone: o Gasparzinho (fantasma branco da versão criança, arte oficial da
-  oficina) em `mipmap-*` (legado, redondo e adaptativo) sobre o verde profundo
-  da marca, e skin clara com verde da marca (`AppTheme`). Label: "Gasparzinho" (`app_name`).
+  oficina) em `mipmap-*` (legado, redondo e adaptativo) sobre o grafite profundo
+  da marca, e skin clara com grafite da marca (`AppTheme`). Label: "Gasparzinho" (`app_name`).
 - Build: Gradle (AGP 8.7.3, Gradle 8.9), saída em `build\`; `config.bat` procura
   JDK 17+; `build.bat` aceita debug, `release`, `bundle`/`aab`, `clean`;
   `instalar-gradle-wrapper.bat` monta o wrapper a partir do Gradle 8.9.

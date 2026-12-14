@@ -7,7 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Recebe do PDV, por broadcast via adb, o resultado do backup do banco.
+ * Recebe do computador, por broadcast via adb, o resultado do backup do banco.
  * Só aceita o aviso com o token mostrado no cartão de backup do app.
  * Extras: "token", "timestamp" (YYYY_MM_DD_HH_MM_SS), "status" (OK/ERRO).
  */

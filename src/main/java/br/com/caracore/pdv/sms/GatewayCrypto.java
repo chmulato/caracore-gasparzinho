@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Descriptografia AES-256-GCM para comandos recebidos do PDV (mesma chave que mobile.gateway.shared.secret).
+ * Descriptografia AES-256-GCM para comandos recebidos do computador (mesma chave que mobile.gateway.shared.secret).
  */
 public final class GatewayCrypto {
 

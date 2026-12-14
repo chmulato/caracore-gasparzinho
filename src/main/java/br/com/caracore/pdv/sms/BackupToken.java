@@ -7,7 +7,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 /**
- * Token que o PDV envia junto do aviso de backup.
+ * Token que o computador envia junto do aviso de backup.
  * Sem o token, qualquer app poderia gravar um status falso no cartão de backup.
  */
 final class BackupToken {

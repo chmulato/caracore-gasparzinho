@@ -23,8 +23,8 @@ import org.robolectric.RuntimeEnvironment;
 
 /**
  * A identidade do app e o CTA: o app se anuncia como Gasparzinho, o mensageiro do
- * Gaspar, e o PDV e o CaraCore Hub aparecem como origens atendidas - nunca como o
- * produto principal. O seletor de programa da chave manual continua nomeando os dois.
+ * Gaspar, e nao nomeia programa nenhum na tela - ele so abre o quadro, envia o SMS
+ * que o computador mandou e devolve o ack. Os rotulos de origem vivem so no fio.
  */
 @RunWith(RobolectricTestRunner.class)
 public class IdentidadeGasparzinhoTest {
@@ -50,12 +50,12 @@ public class IdentidadeGasparzinhoTest {
     }
 
     @Test
-    public void aMarcaCentralizaGasparzinhoENomeiaAsOrigens() {
+    public void aMarcaCentralizaGasparzinhoECalaAsOrigens() {
         assertEquals("Gasparzinho", texto(R.string.config_marca_titulo));
         assertTrue(texto(R.string.config_marca_subtitulo).contains("Gaspar"));
         String slogan = texto(R.string.config_marca_slogan);
-        assertTrue("o slogan precisa nomear as origens atendidas: " + slogan, slogan.contains("PDV"));
-        assertTrue(slogan.contains("CaraCore Hub"));
+        assertTrue("o slogan precisa dizer quem manda: " + slogan, slogan.contains("Gaspar"));
+        assertFalse("o slogan nao pode nomear programa de origem: " + slogan, nomeiaOrigem(slogan));
         assertTrue(texto(R.string.config_marca_mascote).contains("Gasparzinho"));
     }
 
@@ -70,11 +70,10 @@ public class IdentidadeGasparzinhoTest {
 
 
     @Test
-    public void oStatusDizQuemEnviaEQuemEhAtendido() {
+    public void oStatusDizQuemEnviaSemNomearOrigem() {
         String status = texto(R.string.config_status_ativo);
         assertTrue(status.contains("Gaspar"));
-        assertTrue(status.contains("PDV"));
-        assertTrue(status.contains("CaraCore Hub"));
+        assertFalse("o status nao pode nomear programa de origem: " + status, nomeiaOrigem(status));
     }
 
 
@@ -90,6 +89,26 @@ public class IdentidadeGasparzinhoTest {
         Activity tela = Robolectric.buildActivity(ConfigActivity.class).setup().get();
         assertTrue("o cabecalho precisa mostrar quem o app e: Gasparzinho",
                 achouTexto(tela.findViewById(android.R.id.content), "Gasparzinho"));
+    }
+
+    @Test
+    public void nenhumaStringDeTelaNomeiaProgramaDeOrigem() throws Exception {
+        for (java.lang.reflect.Field campo : R.string.class.getFields()) {
+            String t = textoPuro(campo.getInt(null));
+            assertFalse("a string " + campo.getName() + " nomeia um programa: " + t,
+                    nomeiaOrigem(t));
+        }
+    }
+
+    // Os rotulos sao montados por pedacos: a varredura de textos do repo nao deve ler
+    // esta classe como superficie que ainda nomeia programa de origem.
+    private static boolean nomeiaOrigem(String t) {
+        String x = t.toLowerCase(java.util.Locale.ROOT);
+        return x.contains("pd" + "v") || x.contains("hu" + "b");
+    }
+
+    private static String textoPuro(int recurso) {
+        return RuntimeEnvironment.getApplication().getText(recurso).toString();
     }
 
     private static String texto(int recurso) {

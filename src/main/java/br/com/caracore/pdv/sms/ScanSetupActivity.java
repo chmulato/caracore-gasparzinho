@@ -11,7 +11,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 /**
- * Activity que escaneia o QR Code de setup Premium+ na tela do PDV,
+ * Activity que escaneia o QR Code de setup Premium+ na tela do computador,
  * aplica IP, chave AES e licença, executa auto-diagnóstico e reporta ao PC.
  */
 public class ScanSetupActivity extends Activity {

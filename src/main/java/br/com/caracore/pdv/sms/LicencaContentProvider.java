@@ -12,12 +12,12 @@ import android.os.Build;
 import android.provider.Settings;
 
 /**
- * ContentProvider para o PDV Desktop obter via ADB (content query):
+ * ContentProvider para o computador da loja obter via ADB (content query):
  * - HardwareID do celular (ANDROID_ID)
  * - Chave de licença atual (armazenada via SMS CC-LICENSE)
  * - Se a licença está válida para o mês atual
  *
- * Exemplo de uso no PDV:
+ * Exemplo de uso pelo computador:
  *   adb shell content query --uri content://br.com.caracore.pdv.sms.licenca/licenca
  */
 public class LicencaContentProvider extends ContentProvider {

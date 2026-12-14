@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * Os segredos (pareamento e token do backup) não moram aqui em claro: vão para o
  * {@link CofreDeSegredos}, cifrados pela chave do Keystore deste aparelho, e o que uma
  * versão anterior gravou em claro migra na primeira leitura. O resto — cota, sequência,
- * licença, endereço do PDV — é configuração, não segredo, e continua nestas preferências.
+ * licença, endereço do computador — é configuração, não segredo, e continua nestas preferências.
  */
 public final class SmsPreferences {
 

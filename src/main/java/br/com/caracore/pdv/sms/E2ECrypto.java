@@ -32,7 +32,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Criptografia de ponta a ponta entre o aplicativo e o computador do PDV.
+ * Criptografia de ponta a ponta entre o aplicativo e o computador do Gaspar.
  * O celular guarda o par EC P-256 (chave privada protegida pelo Android Keystore);
  * cada pedido traz uma chave efêmera (ECDH + HKDF-SHA256) e o texto em AES-256-GCM.
  */

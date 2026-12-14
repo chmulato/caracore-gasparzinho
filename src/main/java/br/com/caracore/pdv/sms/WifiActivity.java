@@ -31,7 +31,7 @@ import java.net.URL;
 
 /**
  * Painel da rede da loja: guarda o nome e a senha, mostra, copia, gera QR
- * para outros aparelhos e testa se o computador do PDV responde.
+ * para outros aparelhos e testa se o computador responde.
  * Não altera o roteador da loja.
  */
 public class WifiActivity extends FragmentActivity {

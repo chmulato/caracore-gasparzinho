@@ -11,7 +11,7 @@ import java.util.concurrent.Executor;
 
 /**
  * Confirmação pelo dono do celular antes de revelar a senha do Wi‑Fi ou aprovar
- * uma operação do PDV. Usa digital/rosto quando o aparelho permite e cai para a
+ * uma operação pedida pelo computador. Usa digital/rosto quando o aparelho permite e cai para a
  * senha/PIN do celular quando não permite.
  */
 public final class DeviceAuth {

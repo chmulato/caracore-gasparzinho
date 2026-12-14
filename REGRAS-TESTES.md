@@ -24,6 +24,58 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada N em 2026-12-13 (agnosticidade na tela e identidade branca)
+
+* **Pedido do dono (13/12)**: alinhar projeto e app a uma regra fechada - o Gasparzinho
+  e branco (nao verde), produto da Cara Core exclusivamente de envio de SMS e
+  100% agnostico: nao sabe nada de PDV, Hub ou regra de negocio, nao sabe o que a mensagem faz
+  e tem apenas a porta para conversar com o Gaspar do computador.
+* **Tela agnostica (6 linhas de `strings.xml`, contagem preservada)**: slogan, status,
+  ajuda, comentario do gateway, ajuda do QR e falha do teste de rede passaram a nomear
+  "o computador" e "o Gaspar". Censo case-insensitive de `pdv`/`hub`/`comprovante` no
+  arquivo: **0**. A linha `Este celular atende: %1$s` fica porque ecoa o rotulo declarado
+  no pareamento (dado do fio), nao conhecimento do app.
+* **Teste de identidade invertido**: os dois metodos que **exigiam** os nomes das
+  origens na tela passaram a **proibi-los** - `aMarcaCentralizaGasparzinhoECalaAsOrigens`
+  e `oStatusDizQuemEnviaSemNomearOrigem`. Os nomes antigos nao ficam citados aqui para a
+  varredura de simbolos nao ler a Rodada N como pino vivo. Guarda nova `nenhumaStringDeTelaNomeiaProgramaDeOrigem`, que percorre
+  os campos de `R.string` com `getText()` (leitura crua, sem formatar) e falha se algum
+  texto de tela nomear programa. Os literais vedados sao montados por pedacos na classe de
+  teste para nao contaminar a varredura de textos do repo.
+* **Identidade branca**: os 10 PNGs legado do launcher passaram do campo verde `#2F5200`
+  para o grafite `#1E293B` por substituicao da cobertura do fundo (`P' = P + k*(N - G)`,
+  `k = (g - r)/35`), valida antes de gravar: alfa identico, pixels do mascote byte
+  identicos, nenhum canal deslocado alem do salto do campo (dr<=17, dg<=41, db<=59) e
+  auto-prova de neutralidade quando o alvo e o proprio fundo (pior diff = 0). Verde
+  dominante restante: **0**. Paleta `colors.xml` realcada para grafite nas 4 cores de marca
+  mais o subtitulo; `ic_launcher_background` (linha 10) acompanhou; `status_on` e
+  `licenca_ativa` continuam `#15803D` porque sao estado, nao marca.
+* **Comentarios de produto**: 11 linhas em 10 arquivos `.java` apresentavam o app como
+  coisa do PDV (javadoc de `E2ECrypto`, `GatewayCrypto`, `WifiActivity`, `ScanSetupActivity`,
+  `SmsPreferences`, `LicencaContentProvider` x2, `BackupToken`, `BackupUpdateReceiver`,
+  `DeviceAuth` e um comentario de `SmsDispatch`) e passaram a dizer "o computador".
+  `verificar-app.bat:48` deixou de nomear o app pelo arquivo gerado na mensagem de falha.
+* **Fio preservado** (o corte nao mexe na comunicacao com o desktop):
+  `CARACORE-PDV-DISCOVER` 9, `CARACORE-APK` 5, `GASPAR PDV` 8, `br.com.caracore.pdv.sms`
+  156, `pdv-sms-enviar` 84, `pdv_sms_prefs` 5, `pdv_base_url` 1, `pdv_gateway_channel` 1,
+  `pdv-phone` 2 e os rotulos `PDV`/`HUB` de `PareamentoPorOrigem.java:21-22`. Nomes
+  internos de preferencia, alias do Keystore e pacote continuam os mesmos: troca-los
+  quebraria dados instalados e o contrato com o computador, e nao e o que a regra pede.
+* **Portao**: `lintDebug testDebugUnitTest jacocoDebugUnitTestCoverageVerification
+  --rerun-tasks` - `BUILD SUCCESSFUL in 1m48s`, 40 de 40 tarefas executadas, **442 testes
+  em 49 classes** (0 falhas, 0 erros, 0 pulos: os 441 de sempre + a guarda nova), lint **0
+  erros / 38 avisos** (mesmo placar do lote anterior), cobertura de linhas **2.993 de 3.459
+  = 86,53%** (piso 80%), metodos 547/584, classes 88/92. O numerador da cobertura segue
+  oscilando entre execucoes do mesmo codigo; a regua da casa e o percentual.
+* **Docs**: `STATUS_ATUAL.md` ganhou o bloco datado deste lote no topo e realinhou as
+  afirmacoes vivas (paragrafo do icone, painel de controle, teste de ligacao do Wi-Fi e a
+  frase que dizia que a tela atende os dois programas). A descricao de 12/12 do campo verde
+  fica como registro da epoca, com a deriva nomeada no bloco novo: medido hoje,
+  `ic_launcher_background` esta em `values/colors.xml:10` e `config_marca_mascote` em
+  `values/strings.xml:79`.
+* **Cerca**: commit local apenas (sem push, sem etiqueta, sem release, nada na esteira).
+  Moto G50 5G (`0076468070`), tunel `49998` e `E:\` nao foram tocados; nenhuma sessao adb
+  foi aberta neste lote e nenhuma senha ou segredo foi exibido.
 ## Rodada M em 2026-12-13 (retoque do laudo: comentarios, rotulos e sobra de oficina)
 
 * **Pedido do dono (13/12)**: limpeza pontual das ressalvas leves do laudo do

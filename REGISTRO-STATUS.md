@@ -28,14 +28,14 @@ do log do run citado.
 - **Bateria local no mesmo SHA (o que o log do run não prova):** **503 testes**
   em **52 classes**, 0 falhas, 0 erros, 0 ignorados, em 2m 3s, com
   `--rerun-tasks` sobre a árvore do lote — registro em
-  [REGRAS-TESTES.md:29-33](REGRAS-TESTES.md#L29). O Gradle com `--console=plain`
+  [REGRAS-TESTES.md:81-85](REGRAS-TESTES.md#L81). O Gradle com `--console=plain`
   não imprime contagem de testes, então a suíte não deve ser atribuída ao log do
   run: o que atesta a execução ali são as 40 tarefas executadas e as 123 classes
   sondadas.
 - **Ressalva de oscilação da cobertura:** a mesma árvore marcou **3601 de 4106
   (87,7009%)** na corrida local final e **3605 de 4106 (87,7983%)** na corrida
   local imediatamente anterior — quatro linhas de oscilação entre duas execuções
-  ([REGRAS-TESTES.md:34-40](REGRAS-TESTES.md#L34)). O runner mediu **3597 de
+  ([REGRAS-TESTES.md:86-92](REGRAS-TESTES.md#L86)). O runner mediu **3597 de
   4106 (87,60%)**: quatro linhas abaixo da leitura local final e oito abaixo da
   anterior, com o **denominador idêntico (4106)** nos três casos. As leituras não
   são da mesma máquina nem do mesmo JDK (local Temurin `21.0.11+10`, runner
@@ -203,7 +203,7 @@ revertidas.
   arquivo registra 261 testes em 26 classes e 2023 de 4106 (49,27%) com a
   verificação de cobertura **reprovando** — números da árvore anterior ao lote
   `8af6ff8`, superados pelo bloco datado de
-  [REGRAS-TESTES.md:27-62](REGRAS-TESTES.md#L27). Este registro não corrigiu
+  [REGRAS-TESTES.md:79-114](REGRAS-TESTES.md#L79). Este registro não corrigiu
   aquele arquivo: reescrever cabeçalho de doc de status é pedido próprio.
 - Nada aqui foi provado em aparelho físico nem em caixa postal real; as
   evidências são de código, de bateria JVM com soquete de verdade em 127.0.0.1 e
