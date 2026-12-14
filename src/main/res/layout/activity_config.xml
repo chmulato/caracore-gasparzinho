@@ -200,6 +200,39 @@
                         android:layout_marginTop="10dp" />
                 </LinearLayout>
 
+                <!-- A trava de leitura: ligada ao Gaspar, a configuracao veio do
+                     acoplamento e so se le; o botao devolve a edicao ao dono -->
+                <TextView
+                    android:id="@+id/textTravaTitulo"
+                    style="@style/SectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    android:text="@string/config_trava_titulo" />
+
+                <LinearLayout
+                    android:id="@+id/cardTrava"
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/textTravaAviso"
+                        style="@style/HintText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_trava_aviso" />
+
+                    <Button
+                        android:id="@+id/btnDesconectar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_trava_desconectar"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
+
                 <!-- Wi-Fi da loja -->
                 <TextView
                     style="@style/SectionTitle"

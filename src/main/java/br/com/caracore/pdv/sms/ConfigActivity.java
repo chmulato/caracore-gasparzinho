@@ -51,6 +51,10 @@ public class ConfigActivity extends Activity {
     private View cardCanalNovidade;
     private TextView textCanalNovidade;
     private Button btnCanalDepois;
+    /** O cartao da ligacao com o Gaspar: a trava de leitura e a saida dela, o desconectar. */
+    private View cardTrava;
+    private TextView textTravaTitulo;
+    private Button btnDesconectar;
     /** O ultimo resultado conferido, para o botao "Baixar" nao ir atras de outra conta. */
     private ClienteDeCanal.Verificacao ultimoCanalVisto;
     private boolean consultaEmAndamento;
@@ -120,6 +124,7 @@ public class ConfigActivity extends Activity {
                 });
             }
             configurarCanal();
+            configurarTrava();
             Button btnBateria = findViewById(R.id.btnBateria);
             if (btnBateria != null) {
                 btnBateria.setOnClickListener(v -> pedirBateriaLivre());
@@ -161,8 +166,9 @@ public class ConfigActivity extends Activity {
         atualizarStatusLicenca();
         atualizarStatusWifi();
         atualizarPareamento();
+        aplicarTrava();
         atualizarStatusEmail();
-        if (new PareamentoPorOrigem(prefs::getGatewaySecretFor, new B64DoAparelho()).pareado()) {
+        if (TravaDoPareamento.pareado(prefs)) {
             ligarEscutaDoGateway();
         }
         atualizarStatusCifra();
@@ -234,6 +240,53 @@ public class ConfigActivity extends Activity {
             PdvSmsLogger.w("Config.escuta",
                     "Inicio da escuta recusado pelo Android; a proxima abertura em primeiro plano liga de novo.", e);
         }
+    }
+
+    /**
+     * A trava de leitura e a saida dela. Ligado ao Gaspar, a configuracao veio do
+     * acoplamento e a tela e so para leitura; o botao devolve a edicao ao dono.
+     */
+    private void configurarTrava() {
+        cardTrava = findViewById(R.id.cardTrava);
+        textTravaTitulo = findViewById(R.id.textTravaTitulo);
+        btnDesconectar = findViewById(R.id.btnDesconectar);
+        if (btnDesconectar != null) {
+            btnDesconectar.setOnClickListener(v -> desconectarDoGaspar());
+        }
+        aplicarTrava();
+    }
+
+    /** O que a trava alcanca nesta tela: o canal e a chave de licenca, que vieram do QR. */
+    private void aplicarTrava() {
+        boolean travado = TravaDoPareamento.pareado(prefs);
+        TravaDoPareamento.aplicar(travado, switchCanal, findViewById(R.id.editChaveLicenca),
+                findViewById(R.id.btnSalvarChave));
+        int visivel = travado ? View.VISIBLE : View.GONE;
+        if (cardTrava != null) {
+            cardTrava.setVisibility(visivel);
+        }
+        if (textTravaTitulo != null) {
+            textTravaTitulo.setVisibility(visivel);
+        }
+    }
+
+    /**
+     * Desligar do Gaspar devolve a edicao no proprio lugar. A escuta para junto porque
+     * ela so vive do pareamento; a chave de licenca, o endereco e a ponte de e-mail
+     * ficam como estao, pois desconectar nao apaga a casa.
+     */
+    private void desconectarDoGaspar() {
+        prefs.esquecerPareamento();
+        try {
+            stopService(new Intent(this, GatewayListenerService.class));
+        } catch (RuntimeException naoParou) {
+            ErrorReporter.log("Config.desconectar", naoParou);
+        }
+        PdvSmsLogger.i("Config.desconectar", "O celular foi desconectado do computador.");
+        aplicarTrava();
+        atualizarPareamento();
+        atualizarStatusCifra();
+        Toast.makeText(this, R.string.config_trava_desconectado, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -316,6 +369,10 @@ public class ConfigActivity extends Activity {
     }
 
     private void salvarChaveLicenca() {
+        if (TravaDoPareamento.pareado(prefs)) {
+            Toast.makeText(this, R.string.config_trava_negada, Toast.LENGTH_LONG).show();
+            return;
+        }
         EditText edit = findViewById(R.id.editChaveLicenca);
         if (edit == null) return;
         String chave = LicenseSms.chaveDe(edit.getText().toString());
@@ -447,7 +504,19 @@ public class ConfigActivity extends Activity {
 
         if (switchCanal != null) {
             switchCanal.setChecked(memoriaCanal.estaLigado());
-            switchCanal.setOnCheckedChangeListener((botao, marcado) -> escolherChecagem(marcado));
+            switchCanal.setOnCheckedChangeListener((botao, marcado) -> {
+                if (TravaDoPareamento.pareado(prefs)) {
+                    // travado: o interruptor volta ao que esta guardado e nada se grava
+                    boolean guardado = memoriaCanal.estaLigado();
+                    switchCanal.setChecked(guardado);
+                    if (marcado != guardado) {
+                        Toast.makeText(ConfigActivity.this, R.string.config_trava_negada,
+                                Toast.LENGTH_LONG).show();
+                    }
+                    return;
+                }
+                escolherChecagem(marcado);
+            });
         }
         Button btnVerificar = findViewById(R.id.btnCanalVerificar);
         if (btnVerificar != null) {

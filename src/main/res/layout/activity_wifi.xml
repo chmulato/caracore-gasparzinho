@@ -47,6 +47,15 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <!-- So para leitura enquanto o celular esta ligado ao Gaspar -->
+            <TextView
+                android:id="@+id/textTravaAviso"
+                style="@style/HintText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:text="@string/config_trava_leitura" />
+
             <!-- Dados da rede -->
             <TextView
                 style="@style/SectionTitle"

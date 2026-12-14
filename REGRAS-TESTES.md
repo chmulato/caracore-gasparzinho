@@ -24,6 +24,68 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada P em 2026-12-14 (trava de leitura enquanto o celular esta ligado ao Gaspar)
+
+* **Pedido do dono (14/12)**: regra obrigatoria de bloqueio read-only nas
+  configuracoes do Gasparzinho 2.0 - ligado ao Gaspar, tudo que veio do acoplamento
+  fica so para leitura, e a edicao so volta quando o dono desconectar. Ficam intactos
+  a identidade branca sobre grafite `#1E293B`, o teto de 480 pontos de codigo, o
+  bloqueio de mensagem sem conteudo que nao gasta cota e o protocolo agnostico.
+* **A trava e uma peca so**: `TravaDoPareamento.java` novo, com `pareado(prefs)`
+  (le o acoplamento pelo `PareamentoPorOrigem`, sem regra de produto) e
+  `aplicar(travado, controles...)`, que desliga o controle, tira o foco, o foco pelo
+  toque e o cursor do campo de texto, e ignora o que falta na fila.
+* **O que trava**: no painel, o canal e a chave de licenca com o botao de guardar; na
+  ponte de e-mail, o interruptor, os sete campos da caixa e o botao de guardar; na
+  rede da loja, SSID, senha e o botao de guardar. As tres telas ganham o aviso de
+  leitura e o painel ganha o cartao da ligacao, com titulo, aviso e botao.
+* **A trava vale na escrita, nao so no dedo**: `salvarChaveLicenca()`, `salvar()` da
+  ponte e o gravar da rede comecam com a conferencia do pareamento e saida com
+  `config_trava_negada`; os dois interruptores voltam ao que esta guardado e so
+  avisam quando o pedido era diferente do guardado. Sem a guarda na escrita a trava
+  nao seria provavel: `performClick()` do Robolectric dispara o ouvinte mesmo em
+  vista desligada.
+* **A saida existe no proprio lugar**: `btnDesconectar` no cartao da ligacao chama
+  `SmsPreferences.esquecerPareamento()`, para a escuta do gateway e devolve a edicao
+  sem fechar a tela. Licenca, endereco, token de backup, pausa do envio e par de
+  chaves ficam.
+* **`esquecerPareamento()` endurecido**: `setGatewaySecretFor(origem, null)` so limpa
+  a repeticao quando o valor muda, entao a contagem velha sobrevivia quando a chave
+  da loja era a unica gravada. Agora `limparRepeticoes(origem)` roda para cada fala e
+  `limparRepeticoes(null)` para a loja, sempre: chave nova comeca do zero de verdade
+  e o `last_sequence` velho nao segura um pedido novo depois do QR de novo.
+* **O que fica fora da trava de proposito**: a pausa do envio (a valvula de emergencia
+  que `SmsDispatch` confere antes do radio), o QR de ligar de novo, os paineis de rede
+  e de e-mail, mostrar, copiar, QR e testar a ligacao, e os botoes de voltar. Travar
+  o caminho de pareamento prenderia o dono dentro da trava.
+* **Correcao minha nesta rodada**: o titulo da secao "Ligacao com o Gaspar" ficava
+  visivel sem pareamento, cabecalho vazio sobre o cartao do Wi-Fi. Ganhou id proprio
+  com `visibility="gone"` no layout e passa a sumir junto com o cartao no
+  `aplicarTrava()`; dois testes pinam os dois estados.
+* **Testes novos**: `TravaDoPareamentoTest` (11 casos) e
+  `TelasTravadasPeloPareamentoTest` (16 casos), Robolectric com `CifraDaBanca` e as
+  estaticas de `CifraDoKeystore`, `EmailKeystore` e `WifiCredentialStore` trocadas -
+  nada de rede, nada de celular, nada de senha em claro. Duas assercoes minhas
+  estavam com o sinal trocado (`assertFalse` onde o oraculo e "esta travado") e um
+  caso nasceu de premissa falsa: `GatewayCrypto` nunca recusa chave curta (faz SHA-256
+  do que tem menos de 32 bytes) e o `Base64.decode` do Android e tolerante, entao
+  "chave que nao abre" nao existe por esse caminho. O caso virou
+  `chaveEmBrancoNaoContaComoLigacao`, que e o que o codigo de fato recusa (`chaveDe`
+  manda o branco para null).
+* **Matriz**: RN-55 a RN-60 na secao "Trava de leitura enquanto o celular esta ligado
+  ao Gaspar".
+* **Portao**: `lintDebug testDebugUnitTest jacocoDebugUnitTestReport
+  jacocoDebugUnitTestCoverageVerification --no-build-cache` - `BUILD SUCCESSFUL in
+  2m 43s`, 40 tarefas da esteira (25 executadas, 15 em dia), **474 testes em 51
+  classes** (0 falhas, 0 erros, 0 pulos: os 447 de antes + os 27 novos), lint **0
+  erros / 38 avisos** (mesmo placar do lote anterior), cobertura de linhas **3080 de
+  3549 = 86.79%** (piso 80%), metodos 557/593, classes 89/93. O numerador da
+  cobertura oscila entre execucoes do mesmo codigo; a regua da casa e o percentual.
+* **Cercas do despacho**: sem tag e sem release (0 tags no repo; `android-v2.0` fica
+  para a Sprint 4), nada em `E:\` ou `E:\CC_KEYS`, e `keystore.properties` nao foi
+  lido nem impresso - ele existe no disco, esta no `.gitignore:29` e fora do
+  controle.
+
 ## Rodada O em 2026-12-14 (texto sem conteudo e alinhamento documental: L-1 a L-8)
 
 * **Pedido do dono (14/12)**: ajuste fino da auditoria de tamanho e fluxo, mantendo o
@@ -1074,6 +1136,17 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-52 | Comando `configurar_email` pelo soquete da loja com caixa completa, sem senha ou sem pareamento | Ajustes gravados, e a ponte so liga quando a config esta completa | Parcial: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `aCaixaDeEmailChegaDoComputadorEFicaGuardada` (sem senha selada nada liga, e nenhum conteudo do comando aparece no log); a senha real do Keystore do aparelho e o ramo completo nao se exercitam em maquina |
 | RN-53 | Servico de escuta iniciado sem nenhum pareamento no cofre | A porta de comando nem abre, e nada se guarda | Implementado: [OuvidorDaLojaTest](src/test/java/br/com/caracore/pdv/sms/OuvidorDaLojaTest.java) `semPareamentoOOuvidorNemAbreAPortaDeComando` |
 | RN-54 | Recado da caixa que espera pareamento, que o radio recusa ou que abre um pedido valido | Nenhuma palavra sai pela saida SMTP: o celular e receptor | Implementado: [EmailBridgeTest](src/test/java/br/com/caracore/pdv/sms/EmailBridgeTest.java) `leOPedidoDaCaixaSemEscreverNaSaida`, `origemSemPareamentoNaoChegaAoRadio`, `despachoQueRecusaNaoContaMasNaoFazReler` |
+
+## Trava de leitura enquanto o celular esta ligado ao Gaspar (criada em 2026-12-14)
+
+| RN | Cenario canonico: condicoes e variacoes | Oraculo exclusivo | Estado e teste especifico |
+|---|---|---|---|
+| RN-55 | Celular com a chave da loja no cofre, com chave propria de uma fala, com chave em branco, ou sem chave nenhuma | O que conta como ligacao: a trava so vale com chave que o pareamento monta | Implementado: [TravaDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TravaDoPareamentoTest.java) `aChaveDaLojaLigaOProdutoInteiroDeUmaVez`, `umaChavePropriaDeUmaFalaTambemLigaOCelular`, `chaveEmBrancoNaoContaComoLigacao`, `semChaveNinguemEstaLigadoENadaTrava`; a chave do Keystore do aparelho nao se exercita em maquina |
+| RN-56 | Controle travado ou destravado: campo de texto, botao, ou vista que falta na fila | Travado nao aceita dedo, foco nem cursor; destravado volta a aceitar; o que falta na fila nao derruba a trava | Implementado: [TravaDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TravaDoPareamentoTest.java) `campoTravadoNaoAceitaDedoNemCursor`, `campoDestravadoVoltaAAceberDedoENemCursor`, `botaoDeGravarTravaEVoltaALiberar`, `vistaQueFaltaNaFilaNaoDerrubaATrava` |
+| RN-57 | Dono tenta mudar a configuracao com a trava posta: guardar chave de licenca, ligar o canal, guardar a caixa da ponte, guardar rede nova | Nada se grava (a trava vale na escrita, nao so no dedo) e a tela diz por que; o interruptor volta ao que estava guardado | Implementado: [TelasTravadasPeloPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TelasTravadasPeloPareamentoTest.java) `ligadoAoGasparGuardarChaveDeLicencaNaoGraveNada`, `ligadoAoGasparInterruptorDoCanalVoltaAoQueEstavaGuardado`, `emailLigadoAoGasparGuardarDadosDaCaixaNaoGraveNada`, `emailLigadoAoGasparInterruptorDaPonteVoltaAoQueEstava`, `redeLigadaAoGasparGuardarRedeNovaNaoGraveNada` |
+| RN-58 | As tres telas lidas com o celular pareado e despareado | Pareada: canal, chave de licenca, campos da caixa e rede sem dedo, com o aviso da ligacao a mostra; despareada: tudo editavel e o aviso some | Implementado: [TelasTravadasPeloPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TelasTravadasPeloPareamentoTest.java) `painelLigadoAoGasparTravaOCanalEAChaveDeLicenca`, `painelDesligadoDoGasparDeixaTudoEditavel`, `telaDeEmailLigadaAoGasparTravaACaixaInteira`, `telaDeEmailDesligadaDoGasparDeixaACaixaEditavel`, `telaDeRedeLigadaAoGasparTravaRedeESenha`, `telaDeRedeDesligadaDoGasparDeixaRedeEditavel` |
+| RN-59 | O que fica fora da trava com ela posta: pausa do envio, QR de ligar de novo, paineis de rede e de e-mail, mostrar, copiar e testar | Tudo isso segue livre: a trava nao pode virar jaula nem prender o dono dentro dela | Implementado: [TelasTravadasPeloPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TelasTravadasPeloPareamentoTest.java) `pausaDoEnvioFicaLivreMesmoComATravaPosta`, `lerOQrDeLigarDeNovoFicaLivreMesmoComATravaPosta`, `redeLigadaAoGasparMostrarCopiarETestarSeguemLivres` |
+| RN-60 | Desconectar do Gaspar pelo botao que existe no proprio lugar | Sai a chave da loja e a de cada fala, a contagem recomeca do zero, a edicao volta sem fechar a tela, e licenca, endereco, e-mail e cota ficam | Implementado: [TravaDoPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TravaDoPareamentoTest.java) `desconectarTiraAChaveDaLojaEDeCadaFala`, `desconectarNaoApagaNadaDaCasa`, `desconectarZeraAContagemDeQuemSaiu`; [TelasTravadasPeloPareamentoTest](src/test/java/br/com/caracore/pdv/sms/TelasTravadasPeloPareamentoTest.java) `desconectarDevolveAEdicaoNoProprioLugar`, `desconectarTrazAEdicaoDeVoltaParaAsOutrasTelas` |
 
 ## Evidencia complementar de fluxos
 

@@ -53,6 +53,15 @@
                 android:layout_height="wrap_content"
                 android:text="@string/email_explica" />
 
+            <!-- So para leitura enquanto o celular esta ligado ao Gaspar -->
+            <TextView
+                android:id="@+id/textTravaAviso"
+                style="@style/HintText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:text="@string/config_trava_leitura" />
+
             <!-- Interruptor da ponte -->
             <TextView
                 style="@style/SectionTitle"

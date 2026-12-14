@@ -26,15 +26,20 @@ import java.io.IOException;
  * O botao de teste so entra e sai: abre a caixa, confirma a senha, fecha. Ele nao le
  * recado nenhum, nao manda pedido ao radio e nao escreve nada na saida, para que
  * conferir a configuracao nunca dispare uma mensagem de verdade.
+ *
+ * Com o celular ligado ao Gaspar os dados desta caixa vieram do acoplamento, e a tela
+ * fica so para leitura ate o dono desconectar ({@link TravaDoPareamento}).
  */
 public class EmailActivity extends Activity {
 
     private static final int TEMPO_TESTE_MS = 15_000;
 
     private EmailPreferencias ajustes;
+    private SmsPreferences prefs;
     private Switch switchAtiva;
     private TextView textSenha;
     private TextView textEstado;
+    private TextView textTravaAviso;
 
     private TextView textTeste;
     private Button btnTestar;
@@ -53,6 +58,7 @@ public class EmailActivity extends Activity {
         setContentView(R.layout.activity_email);
 
         ajustes = new EmailPreferencias(this);
+        prefs = new SmsPreferences(this);
         switchAtiva = findViewById(R.id.switchEmailAtiva);
         textSenha = findViewById(R.id.textEmailSenha);
         textEstado = findViewById(R.id.textEmailEstado);
@@ -69,11 +75,25 @@ public class EmailActivity extends Activity {
 
         preencher();
         atualizarEstado();
+        textTravaAviso = findViewById(R.id.textTravaAviso);
 
         if (switchAtiva != null) {
             switchAtiva.setChecked(ajustes.estaAtiva());
-            switchAtiva.setOnCheckedChangeListener((view, marcada) -> ligar(marcada));
+            switchAtiva.setOnCheckedChangeListener((view, marcada) -> {
+                if (TravaDoPareamento.pareado(prefs)) {
+                    // travado: o interruptor volta ao que esta guardado e nada se liga
+                    boolean guardado = ajustes.estaAtiva();
+                    switchAtiva.setChecked(guardado);
+                    if (marcada != guardado) {
+                        Toast.makeText(EmailActivity.this, R.string.config_trava_negada,
+                                Toast.LENGTH_LONG).show();
+                    }
+                    return;
+                }
+                ligar(marcada);
+            });
         }
+        aplicarTrava();
         Button btnAvancado = findViewById(R.id.btnEmailAvancado);
         View avancado = findViewById(R.id.emailAvancado);
         if (btnAvancado != null && avancado != null) {
@@ -116,7 +136,26 @@ public class EmailActivity extends Activity {
         }
     }
 
+    /**
+     * Ligado ao Gaspar, os dados da caixa vieram do acoplamento (o computador os manda
+     * pelo comando de configuracao): a tela fica so para leitura e a saida e desconectar
+     * no painel principal. Sem pareamento ela e editavel como sempre.
+     */
+    private void aplicarTrava() {
+        boolean travado = TravaDoPareamento.pareado(prefs);
+        TravaDoPareamento.aplicar(travado, switchAtiva, editUsuario, editSenha, editEntrada,
+                editEntradaPorta, editSaida, editSaidaPorta, editCaixa,
+                findViewById(R.id.btnEmailSalvar));
+        if (textTravaAviso != null) {
+            textTravaAviso.setVisibility(travado ? View.VISIBLE : View.GONE);
+        }
+    }
+
     private void salvar() {
+        if (TravaDoPareamento.pareado(prefs)) {
+            Toast.makeText(this, R.string.config_trava_negada, Toast.LENGTH_LONG).show();
+            return;
+        }
         String usuario = texto(editUsuario);
         String entrada = texto(editEntrada);
         String saida = texto(editSaida);

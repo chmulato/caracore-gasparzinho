@@ -33,6 +33,9 @@ import java.net.URL;
  * Painel da rede da loja: guarda o nome e a senha, mostra, copia, gera QR
  * para outros aparelhos e testa se o computador responde.
  * Não altera o roteador da loja.
+ *
+ * Com o celular ligado ao Gaspar a rede guardada veio do acoplamento, e o que se
+ * escreve aqui fica travado até o dono desconectar ({@link TravaDoPareamento}).
  */
 public class WifiActivity extends FragmentActivity {
 
@@ -48,20 +51,26 @@ public class WifiActivity extends FragmentActivity {
     private ImageView imgWifiQr;
     private TextView textWifiQrAjuda;
     private Button btnWifiTestar;
+    private SmsPreferences prefs;
+    private TextView textTravaAviso;
+    private EditText editSsid;
+    private EditText editSenha;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_wifi);
 
-        EditText editSsid = findViewById(R.id.editWifiSsid);
-        EditText editSenha = findViewById(R.id.editWifiSenha);
+        editSsid = findViewById(R.id.editWifiSsid);
+        editSenha = findViewById(R.id.editWifiSenha);
         textWifiGuardada = findViewById(R.id.textWifiGuardada);
         textWifiAviso = findViewById(R.id.textWifiAviso);
         textWifiTeste = findViewById(R.id.textWifiTeste);
         imgWifiQr = findViewById(R.id.imgWifiQr);
         textWifiQrAjuda = findViewById(R.id.textWifiQrAjuda);
         btnWifiTestar = findViewById(R.id.btnWifiTestar);
+        prefs = new SmsPreferences(this);
+        textTravaAviso = findViewById(R.id.textTravaAviso);
 
         String ssid = WifiCredentialStore.ssid(this);
         if (ssid != null && editSsid != null) {
@@ -71,6 +80,10 @@ public class WifiActivity extends FragmentActivity {
         Button btnSalvar = findViewById(R.id.btnWifiSalvar);
         if (btnSalvar != null) {
             btnSalvar.setOnClickListener(v -> {
+                if (TravaDoPareamento.pareado(prefs)) {
+                    Toast.makeText(this, R.string.config_trava_negada, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 String novoSsid = editSsid != null ? editSsid.getText().toString().trim() : "";
                 String novaSenha = editSenha != null ? editSenha.getText().toString() : "";
                 if (novoSsid.isEmpty() || novaSenha.length() < 8 || novaSenha.length() > 63) {
@@ -106,6 +119,20 @@ public class WifiActivity extends FragmentActivity {
         }
 
         atualizarSenhaGuardada();
+        aplicarTrava();
+    }
+
+    /**
+     * Ligado ao Gaspar, a rede da loja veio do acoplamento: a tela fica so para leitura
+     * ate o dono desconectar no painel principal. Mostrar, copiar, gerar QR e testar a
+     * ligacao seguem livres, porque nenhum deles muda a configuracao.
+     */
+    private void aplicarTrava() {
+        boolean travado = TravaDoPareamento.pareado(prefs);
+        TravaDoPareamento.aplicar(travado, editSsid, editSenha, findViewById(R.id.btnWifiSalvar));
+        if (textTravaAviso != null) {
+            textTravaAviso.setVisibility(travado ? View.VISIBLE : View.GONE);
+        }
     }
 
     @Override

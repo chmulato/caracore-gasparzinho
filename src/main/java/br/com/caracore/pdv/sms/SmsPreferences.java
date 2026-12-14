@@ -225,6 +225,22 @@ public final class SmsPreferences {
         }
     }
 
+    /**
+     * Desliga o celular do computador: sai a chave da loja e a chave de cada fala, e a
+     * contagem de cada uma recomeça junto, porque chave nova começa do zero. O resto da
+     * casa fica — licença, endereço, e-mail e a cota do dia: desconectar não apaga nada
+     * que a pessoa digitou, só encerra o pareamento.
+     */
+    public void esquecerPareamento() {
+        setGatewaySharedSecret(null);
+        for (String origem : PareamentoPorOrigem.ORIGENS) {
+            setGatewaySecretFor(origem, null);
+            // o setter so limpa quando o valor muda; aqui tem de limpar sempre
+            limparRepeticoes(origem);
+        }
+        limparRepeticoes(null);
+    }
+
     /** O nome da preferencia daquela origem; null para o que nao e origem conhecida. */
     private static String chaveDeOrigem(String origem) {
         String nome = nomeDeOrigem(origem);
