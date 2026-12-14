@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 REM ============================================================================
-REM Verifica se o app PDV Enviar SMS esta OK no celular: dispositivo conectado,
+REM Verifica se o app Gasparzinho esta OK no celular: dispositivo conectado,
 REM app instalado e permissao SEND_SMS concedida.
 REM   verificar-app.bat -> apenas verifica
 REM O envio de teste e feito pelo Gaspar, na janela "Celular / SMS".
@@ -26,7 +26,7 @@ if not exist "%ADB%" (
 )
 
 echo.
-echo === Verificacao: PDV Enviar SMS no celular ===
+echo === Verificacao: Gasparzinho no celular ===
 echo.
 
 REM --- 1. Dispositivo conectado (alguma linha de adb devices termina em "device") ---

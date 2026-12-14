@@ -2,7 +2,7 @@
 
 Referência de ambiente, build, assinatura, instalação por cabo e erros
 conhecidos do aplicativo Android da loja. O que conversa com quem usa o
-aplicativo está em [README-PDV-SMS.md](README-PDV-SMS.md); a visão de cada
+aplicativo está no [README.md](README.md), o guia único do app; a visão de cada
 versão está em [STATUS_ATUAL.md](STATUS_ATUAL.md). O conteúdo abaixo foi transferido
 do README sem perda de comando ou de caminho. A seção do painel de Wi-Fi foi conferida
 e reescrita contra o código do aplicativo em 23/11/2026.
@@ -259,7 +259,7 @@ O celular conhece duas ações, já descifradas do envelope:
 {"action":"configurar_email","id":"c-001","usuario":"loja@loja.local",
  "host_caixa":"imap.loja.local","porta_caixa":993,
  "host_saida":"smtp.loja.local","porta_saida":465,"saida_starttls":true,
- "caixa":"pedidos@loja.local","remetente":"CaraCore PDV","senha":"..."}
+ "caixa":"pedidos@loja.local","remetente":"Loja da Esquina","senha":"..."}
 ```
 
 - `origem` é rótulo da fila, nunca trava: a chave que abre o quadro é a

@@ -77,8 +77,9 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   (`comprovanteComPreferenciasQuebradasViraFalsoENaoLanca`,
   `ConfirmationActivity.java`, `ConfirmationStore.java`) - todos em blocos
   historicos ou em texto que descreve o que saiu, nao em linha viva da matriz.
-* **Cerca**: sem commit, sem push, sem etiqueta, sem release, nada executado na
-  esteira. Moto G50 5G (`0076468070`), tunel `49998` e `E:\` nao foram tocados.
+* **Cerca (re-medida ao versionar)**: os blocos das Rodadas L e M entraram como
+  commit local `5ae400a`; continuam sem push, sem etiqueta e sem release, nada
+  executado na esteira. Moto G50 5G (`0076468070`), tunel `49998` e `E:\` nao foram tocados.
 
 ## Rodada L em 2026-12-13 (corte 2.0: receptor sem volta, matriz recontada)
 
@@ -128,9 +129,9 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
   lote identidade/CTA) descrevem codigo que nao existe mais, assim como as
   comparacoes com a "ponte 1.7/174" e o "aviso do radio volta cifrado". Ficam como
   registro do dia em que foram medidos; o veredito vigente e este bloco.
-* **Cerca**: sem commit, sem push, sem etiqueta, sem release; nada executado na
-  esteira (o lote nao saiu do disco). O Moto G50 5G (`0076468070`), o tunel 49998
-  (`PID 11588`) e `E:\` nao foram tocados.
+* **Cerca**: na medicao o lote nao saiu do disco. Ele foi versionado localmente em
+  `5ae400a` e segue sem push, sem etiqueta e sem release, nada executado na esteira.
+  O Moto G50 5G (`0076468070`), o tunel 49998 (`PID 11588`) e `E:\` nao foram tocados.
 ## Rodada K em 2026-12-13 (caminho feliz da configuracao de e-mail)
 
 * **Pedido do dono (13/12)**: simplificar a configuracao de pedidos por e-mail

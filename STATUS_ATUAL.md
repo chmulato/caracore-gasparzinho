@@ -1,4 +1,4 @@
-# Status atual - PDV Enviar SMS
+# Status atual - Gasparzinho, o app de envio de SMS da Cara Core
 
 Documento de acompanhamento do estado da aplicação e da evolução. Atualizado conforme mudanças relevantes.
 
@@ -32,10 +32,11 @@ Documento de acompanhamento do estado da aplicação e da evolução. Atualizado
 > numerador da cobertura oscila entre execuções do mesmo código (2.995 → 2.999 →
 > 2.994, sempre com denominador 3.459 e os mesmos 441 testes), e o motivo medido não
 > é sorteio — não há `Random` em `src/test`; a régua da casa é o percentual, não o
-> número cru. **Cerca:** sem commit, sem push, sem etiqueta, sem release, nada na
-> esteira; Moto G50 5G (`0076468070`), túnel `49998` e `E:\` intocados.
+> número cru. **Cerca (re-medida ao versionar):** o lote foi commitado localmente
+> em `5ae400a` e continua sem push, sem etiqueta e sem release, nada na esteira;
+> Moto G50 5G (`0076468070`), túnel `49998` e `E:\` intocados.
 
-> **Medido em 13/12/2026 (árvore de trabalho, sem commit):** o corte limpou a
+> **Medido em 13/12/2026 (árvore de trabalho, versionada em `5ae400a`):** o corte limpou a
 > oficina: **21 arquivos apagados e 40 alterados** (só código e recursos:
 > +337/−4766 linhas). O app
 > passa a ser **receptor sem volta** — as únicas ações aceitas na porta 49998
@@ -55,8 +56,9 @@ Documento de acompanhamento do estado da aplicação e da evolução. Atualizado
 > regressão.** Duas ressalvas nomeadas: `setGatewaySecretFor` (chave por fala)
 > continua com **0 chamadas de produto**, e `recriar-keystore.bat` foi apagado
 > por engano neste lote e **restaurado do HEAD** (é custódia de chave, não
-> legado). Nada publicado: sem commit, push, etiqueta ou release; o Moto G50 5G
-> (`0076468070`), o túnel 49998 e `E:\` não foram tocados. Os blocos datados
+> legado). O lote foi versionado localmente em `5ae400a` e continua sem push, sem
+> etiqueta e sem release; o Moto G50 5G (`0076468070`), o túnel 49998 e `E:\` não
+> foram tocados. Os blocos datados
 > anteriores e a seção «Histórico de alterações» registram o estado da época e
 > envelhecem neles: «a 1.7 é a publicada», «o aviso do rádio volta cifrado», «a
 > origem declarada ainda tem de bater com ela» e «Pedido de teste» deixaram de
@@ -319,7 +321,7 @@ vontade de quem atende.
   `PdvSmsException`.
 - Ícone: o Gasparzinho (fantasma branco da versão criança, arte oficial da
   oficina) em `mipmap-*` (legado, redondo e adaptativo) sobre o verde profundo
-  da marca, e skin clara com verde da marca (`AppTheme`). Label: "CaraCore PDV - Envio SMS".
+  da marca, e skin clara com verde da marca (`AppTheme`). Label: "Gasparzinho" (`app_name`).
 - Build: Gradle (AGP 8.7.3, Gradle 8.9), saída em `build\`; `config.bat` procura
   JDK 17+; `build.bat` aceita debug, `release`, `bundle`/`aab`, `clean`;
   `instalar-gradle-wrapper.bat` monta o wrapper a partir do Gradle 8.9.
@@ -551,7 +553,7 @@ vontade de quem atende.
   `SetupDiagnosticHelper`, `SmsStatusReceiver`, `BootReceiver`; `SendSmsActivity`
   deixou de ser exportada e exige permissão de assinatura; limite de 300 SMS por
   dia no aparelho; logs sem número nem texto. Guia em
-  [README-PDV-SMS.md](README-PDV-SMS.md); termo em
+  [README.md](README.md), o guia único do app; termo em
   [wiki.caracore.com.br/gaspar/privacidade.html](https://wiki.caracore.com.br/gaspar/privacidade.html).
 
 - Alinhamento com CaraCore-PDV (v1.1): marca "CaraCore PDV - Envio SMS"; descrição "o que faz" em linguagem de operação sem internet; cores do header em verde (#059669) alinhadas ao portal; README e STATUS referem Enlace de Contingência; strings e comentários em pt-BR.

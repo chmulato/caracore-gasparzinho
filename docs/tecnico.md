@@ -58,7 +58,7 @@ As regras e os casos cobertos pelos testes estão em
 
 - [Roteiro de campo do Gasparzinho 2](./validacao-de-campo-gasparzinho-2.md)
 - [Arquivo de versões Android](./arquivo-de-versoes-android.md)
-- [Funções e limites do aplicativo](../README-PDV-SMS.md)
+- [Funções e limites do aplicativo](../README.md)
 - [Build e publicação](../BUILD.md)
 - [Regras de testes](../REGRAS-TESTES.md)
 - [Estado atual e limitações conhecidas](../STATUS_ATUAL.md)
