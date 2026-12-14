@@ -24,6 +24,46 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada Q em 2026-12-14 (Passo 6 na bancada fisica e memoria do escopo consolidado)
+
+* **Pedido do dono (14/12, segunda ordem)**: registrar o escopo consolidado do
+  Gasparzinho 2.0 na memoria do repositorio e publicar local e remoto; confirmar a
+  suite verde antes de versionar.
+* **O que entrou de memoria**: `AGENTS.md` novo na raiz (identidade, trava
+  read-only, Wi-Fi contra e-mail de reserva, Passo 6 medido e reguas da casa) e
+  este bloco datado. `AGENTS.md` em ASCII puro, como esta matriz.
+* **Gate medido na arvore `ce238c6` nesta volta**: `testDebugUnitTest --rerun`,
+  `lintDebug`, `jacocoDebugUnitTestCoverageVerification` e
+  `jacocoDebugUnitTestReport` num run so: `BUILD SUCCESSFUL in 1m 44s`,
+  `40 actionable tasks: 5 executed, 35 up-to-date`; XML somados: **474 testes em
+  51 classes**, 0 falhas, 0 erros, 0 pulados; cobertura de linhas **3 080 de
+  3 549 = 86,79%** (piso da casa >80%, verificador passou); lint **0 erros e 38
+  avisos**.
+* **O primeiro gate desta volta nao valeu**: o `cmd /c` do Git Bash comeu a
+  conversao de caminho (`/c` virou `C:/`) e o run saiu so com o banner do cmd; os
+  artefatos de 17:02 eram de outra execucao. O segundo run, com
+  `MSYS_NO_PATHCONV=1`, e o que fica registrado aqui.
+* **Bancada fisica (Passo 6), medido em 14/12**: APK 2.0 assinado com a chave de
+  release pelo instrumento `scratch/passo6_assina.py` do repo irmao: 2 137 165
+  bytes, SHA-256
+  `f14f1d29556ab3a5d639a512d19cb6ef5a86f832ab2bddf89a61107363a26ad8`,
+  `versionCode 9`, `versionName 2.0`, certificado publico
+  `c2f09b230c26d54411f3e4d9394737dbf6eebb073336ee7db5b27e4ae7f79ccb`; as senhas
+  do `keystore.properties` conferidas como presentes, sem leitura nem impressao.
+  Instalado no Moto G50 5G (`0076468070`) com `adb install -r` sobre o APK
+  assinado: o aparelho ja trazia o pacote com a mesma assinatura, entao a troca
+  foi no lugar e nada de pareamento ou configuracao foi apagado. O
+  `publicar-celular.bat` instala o APK de **debug** (certificado `27ffb666...`);
+  a rota correta para o APK de release e a chamada `adb install -r`, nao o `.bat`
+  simples.
+* **Pendente do Passo 6**: o bipe fisico no QR de 15 minutos do painel (o app nao
+  tem campo de digicao manual de pareamento), a conferencia da trava read-only na
+  tela nos dois estados e os dois testes de disparo (Wi-Fi ligado pela rede local
+  e fora do Wi-Fi pela caixa de e-mail). O vigia da porta 49998 do celular avisa
+  quando o pareamento fechar.
+* **Cercas desta rodada**: sem tag nem release (`android-v2.0` e da Sprint 4), sem
+  acesso a `E:\` nem `E:\CC_KEYS`, nenhuma senha em texto aberto.
+
 ## Rodada P em 2026-12-14 (trava de leitura enquanto o celular esta ligado ao Gaspar)
 
 * **Pedido do dono (14/12)**: regra obrigatoria de bloqueio read-only nas
