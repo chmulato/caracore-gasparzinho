@@ -17,11 +17,27 @@ estão nos guias especializados ao final.
 ## Fluxo do SMS
 
 1. O Gaspar no computador recebe do programa de vendas um pedido de SMS.
-2. O computador e o celular trocam o pedido pela rede Wi-Fi local.
-3. O aplicativo envia o SMS pelo chip e devolve o resultado ao computador.
+2. O pedido chega ao celular por um de dois caminhos, e o aplicativo trata os dois
+   pelo mesmo portão:
+   - **Wi-Fi local:** o computador fecha o pedido com a chave do celular e o
+     entrega na porta TCP **49998**. É o caminho direto, quando os dois estão na
+     mesma rede.
+   - **Ponte de e-mail (automática):** com a caixa de e-mail configurada, o celular
+     consulta a caixa de meio em meio minuto (e até de cinco em cinco minutos quando
+     o provedor começa a recusar) e lê o recado cifrado. Funciona por qualquer rede
+     — em casa, na loja pelo Wi-Fi ou na rua pelo 4G — e é o caminho que salva o
+     pedido quando computador e celular não estão na mesma rede.
+3. O aplicativo envia o SMS pelo chip.
 
-O envio não usa um servidor de internet como intermediário. O celular precisa
-estar ligado à mesma rede local e pareado com o Gaspar.
+Os servidores de e-mail não precisam ser digitados. Com o campo em branco o
+aplicativo segue o padrão do endereço (`@uol.com.br` cai em `imap.uol.com.br` e
+`smtp.uol.com.br`) e usa o par da casa: caixa na porta **993** (IMAPS) e saída na
+porta **465** (SMTPS), os dois com TLS implícito.
+
+O que o celular devolve é o **aceite** do pedido: `aceito` ou `repetido`, e o
+motivo quando recusa. Não há aviso de entrega — o receptor não volta a dizer se o
+SMS chegou ao destino, e o pedido fica registrado apenas na trilha local do
+próprio celular.
 
 ## Plataforma e permissões
 

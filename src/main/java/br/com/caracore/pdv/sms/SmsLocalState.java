@@ -5,8 +5,8 @@ package br.com.caracore.pdv.sms;
 import android.content.Context;
 
 /**
- * O estado real do celular atras dos portoes de {@link SmsDispatch}: licenca e ativacao,
- * pedidos ja vistos, sequencia, permissoes do radio e a cota do dia.
+ * O estado real do celular atras dos portoes de {@link SmsDispatch}: ativacao, pedidos
+ * ja vistos, sequencia, permissoes do radio e a cota do dia. Licenca nao se consulta.
  */
 public final class SmsLocalState implements SmsDispatch.Estado {
 

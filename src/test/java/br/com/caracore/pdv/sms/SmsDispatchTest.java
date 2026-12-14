@@ -169,6 +169,36 @@ public class SmsDispatchTest {
     }
 
     @Test
+    public void recusaTextoVazioSemCotarNemAcionarRadio() {
+        SmsDispatch.Ack ack = enviar(ID, 0L, NUMERO, "");
+        assertFalse(ack.ok());
+        assertEquals("pedido incompleto", ack.erro());
+        assertEquals("a cota do dia nao se toca com texto sem conteudo",
+                0, fila.cotasConsumidas);
+        assertTrue("o radio do celular nao dispara", radio.enviadas.isEmpty());
+        assertTrue("o pedido nem entra na trilha", fila.registrados.isEmpty());
+    }
+
+    @Test
+    public void recusaTextoSoDeEspacosSemCotarNemAcionarRadio() {
+        assertEquals("pedido incompleto", enviar(ID, 0L, NUMERO, "   ").erro());
+        assertEquals("pedido incompleto", enviar(ID, 0L, NUMERO, "\t\n ").erro());
+        assertEquals(0, fila.cotasConsumidas);
+        assertTrue(radio.enviadas.isEmpty());
+        assertTrue(fila.registrados.isEmpty());
+    }
+
+    @Test
+    public void pedidoBomDepoisDeTextoVazioRecusadoSaiNormal() {
+        assertEquals("pedido incompleto", enviar("pdv-vazio", 0L, NUMERO, "").erro());
+        assertTrue(enviar("pdv-cheio", 1L, NUMERO, TEXTO).ok());
+        assertEquals("a recusa nao come a cota do pedido que vem depois",
+                1, fila.cotasConsumidas);
+        assertEquals(1, radio.enviadas.size());
+        assertEquals(java.util.Arrays.asList("pdv-cheio@1"), fila.registrados);
+    }
+
+    @Test
     public void recusaNumeroForaDaFaixaOuSemDigito() {
         assertEquals("numero invalido", enviar(ID, 0L, "+55 (41)", TEXTO).erro());
         assertEquals("numero invalido", enviar(ID, 0L, "+5541999998888777", TEXTO).erro());

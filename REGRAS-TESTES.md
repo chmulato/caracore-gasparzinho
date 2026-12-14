@@ -24,6 +24,64 @@ ponta a ponta e instrumentados sao **complementares**: nao substituem os testes
 especificos indicados abaixo. Cobertura JaCoCo de linhas nao prova cobertura
 de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 
+## Rodada O em 2026-12-14 (texto sem conteudo e alinhamento documental: L-1 a L-8)
+
+* **Pedido do dono (14/12)**: ajuste fino da auditoria de tamanho e fluxo, mantendo o
+  Gasparzinho branco sobre grafite `#1E293B`, produto da Cara Core exclusivamente de
+  envio de SMS, 100% agnostico e com o fio de protocolo intacto.
+* **L-3 no codigo**: `SmsDispatch.java:102` passou a conferir tambem
+  `texto.trim().isEmpty()`, dentro do mesmo portao do numero ausente. O ack continua
+  devolvendo `"pedido incompleto"` (`SmsDispatch.java:24`, valor que ja existia no fio:
+  nada novo no protocolo), **sem** consumir a cota do dia e **sem** acionar o radio,
+  porque a conferencia vem antes de `podeEnviarSms()` (`:120`) e de `consumirCota()`
+  (`:123`). O teto de 480 pontos de codigo (`SmsDispatch.java:15`, `codePointCount`,
+  emoji = 1) nao se mexeu. O arquivo ficou com as mesmas 138 linhas para nao mover os
+  pinos `:111`, `:15`, `:22-30` e `:92-124` que o roteiro de campo pinna.
+* **L-4 testes nos dois canais**: `SmsDispatchTest` ganhou
+  `recusaTextoVazioSemCotarNemAcionarRadio`, `recusaTextoSoDeEspacosSemCotarNemAcionarRadio`
+  e `pedidoBomDepoisDeTextoVazioRecusadoSaiNormal` (a recusa nao come a cota do pedido
+  que vem depois). `DespachoDeEmailTest` ganhou `textoVazioPeloEmailRecusaSemCotarENemDeixarTrilha`
+  e `textoSoDeEspacosPeloEmailRecusaSemCotarENemDeixarTrilha`, que rodam o portao de
+  verdade (`EmailDespacho` com `SmsLocalState`, sem mock do `SmsDispatch`) e provam a
+  ausencia de cota pela falta de qualquer chave `quota*` nas preferencias: sem cota nao
+  houve radio, porque `consumirCota()` vem imediatamente antes dele.
+* **L-1 e L-2 em BUILD.md**: subsecao nova "Teto do texto e campos do envelope de
+  e-mail" registra o teto de 480 pontos de codigo, a recusa do texto sem conteudo, a
+  cota de 300 por dia por origem e os campos que a ponte le do envelope (`v`, `tipo`,
+  `referencia`, `origem`, `para`, `texto`; corpo de ao menos 28 bytes, base64 sem
+  lacuna).
+* **L-7 em docs/tecnico.md**: saiu a frase de que o envio nao usa servidor
+  intermediario e de que o celular precisa estar na mesma rede local. O fluxo agora
+  descreve os dois caminhos (Wi-Fi TCP 49998 e ponte de e-mail automatica por
+  qualquer rede, uma volta a cada 30 s e teto de 300 s em erro) com o par da casa
+  993/465 em TLS implicito e o chute de servidor pelo endereco (`@uol.com.br` ->
+  `imap.uol.com.br`/`smtp.uol.com.br`), e diz que o ack confirma apenas aceite.
+* **L-8 a verdade da licenca**: `EmailDespacho.java:9-11` e `SmsLocalState.java:8-9`
+  deixaram de prometer "mesma licenca" e dizem que a porta de envio nao consulta
+  validade de licenca; `STATUS_ATUAL.md` perdeu "mesma licenca" do bullet da ponte.
+  Quem consulta licenca sao `ConfigActivity.java:283` e `LicencaContentProvider.java:52`,
+  nenhum dos dois no caminho do envio. Os comentarios de codigo ficaram com o mesmo
+  numero de linhas para nao mover o pino `EmailDespacho.java:36`.
+* **Portao**: `lintDebug testDebugUnitTest jacocoDebugUnitTestCoverageVerification
+  --rerun-tasks` - `BUILD SUCCESSFUL in 4m 53s`, 40 de 40 tarefas executadas, **447
+  testes em 49 classes** (0 falhas, 0 erros, 0 pulos: os 442 de antes + os 5 novos),
+  lint **0 erros / 38 avisos** (mesmo placar do lote anterior), cobertura de linhas
+  **2998 de 3459 = 86.67%** (piso 80%), metodos 547/584, classes 88/92. O numerador
+  da cobertura oscila entre execucoes do mesmo codigo; a regua da casa e o percentual.
+* **Matriz**: RN-15c saiu de Parcial para Implementado (o cenario passou a nomear o
+  texto vazio e o texto so de espacos); placar **39 Implementado / 22 Parcial / 14
+  Pendente** nas 75 linhas - nenhuma RN saiu nem entrou.
+* **Pinos realinhados no mesmo lote**: a rodada entrou acima da Rodada N e deslocou os
+  tres pinos de `REGRAS-TESTES.md` em `REGISTRO-STATUS.md` (`:81-85` -> `:139-143`,
+  `:86-92` -> `:144-150`, `:79-114` -> `:137-172`). Cada um foi re-medido linha a linha
+  contra a arvore antes de gravar.
+* **Residuo declarado, nao corrigido neste lote**: `EmailDespacho.java:32` continua com
+  o comentario "(licenca, cota, permissao)" ao lado do portao que nao consulta licenca.
+  Nao esta na lista do pedido do dono; corrigir e pedido proprio.
+* **Cerca**: sem etiqueta e sem release (`android-v2.0` fica para a Sprint 4), sem
+  sessao adb e sem tocar no Moto G50 5G (`0076468070`), tunel `49998` nao reaberto,
+  `E:\` e `E:\CC_KEYS` nao acessados e nenhuma senha ou segredo em texto aberto.
+
 ## Rodada N em 2026-12-13 (agnosticidade na tela e identidade branca)
 
 * **Pedido do dono (13/12)**: alinhar projeto e app a uma regra fechada - o Gasparzinho
@@ -945,7 +1003,7 @@ de decisoes ou de regras de negocio; veja [BUILD.md](BUILD.md).
 | RN-14 | Despacho com app ativo ou inativo | Resultado do portao de ativacao | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaComAppInativo`, `aceitaPedidoValidoEPassaORadioLimpo`; a validade da licenca nao e consultada por esse portao |
 | RN-15a | Identificador SMS vazio, nulo ou nao vazio | Aceitacao ou recusa do identificador | Parcial: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaPedidoSemIdentificador`, `aceitaPedidoValidoEPassaORadioLimpo`; nulo pendente |
 | RN-15b | Numero apos limpeza com menos de 10, de 10 a 15 ou mais de 15 caracteres | Aceitacao ou recusa do destino | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaNumeroForaDaFaixaOuSemDigito`, `aceitaLimitesDeNumeroETexto` |
-| RN-15c | Texto nulo, ate 480 ou acima de 480 caracteres | Aceitacao ou recusa do texto | Parcial: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaPedidoIncompleto`, `recusaTextoAcimaDoLimite`, `aceitaLimitesDeNumeroETexto`; texto vazio nao exercitado |
+| RN-15c | Texto nulo, vazio, so de espacos, ate 480 ou acima de 480 caracteres | Aceitacao ou recusa do texto | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `recusaPedidoIncompleto`, `recusaTextoVazioSemCotarNemAcionarRadio`, `recusaTextoSoDeEspacosSemCotarNemAcionarRadio`, `pedidoBomDepoisDeTextoVazioRecusadoSaiNormal`, `recusaTextoAcimaDoLimite`, `aceitaLimitesDeNumeroETexto`; na ponte de e-mail [DespachoDeEmailTest](src/test/java/br/com/caracore/pdv/sms/DespachoDeEmailTest.java) `textoVazioPeloEmailRecusaSemCotarENemDeixarTrilha`, `textoSoDeEspacosPeloEmailRecusaSemCotarENemDeixarTrilha` |
 | RN-16a | ID ja conhecido ou novo | Status de repeticao sem novo envio para ID conhecido | Implementado: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `reenviarPedidoAceitoNaoConsomeNovaCotaNemAcionaRadio`, `aceitaPedidoValidoEPassaORadioLimpo` |
 | RN-16b | Sequencia positiva menor, igual ou maior que a ultima, ou nao positiva | Aceitacao ou recusa pela sequencia | Parcial: [SmsDispatchTest](src/test/java/br/com/caracore/pdv/sms/SmsDispatchTest.java) `sequenciaAntigaDeOutroPedidoNaoDisparaSms`, `recusaSequenciaRepisada`, `pedidoSemSequenciaNaoTropecaNaTrava`, `aceitaPedidoValidoEPassaORadioLimpo`; sequencia negativa pendente |
 | RN-16c | Historico de IDs com repeticao e acima de 100 registros | IDs retidos e ordem de descarte | Implementado: [SmsPreferencesTest](src/test/java/br/com/caracore/pdv/sms/SmsPreferencesTest.java) `historicoDeIdsLimitaCemEAtualizaARecenciaDoDuplicado` |

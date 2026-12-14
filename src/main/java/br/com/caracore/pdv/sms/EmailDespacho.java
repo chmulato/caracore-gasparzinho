@@ -6,9 +6,9 @@ import android.content.Context;
 
 /**
  * O pedido que chegou pela ponte de e-mail entra pelo mesmo portao do pedido que
- * chegou pelo Wi-Fi: mesma licenca, mesma conferencia de repeticao e o mesmo teto
- * do dia da fala que mandou. O que muda e so a marca do canal na trilha local: o
- * celular receptor nao devolve aviso por e-mail nenhum.
+ * chegou pelo Wi-Fi: mesma conferencia de repeticao, mesmo teto do dia da fala que
+ * mandou e as mesmas permissoes do radio. A validade da licenca nao se consulta
+ * neste portao. O que muda e so a marca na trilha: o receptor nao devolve aviso.
  */
 public final class EmailDespacho implements EmailBridge.Despacho {
 

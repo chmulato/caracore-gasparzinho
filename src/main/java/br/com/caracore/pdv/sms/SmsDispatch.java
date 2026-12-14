@@ -99,7 +99,7 @@ public final class SmsDispatch {
         if (!estado.ativo()) {
             return recusa(ERRO_APP_INATIVO);
         }
-        if (numero == null || numero.trim().isEmpty() || texto == null) {
+        if (numero == null || numero.trim().isEmpty() || texto == null || texto.trim().isEmpty()) {
             return recusa(ERRO_INCOMPLETO);
         }
         String destino = numero.trim().replaceAll("[^+0-9]", "");

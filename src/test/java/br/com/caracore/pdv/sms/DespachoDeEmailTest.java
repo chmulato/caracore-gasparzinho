@@ -90,4 +90,36 @@ public class DespachoDeEmailTest {
         assertTrue("o portao do app pausado recusa, e recusa nao se relê", devolvido);
         assertNull(new TrilhaDoPedido(store(), casa).de("pdv-2"));
     }
+
+    /** O portao de verdade, com o estado do celular: sem Wi-Fi, so a caixa de e-mail. */
+    private boolean peloPortaoReal(String referencia, String texto) {
+        try (MockedStatic<CifraDoKeystore> cifra = mockStatic(CifraDoKeystore.class)) {
+            cifra.when(CifraDoKeystore::doAparelho).thenReturn(casa);
+            return new EmailDespacho(guarda.contexto, store())
+                    .executar("PDV", referencia, NUMERO, texto, CAIXA);
+        }
+    }
+
+    private void confereQueNaoCotouENaoDeixouTrilha(String referencia) {
+        assertNull("recusa nao deixa trilha local",
+                new TrilhaDoPedido(store(), casa).de(referencia));
+        for (String chave : guarda.valores.keySet()) {
+            assertFalse("texto sem conteudo nao consome cota: achou a chave " + chave,
+                    chave.startsWith("quota"));
+        }
+    }
+
+    @Test
+    public void textoVazioPeloEmailRecusaSemCotarENemDeixarTrilha() {
+        assertTrue("recusado se consome e nao se rele", peloPortaoReal("pdv-3", ""));
+        confereQueNaoCotouENaoDeixouTrilha("pdv-3");
+    }
+
+    @Test
+    public void textoSoDeEspacosPeloEmailRecusaSemCotarENemDeixarTrilha() {
+        assertTrue(peloPortaoReal("pdv-4", "   "));
+        confereQueNaoCotouENaoDeixouTrilha("pdv-4");
+        assertTrue(peloPortaoReal("pdv-5", "\t\n "));
+        confereQueNaoCotouENaoDeixouTrilha("pdv-5");
+    }
 }

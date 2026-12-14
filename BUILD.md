@@ -274,6 +274,28 @@ O celular conhece duas ações, já descifradas do envelope:
 - O ack cifrado é a única resposta. Não há rota de devolução: o receptor envia,
   grava o pedido na trilha local e se cala.
 
+### Teto do texto e campos do envelope de e-mail
+
+* O teto do texto é de **480 pontos de código** (`SmsDispatch.TEXTO_MAXIMO`,
+  `SmsDispatch.java:15`), medido com `codePointCount`: um emoji vale um, não dois.
+  Acima do teto o ack devolve `"mensagem acima de 480 caracteres"`. O texto que
+  passa vai ao operadora como chegou, sem aparar as pontas.
+* Texto vazio (`""`) ou feito só de espaço, tabulação e quebra de linha cai no
+  mesmo portão do número ausente: o ack devolve `"pedido incompleto"`, **sem**
+  consumir a cota do dia e **sem** acionar o rádio do celular. Vale igual nos dois
+  caminhos, porque os dois chamam o mesmo portão (`SmsDispatch.enviar`).
+* A cota é de **300 SMS por dia por `origem`** (`SmsPreferences.DAILY_LIMIT`); a
+  fala que não declara origem paga a conta do contador comum.
+* A ponte de e-mail lê o envelope cifrado com estes campos: `v` (versão, hoje `1`),
+  `tipo` (tem de ser `"pedido"`), `referencia` (não vazia, é a trava de repetição),
+  `origem` (precisa bater com a origem do assunto, quando declarada) e `para`/`texto`.
+  O corpo cifrado precisa ter ao menos 28 bytes (IV de 12 + etiqueta GCM de 16) e ser
+  base64 sem lacuna. Campo que falta ou envelope que não abre gera recusa muda,
+  nunca envio.
+* A porta de envio **não consulta validade de licença**: quem consulta é a tela de
+  configuração (`ConfigActivity.java:283`) e o provedor de licença
+  (`LicencaContentProvider.java:52`).
+
 O aviso de fim de backup é um broadcast do Android endereçado ao app:
 
 ```batch

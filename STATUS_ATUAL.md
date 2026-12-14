@@ -281,8 +281,10 @@ vontade de quem atende.
   Wi‑Fi (4G, casa). O computador escreve o pedido cifrado na caixa de e-mail da
   loja e o celular lê de lá a cada 30 s (dobra até 300 s em erro), em qualquer
   rede; o pedido entra pelo **mesmo portão** do pedido do Wi‑Fi
-  (`EmailDespacho` → `SmsDispatch`): mesma licença, mesmo teto de 300 SMS do
-  dia daquela fala, mesma conferência de repetição — o mesmo `id` que já saiu
+  (`EmailDespacho` → `SmsDispatch`): mesma conferência de repetição, mesmo teto
+  de 300 SMS do dia daquela fala, mesmas permissões do rádio — e nenhum desses
+  portões consulta validade de licença (quem consulta é `ConfigActivity.java:283`
+  e `LicencaContentProvider.java:52`): o mesmo `id` que já saiu
   pelo Wi‑Fi é reconhecido pela caixa. O recado é achado pelo assunto
   `GASPAR <origem> <referencia>`, e a origem do assunto tem de bater com a do
   envelope. A guarda (`EmailMemoria`) é o cursor de UID mais os carimbos de
