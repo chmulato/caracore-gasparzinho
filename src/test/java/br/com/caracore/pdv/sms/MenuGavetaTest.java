@@ -1,5 +1,6 @@
 package br.com.caracore.pdv.sms;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -82,9 +83,11 @@ public class MenuGavetaTest {
         assertTrue("o teto usa a largura real da tela", metodo.contains("larguraTela - reservaBorda"));
         assertTrue("o teto fica na faixa de mercado 264-320dp",
                 metodo.contains("320f * densidade") && metodo.contains("264f * densidade"));
-        assertTrue("abrir aplica o teto antes de animar",
+        assertTrue("abrir aplica o teto antes de deslizar",
                 trechoAte(janela, indice(janela, "private void abrirGaveta()"), "private void fecharGaveta()")
-                        .contains("aplicarLimiteDeLarguraDaGaveta()"));
+                        .contains("drawerPanel.abrir(1f"));
+        assertTrue("o teto e aplicado na passada de layout anterior ao deslize",
+                ler(HELPER).contains("antesDeDeslizar.run()"));
     }
 
     @Test
@@ -97,7 +100,14 @@ public class MenuGavetaTest {
         assertTrue("o descanso usa velocidade ou metade da largura",
                 helper.contains("getXVelocity") && helper.contains("larguraPx / 2f"));
         assertTrue("o arraste fecha pela acao da janela (esconde scrim e rotulos)",
-                helper.contains("aoFecharPorArraste.run()"));
+                helper.contains("vinculos.aoFechar(true)"));
+        assertTrue("o fim do fechamento usa callback com token, nao listener persistente",
+                helper.contains("withEndAction(") && helper.contains("fechoGeracao != meuCiclo"));
+        assertTrue("toda partida de animacao limpa o listener do ViewPropertyAnimator",
+                helper.contains("setListener(null)"));
+        assertTrue("cancelar limpa o listener preso (detach sem callback fantasma)",
+                trechoAte(helper, indice(helper, "public void cancelarAnimacoes()"), "reposicionar")
+                        .contains("animate().setListener(null)"));
         String janela = ler(JANELA);
         assertTrue("a janela vincula o scrim ao painel", janela.contains("vincularScrim("));
         assertTrue("desanexar (rotacao/janela morrendo) cancela as animacoes",
@@ -189,6 +199,174 @@ public class MenuGavetaTest {
         int panel = indice(layout, "@+id/drawerPanel");
         assertTrue("o CTA de QR esta na coluna, antes da gaveta", qr < panel);
         assertTrue("o titulo do CTA e o do menu convivem", layout.contains("@+id/btnMenuToggle"));
+    }
+
+    /**
+     * Guarda comportamental do ciclo abrir - fechar animado - reabrir. O modelo abaixo
+     * replica a semantica do ViewPropertyAnimator (listener persiste entre corridas ate
+     * setListener(null); withEndAction e substituido por corrida e roda mesmo quando a
+     * animacao e cancelada) sobre as constantes e transicoes de estado do
+     * GavetaDragHelper, que e uma View e nao pode nascer em teste JVM puro. Sem o token
+     * de geracao do fecho, a corrida antiga fechava a gaveta reaberta - a regressao
+     * provada pelo Validator em eb79ff4 (X, scrim, arraste e voltar eram o mesmo caminho).
+     */
+    @Test
+    public void cicloAbrirFecharReabrirNaoReacendeFechamentoVelho() {
+        for (int origem = 0; origem < 4; origem++) {
+            String de = new String[] {"X", "scrim", "arraste", "voltar"}[origem];
+            CenarioGaveta c = new CenarioGaveta();
+            c.abrir();
+            c.terminarAnimacao();
+            assertTrue(de + ": gaveta abriu", c.visivel && c.translationX == 0f);
+            c.fechar();
+            c.terminarAnimacao();
+            assertTrue(de + ": fechamento animado escondeu", !c.visivel && c.translationX == 0f);
+            assertEquals(de + ": um fechamento por origem", 1, c.fechos);
+            c.abrir();
+            c.terminarAnimacao();
+            assertTrue(de + ": reabrir nao pode ser fechado por callback velho",
+                    c.visivel && c.translationX == 0f);
+            assertEquals(de + ": nenhum fecho extra de ciclo antigo", 1, c.fechos);
+            c.fechar();
+            c.abrir();
+            c.terminarAnimacao();
+            assertTrue(de + ": fechar no meio e reabrir termina aberta",
+                    c.visivel && c.translationX == 0f);
+            assertEquals(de + ": fechar interrompido nao escondeu", 1, c.fechos);
+        }
+        // O contrato do modelo bate com o do helper real.
+        assertEquals(GavetaDragHelper.ESTADO_FECHADA, CenarioGaveta.FECHADA);
+        assertEquals(GavetaDragHelper.ESTADO_ANIMANDO_ABERTURA, CenarioGaveta.ANIMANDO_ABERTURA);
+        assertEquals(GavetaDragHelper.ESTADO_ABERTA, CenarioGaveta.ABERTA);
+        assertEquals(GavetaDragHelper.ESTADO_ANIMANDO_FECHAMENTO, CenarioGaveta.ANIMANDO_FECHAMENTO);
+        // E o fonte do helper carrega a defesa que o modelo exige.
+        try {
+            String helper = ler(HELPER);
+            assertTrue("fecho com token de geracao", helper.contains("fechoGeracao != meuCiclo"));
+            assertTrue("listener limpo por corrida", helper.contains("setListener(null)"));
+        } catch (Exception naoAlcancavel) {
+            throw new AssertionError(naoAlcancavel);
+        }
+    }
+
+    /** Modelo JVM do painel: mesmo estado do GavetaDragHelper, com animator falso fiel. */
+    private static final class CenarioGaveta {
+
+        static final int FECHADA = GavetaDragHelper.ESTADO_FECHADA;
+        static final int ANIMANDO_ABERTURA = GavetaDragHelper.ESTADO_ANIMANDO_ABERTURA;
+        static final int ABERTA = GavetaDragHelper.ESTADO_ABERTA;
+        static final int ANIMANDO_FECHAMENTO = GavetaDragHelper.ESTADO_ANIMANDO_FECHAMENTO;
+
+        int estado = FECHADA;
+        long geracao = 0L;
+        long fechoGeracao = -1L;
+        int fechos = 0;
+
+        // "View"
+        boolean visivel = false;
+        float translationX = 0f;
+
+        // ViewPropertyAnimator: listener persiste entre corridas; endAction e por corrida.
+        Runnable endAction = null;
+        AnimatorFalso listener = null;
+        boolean animando = false;
+
+        void abrir() {
+            alphaCheio();
+        }
+
+        void fechar() {
+            if (estado == ABERTA || estado == ANIMANDO_ABERTURA || visivel) {
+                fecharAnimado();
+            } else {
+                fecharNaHora();
+            }
+        }
+
+        private void alphaCheio() {
+            geracao++;
+            fechoGeracao = -1L;
+            estado = ANIMANDO_ABERTURA;
+            cancelar();
+            visivel = true;
+            postAbrir();
+        }
+
+        private void postAbrir() {
+            if (estado != ANIMANDO_ABERTURA) {
+                return;
+            }
+            translationX = -100f;
+            listener = null;
+            endAction = null;
+            animando = true;
+        }
+
+        private void fecharAnimado() {
+            estado = ANIMANDO_FECHAMENTO;
+            final long meuCiclo = ++geracao;
+            fechoGeracao = meuCiclo;
+            translationX = 0f;
+            cancelar();
+            translationX = -100f;
+            final Runnable acao = new Runnable() {
+                @Override
+                public void run() {
+                    if (fechoGeracao != meuCiclo) {
+                        return;
+                    }
+                    fechoGeracao = -1L;
+                    estado = FECHADA;
+                    translationX = 0f;
+                    visivel = false;
+                    fechos++;
+                }
+            };
+            endAction = acao;
+            listener = new AnimatorFalso() {
+                @Override
+                void onEnd() {
+                    acao.run();
+                }
+            };
+            animando = true;
+        }
+
+        private void fecharNaHora() {
+            geracao++;
+            fechoGeracao = -1L;
+            estado = FECHADA;
+            cancelar();
+            translationX = 0f;
+            visivel = false;
+            fechos++;
+        }
+
+        private void cancelar() {
+            boolean rodava = animando;
+            animando = false;
+            if (rodava && listener != null) {
+                listener.onEnd();   // cancel nao dispara onAnimationEnd; corrida nova limpa
+            }
+        }
+
+        /** Chegada natural da animacao em curso (endAction vence o listener). */
+        void terminarAnimacao() {
+            if (!animando) {
+                return;
+            }
+            animando = false;
+            translationX = 0f;
+            if (endAction != null) {
+                endAction.run();
+            } else if (listener != null) {
+                listener.onEnd();
+            }
+        }
+    }
+
+    private abstract static class AnimatorFalso {
+        abstract void onEnd();
     }
 
     private static int ultimoAbertura(String[] linhas, int n) {

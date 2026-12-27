@@ -160,10 +160,25 @@ public class ConfigActivity extends Activity {
             }
             if (drawerPanel != null) {
                 drawerPanel.setFocusableInTouchMode(true);
-                drawerPanel.vincularScrim(drawerScrim, new Runnable() {
+                drawerPanel.vincularScrim(drawerScrim, new GavetaDragHelper.Vinculos() {
                     @Override
-                    public void run() {
-                        rotuloGavetaFechada();
+                    public void aoAbrir() {
+                        if (drawerScrim != null) {
+                            // Scrim acessivel so enquanto a gaveta esta aberta.
+                            drawerScrim.setFocusable(true);
+                            drawerScrim.setImportantForAccessibility(
+                                    View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                        }
+                        if (btnMenuToggle != null) {
+                            btnMenuToggle.setContentDescription(getString(R.string.menu_fechar));
+                        }
+                    }
+
+                    @Override
+                    public void aoFechar(boolean porAnimacao) {
+                        // Fim do ciclo de fechamento: esconder e apagar o rastro do
+                        // ViewPropertyAnimator, sem listener nem transform presos.
+                        esconderGaveta();
                     }
                 });
                 aplicarLimiteDeLarguraDaGaveta();
@@ -174,7 +189,7 @@ public class ConfigActivity extends Activity {
 
                     @Override
                     public void onViewDetachedFromWindow(View v) {
-                        // Rotacao ou fechamento da janela: nenhuma animacao continua em voo.
+                        // Rotacao ou janela morrendo: nenhuma animacao nem callback em voo.
                         drawerPanel.cancelarAnimacoes();
                         drawerPanel.setTranslationX(0f);
                         if (drawerScrim != null) {
@@ -507,18 +522,14 @@ public class ConfigActivity extends Activity {
         if (drawerStatus != null) {
             drawerStatus.setText(textoVinculoAtual());
         }
-        aplicarLimiteDeLarguraDaGaveta();
-        drawerPanel.setVisibility(View.VISIBLE);
-        if (drawerScrim != null) {
-            drawerScrim.setVisibility(View.VISIBLE);
-            // O scrim so recebe acessibilidade enquanto a gaveta esta aberta.
-            drawerScrim.setFocusable(true);
-            drawerScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        }
-        if (btnMenuToggle != null) {
-            btnMenuToggle.setContentDescription(getString(R.string.menu_fechar));
-        }
-        drawerPanel.abrir(1f);
+        // O teto de largura e aplicado na mesma passada de layout, antes do deslize.
+        // Visibilidade, scrim acessivel e rotulo ficam com o painel (callback aoAbrir).
+        drawerPanel.abrir(1f, new Runnable() {
+            @Override
+            public void run() {
+                aplicarLimiteDeLarguraDaGaveta();
+            }
+        });
         drawerPanel.requestFocus();
     }
 
