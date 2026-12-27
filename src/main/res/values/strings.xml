@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CaraCore PDV - Envio SMS</string>
+    <string name="app_name">Gasparzinho</string>
 
     <!-- Marca (header) -->
-    <string name="config_marca_titulo">CaraCore PDV</string>
+    <string name="config_marca_titulo">Gasparzinho</string>
     <string name="config_marca_subtitulo">Envio SMS</string>
     <string name="config_marca_slogan">Painel de controle</string>
 
