@@ -61,7 +61,20 @@
     <string name="config_secao_gateway">Gateway Wi‑Fi (PDV na mesma rede)</string>
     <string name="config_gateway_hint">Chave compartilhada (Base64) — mesma do PDV</string>
     <string name="config_gateway_btn">Salvar e iniciar gateway</string>
-    <string name="config_setup_qr_btn">Configurar com QR Code</string>
+    <string name="config_setup_qr_btn">Ler QR do Gaspar</string>
+
+    <!-- Pareamento na primeira dobra -->
+    <string name="config_secao_pareamento">Ligar ao computador</string>
+    <string name="config_qr_ajuda">Abra o Gaspar no computador, mostre o QR na tela e leia aqui com a câmera. Nada é enviado para fora da loja.</string>
+    <string name="config_vinculo_ativo">Ligado a um computador. Este celular já recebe os pedidos dele.</string>
+    <string name="config_vinculo_inativo">Nenhum computador ligado ainda. Toque em Ler QR do Gaspar.</string>
+    <string name="config_btn_parear_manual">Parear manualmente</string>
+    <string name="config_btn_parear_manual_fechar">Esconder pareamento manual</string>
+    <string name="config_manual_ajuda">Só se a câmera não funcionar: cole a chave do computador e toque em Salvar e iniciar gateway.</string>
+    <string name="config_btn_desvincular">Desligar o computador</string>
+    <string name="config_desvinculado">Computador desligado. Para religar, leia o QR de novo.</string>
+    <string name="config_btn_opcoes_tecnicas">Opções técnicas</string>
+    <string name="config_btn_opcoes_tecnicas_fechar">Esconder opções técnicas</string>
     <!-- Setup por QR -->
     <string name="setup_scan_prompt">Aponte para o QR Code na tela do PDV</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>

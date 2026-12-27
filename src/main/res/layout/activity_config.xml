@@ -72,12 +72,100 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Controle: ponte de SMS -->
+            <!-- Pareamento por QR: o caminho principal -->
             <TextView
                 style="@style/SectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
+                android:text="@string/config_secao_pareamento" />
+
+            <LinearLayout
+                android:id="@+id/cardPareamento"
+                style="@style/Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/textVinculoStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:text="@string/config_vinculo_inativo" />
+
+                <TextView
+                    style="@style/HintText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_qr_ajuda"
+                    android:layout_marginTop="6dp" />
+
+                <Button
+                    android:id="@+id/btnSetupQr"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_setup_qr_btn"
+                    android:layout_marginTop="12dp" />
+
+                <Button
+                    android:id="@+id/btnDesvincular"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_btn_desvincular"
+                    android:textSize="13sp"
+                    android:textColor="@color/text_secondary"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:layout_marginTop="4dp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnParearManualToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/config_btn_parear_manual"
+                    android:textSize="13sp"
+                    android:textColor="@color/text_secondary"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/cardParearManual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/HintText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_manual_ajuda"
+                        android:layout_marginTop="6dp" />
+
+                    <EditText
+                        android:id="@+id/editGatewaySecret"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/config_gateway_hint"
+                        android:inputType="textMultiLine"
+                        android:minLines="2" />
+
+                    <Button
+                        android:id="@+id/btnGatewayStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_gateway_btn"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Controle: ponte de SMS -->
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/config_secao_controle" />
 
             <LinearLayout
@@ -250,150 +338,161 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Licença Premium -->
-            <TextView
-                style="@style/SectionTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/config_secao_licenca" />
-
-            <LinearLayout
-                android:id="@+id/cardStatusLicenca"
-                style="@style/Card"
+            <!-- Opções técnicas: escondidas por padrão -->
+            <Button
+                android:id="@+id/btnOpcoesTecnicasToggle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/textStatusLicenca"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:text="@string/config_licenca_inativa" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_licenca_chave_label"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_primary"
-                    android:layout_marginTop="12dp" />
-
-                <TextView
-                    style="@style/HintText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_licenca_chave_ajuda"
-                    android:layout_marginTop="4dp" />
-
-                <EditText
-                    android:id="@+id/editChaveLicenca"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:hint="@string/config_licenca_chave_hint"
-                    android:importantForAutofill="no"
-                    android:layout_marginTop="8dp" />
-
-                <Button
-                    android:id="@+id/btnSalvarChave"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_licenca_chave_salvar"
-                    android:layout_marginTop="6dp" />
-
-                <Button
-                    android:id="@+id/btnVerificarUsb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_btn_verificar_usb"
-                    android:layout_marginTop="6dp" />
-            </LinearLayout>
-
-            <!-- Gateway Wi-Fi (pareamento) -->
-            <TextView
-                style="@style/SectionTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/config_secao_gateway" />
+                android:text="@string/config_btn_opcoes_tecnicas"
+                android:textSize="13sp"
+                android:textColor="@color/text_secondary"
+                android:background="?android:attr/selectableItemBackground"
+                android:layout_marginTop="16dp" />
 
             <LinearLayout
-                style="@style/Card"
+                android:id="@+id/cardTecnicas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                <EditText
-                    android:id="@+id/editGatewaySecret"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/config_gateway_hint"
-                    android:inputType="textMultiLine"
-                    android:minLines="2" />
-
-                <Button
-                    android:id="@+id/btnGatewayStart"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_gateway_btn"
-                    android:layout_marginTop="6dp" />
-
-                <Button
-                    android:id="@+id/btnSetupQr"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_setup_qr_btn"
-                    android:layout_marginTop="6dp"
-                    style="?android:attr/buttonBarButtonStyle" />
-            </LinearLayout>
-
-            <!-- Backup do banco de dados -->
-            <TextView
-                style="@style/SectionTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/config_secao_backup" />
-
-            <LinearLayout
-                style="@style/Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
+                <!-- Licença Premium -->
                 <TextView
-                    android:id="@+id/textStatusBackupCard"
+                    style="@style/SectionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/text_primary"
-                    android:text="@string/config_backup_status_nenhum" />
+                    android:text="@string/config_secao_licenca" />
 
+                <LinearLayout
+                    android:id="@+id/cardStatusLicenca"
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/textStatusLicenca"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:text="@string/config_licenca_inativa" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_licenca_chave_label"
+                        android:textSize="14sp"
+                        android:textColor="@color/text_primary"
+                        android:layout_marginTop="12dp" />
+
+                    <TextView
+                        style="@style/HintText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_licenca_chave_ajuda"
+                        android:layout_marginTop="4dp" />
+
+                    <EditText
+                        android:id="@+id/editChaveLicenca"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:hint="@string/config_licenca_chave_hint"
+                        android:importantForAutofill="no"
+                        android:layout_marginTop="8dp" />
+
+                    <Button
+                        android:id="@+id/btnSalvarChave"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_licenca_chave_salvar"
+                        android:layout_marginTop="6dp" />
+
+                    <Button
+                        android:id="@+id/btnVerificarUsb"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_btn_verificar_usb"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+
+                <!-- Gateway Wi-Fi (entrada manual avancada) -->
                 <TextView
-                    android:id="@+id/textDataHoraBackupCard"
+                    style="@style/SectionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/config_backup_data_hora_nd" />
+                    android:text="@string/config_secao_gateway" />
 
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <EditText
+                        android:id="@+id/editGatewaySecretTech"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/config_gateway_hint"
+                        android:inputType="textMultiLine"
+                        android:minLines="2" />
+
+                    <Button
+                        android:id="@+id/btnGatewayStartTech"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_gateway_btn"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+
+                <!-- Backup do banco de dados -->
                 <TextView
-                    android:id="@+id/textBackupToken"
-                    android:layout_width="match_parent"
+                    style="@style/SectionTitle"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="13sp"
-                    android:textColor="@color/text_hint"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/config_backup_token_nenhum" />
+                    android:text="@string/config_secao_backup" />
 
-                <Button
-                    android:id="@+id/btnCopiarToken"
+                <LinearLayout
+                    style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/config_backup_token_copiar"
-                    android:layout_marginTop="6dp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/textStatusBackupCard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary"
+                        android:text="@string/config_backup_status_nenhum" />
+
+                    <TextView
+                        android:id="@+id/textDataHoraBackupCard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:textColor="@color/text_secondary"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/config_backup_data_hora_nd" />
+
+                    <TextView
+                        android:id="@+id/textBackupToken"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_hint"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/config_backup_token_nenhum" />
+
+                    <Button
+                        android:id="@+id/btnCopiarToken"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/config_backup_token_copiar"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
             </LinearLayout>
 
             <View

@@ -67,7 +67,7 @@ public class QrSetupLivreTest {
         int fim = strings.indexOf("</string>", inicio);
         String valor = strings.substring(inicio + "<string name=\"config_setup_qr_btn\">".length(), fim);
         assertFalse("a entrada do QR nao pode ter barra premium: " + valor, valor.contains("Premium"));
-        assertTrue("o botao ainda diz que e por QR Code: " + valor, valor.contains("QR Code"));
+        assertTrue("o botao ainda diz que e por QR: " + valor, valor.contains("QR"));
     }
 
     private static String ler(String relativo) throws Exception {

@@ -9,16 +9,21 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
  * Painel administrativo CaraCore PDV - Envio SMS.
- * Ativa ou pausa o envio de SMS; exibe status da licença Premium e verifica conexão USB.
- * Componente do Enlace de Contingência (operação sem internet) do CaraCore-PDV.
+ * Primeira dobra: o CTA de leitura do QR do Gaspar desktop e o estado do vinculo.
+ * Informacoes tecnicas (licenca, token de backup, porta do gateway) ficam atras
+ * de um botao discreto, escondidas por padrao.
+ * Ativa ou pausa o envio de SMS e verifica conexao USB.
+ * Componente do Enlace de Contingencia (operacao sem internet) do CaraCore-PDV.
  */
 public class ConfigActivity extends Activity {
 
@@ -31,6 +36,12 @@ public class ConfigActivity extends Activity {
     private TextView textStatusLicenca;
     private TextView textStatusBackupCard;
     private TextView textDataHoraBackupCard;
+    private TextView textVinculoStatus;
+    private Button btnDesvincular;
+    private LinearLayout cardParearManual;
+    private Button btnParearManualToggle;
+    private LinearLayout cardTecnicas;
+    private Button btnOpcoesTecnicasToggle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +55,12 @@ public class ConfigActivity extends Activity {
             textStatusLicenca = findViewById(R.id.textStatusLicenca);
             textStatusBackupCard = findViewById(R.id.textStatusBackupCard);
             textDataHoraBackupCard = findViewById(R.id.textDataHoraBackupCard);
+            textVinculoStatus = findViewById(R.id.textVinculoStatus);
+            btnDesvincular = findViewById(R.id.btnDesvincular);
+            cardParearManual = findViewById(R.id.cardParearManual);
+            btnParearManualToggle = findViewById(R.id.btnParearManualToggle);
+            cardTecnicas = findViewById(R.id.cardTecnicas);
+            btnOpcoesTecnicasToggle = findViewById(R.id.btnOpcoesTecnicasToggle);
 
             solicitarPermissoesSms();
             if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
@@ -54,6 +71,7 @@ public class ConfigActivity extends Activity {
             atualizarStatus();
             atualizarStatusLicenca();
             atualizarStatusBackup();
+            atualizarVinculo();
 
             switchAtivo.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 prefs.setAtivo(isChecked);
@@ -82,11 +100,31 @@ public class ConfigActivity extends Activity {
                         startService(new Intent(ConfigActivity.this, GatewayListenerService.class));
                         Toast.makeText(ConfigActivity.this, "Gateway iniciado. PDV na mesma rede Wi‑Fi pode enviar comandos.", Toast.LENGTH_SHORT).show();
                     }
+                    atualizarVinculo();
                 });
             }
             Button btnSetupQr = findViewById(R.id.btnSetupQr);
             if (btnSetupQr != null) {
                 btnSetupQr.setOnClickListener(v -> startActivity(new Intent(ConfigActivity.this, ScanSetupActivity.class)));
+            }
+            if (btnDesvincular != null) {
+                btnDesvincular.setOnClickListener(v -> desvincularComputador());
+            }
+            if (btnParearManualToggle != null && cardParearManual != null) {
+                btnParearManualToggle.setOnClickListener(v -> {
+                    boolean abrir = cardParearManual.getVisibility() != View.VISIBLE;
+                    cardParearManual.setVisibility(abrir ? View.VISIBLE : View.GONE);
+                    btnParearManualToggle.setText(getString(abrir
+                            ? R.string.config_btn_parear_manual_fechar : R.string.config_btn_parear_manual));
+                });
+            }
+            if (btnOpcoesTecnicasToggle != null && cardTecnicas != null) {
+                btnOpcoesTecnicasToggle.setOnClickListener(v -> {
+                    boolean abrir = cardTecnicas.getVisibility() != View.VISIBLE;
+                    cardTecnicas.setVisibility(abrir ? View.VISIBLE : View.GONE);
+                    btnOpcoesTecnicasToggle.setText(getString(abrir
+                            ? R.string.config_btn_opcoes_tecnicas_fechar : R.string.config_btn_opcoes_tecnicas));
+                });
             }
             Button btnWifiManage = findViewById(R.id.btnWifiManage);
             if (btnWifiManage != null) {
@@ -153,6 +191,7 @@ public class ConfigActivity extends Activity {
         if (prefs.getGatewaySharedSecret() != null && !prefs.getGatewaySharedSecret().isEmpty()) {
             startService(new Intent(this, GatewayListenerService.class));
         }
+        atualizarVinculo();
     }
 
     @Override
@@ -285,6 +324,41 @@ public class ConfigActivity extends Activity {
         } else {
             textWifiRede.setText(getString(R.string.config_wifi_rede_guardada, ssid));
         }
+    }
+
+    /** Estado do vinculo na primeira dobra: ligado/Desligado + refazer ou desvincular. */
+    private void atualizarVinculo() {
+        String secret = prefs.getGatewaySharedSecret();
+        boolean vinculado = secret != null && !secret.isEmpty();
+        if (textVinculoStatus != null) {
+            textVinculoStatus.setText(vinculado
+                    ? R.string.config_vinculo_ativo : R.string.config_vinculo_inativo);
+            textVinculoStatus.setTextColor(getResources().getColor(
+                    vinculado ? R.color.status_on : R.color.text_primary, getTheme()));
+        }
+        if (btnDesvincular != null) {
+            btnDesvincular.setVisibility(vinculado ? View.VISIBLE : View.GONE);
+        }
+        EditText editTech = findViewById(R.id.editGatewaySecretTech);
+        if (editTech != null && secret != null) {
+            editTech.setText(secret);
+        }
+    }
+
+    private void desvincularComputador() {
+        prefs.setGatewaySharedSecret(null);
+        stopService(new Intent(this, GatewayListenerService.class));
+        EditText editManual = findViewById(R.id.editGatewaySecret);
+        if (editManual != null) {
+            editManual.setText("");
+        }
+        EditText editTech = findViewById(R.id.editGatewaySecretTech);
+        if (editTech != null) {
+            editTech.setText("");
+        }
+        atualizarVinculo();
+        Toast.makeText(this, R.string.config_desvinculado, Toast.LENGTH_LONG).show();
+        PdvSmsLogger.i("Config.desvincular", "Vinculo com o computador removido deste celular.");
     }
 
     private void atualizarStatusConfirmacao() {
