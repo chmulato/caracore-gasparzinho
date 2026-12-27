@@ -13,6 +13,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -42,6 +43,12 @@ public class ConfigActivity extends Activity {
     private Button btnParearManualToggle;
     private LinearLayout cardTecnicas;
     private Button btnOpcoesTecnicasToggle;
+    private View btnMenuToggle;
+    private View btnMenuClose;
+    private View drawerScrim;
+    private LinearLayout drawerPanel;
+    private TextView drawerStatus;
+    private ScrollView configScroll;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,7 +67,13 @@ public class ConfigActivity extends Activity {
             cardParearManual = findViewById(R.id.cardParearManual);
             btnParearManualToggle = findViewById(R.id.btnParearManualToggle);
             cardTecnicas = findViewById(R.id.cardTecnicas);
-            btnOpcoesTecnicasToggle = findViewById(R.id.btnOpcoesTecnicasToggle);
+            btnOpcoesTecnicasToggle = findViewById(R.id.btnOpcoesTecnicasToggleVisible);
+            btnMenuToggle = findViewById(R.id.btnMenuToggle);
+            btnMenuClose = findViewById(R.id.btnMenuClose);
+            drawerScrim = findViewById(R.id.drawerScrim);
+            drawerPanel = findViewById(R.id.drawerPanel);
+            drawerStatus = findViewById(R.id.drawerStatus);
+            configScroll = findViewById(R.id.configScroll);
 
             solicitarPermissoesSms();
             if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
@@ -124,6 +137,66 @@ public class ConfigActivity extends Activity {
                     cardTecnicas.setVisibility(abrir ? View.VISIBLE : View.GONE);
                     btnOpcoesTecnicasToggle.setText(getString(abrir
                             ? R.string.config_btn_opcoes_tecnicas_fechar : R.string.config_btn_opcoes_tecnicas));
+                });
+            }
+
+            // Gaveta: abrir, fechar, tocar fora, voltar, e cada rota secundaria.
+            if (btnMenuToggle != null) {
+                btnMenuToggle.setOnClickListener(v -> {
+                    if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+                        fecharGaveta();
+                    } else {
+                        abrirGaveta();
+                    }
+                });
+            }
+            if (btnMenuClose != null) {
+                btnMenuClose.setOnClickListener(v -> fecharGaveta());
+            }
+            if (drawerScrim != null) {
+                drawerScrim.setOnClickListener(v -> fecharGaveta());
+            }
+            if (drawerPanel != null) {
+                drawerPanel.setFocusableInTouchMode(true);
+            }
+            View itemVinculo = findViewById(R.id.menuItemVinculo);
+            if (itemVinculo != null) {
+                itemVinculo.setOnClickListener(v -> {
+                    fecharGaveta();
+                    Toast.makeText(ConfigActivity.this, textoVinculoAtual(), Toast.LENGTH_LONG).show();
+                });
+            }
+            View itemParear = findViewById(R.id.menuItemParearManual);
+            if (itemParear != null) {
+                itemParear.setOnClickListener(v -> {
+                    fecharGaveta();
+                    abrirPareamentoManual();
+                });
+            }
+            View itemDiagnostico = findViewById(R.id.menuItemDiagnostico);
+            if (itemDiagnostico != null) {
+                itemDiagnostico.setOnClickListener(v -> {
+                    fecharGaveta();
+                    mostrarDiagnostico();
+                });
+            }
+            View itemTecnicas = findViewById(R.id.menuItemOpcoesTecnicas);
+            if (itemTecnicas != null) {
+                itemTecnicas.setOnClickListener(v -> {
+                    fecharGaveta();
+                    Button gancho = findViewById(R.id.btnOpcoesTecnicasToggle);
+                    if (gancho != null) {
+                        gancho.performClick();
+                    } else if (btnOpcoesTecnicasToggle != null) {
+                        btnOpcoesTecnicasToggle.performClick();
+                    }
+                });
+            }
+            View itemAjuda = findViewById(R.id.menuItemAjuda);
+            if (itemAjuda != null) {
+                itemAjuda.setOnClickListener(v -> {
+                    fecharGaveta();
+                    Toast.makeText(ConfigActivity.this, R.string.config_ajuda_desc, Toast.LENGTH_LONG).show();
                 });
             }
             Button btnWifiManage = findViewById(R.id.btnWifiManage);
@@ -339,6 +412,9 @@ public class ConfigActivity extends Activity {
         if (btnDesvincular != null) {
             btnDesvincular.setVisibility(vinculado ? View.VISIBLE : View.GONE);
         }
+        if (drawerStatus != null) {
+            drawerStatus.setText(textoVinculoAtual());
+        }
         EditText editTech = findViewById(R.id.editGatewaySecretTech);
         if (editTech != null && secret != null) {
             editTech.setText(secret);
@@ -358,7 +434,87 @@ public class ConfigActivity extends Activity {
         }
         atualizarVinculo();
         Toast.makeText(this, R.string.config_desvinculado, Toast.LENGTH_LONG).show();
-        PdvSmsLogger.i("Config.desvincular", "Vinculo com o computador removido deste celular.");
+        PdvSmsLogger.i("Config.desvincular", "Vínculo com o computador removido deste celular.");
+    }
+
+    private String textoVinculoAtual() {
+        String secret = prefs.getGatewaySharedSecret();
+        return (secret != null && !secret.isEmpty())
+                ? getString(R.string.config_vinculo_ativo) : getString(R.string.config_vinculo_inativo);
+    }
+
+    private void abrirGaveta() {
+        if (drawerPanel == null) return;
+        if (drawerStatus != null) {
+            drawerStatus.setText(textoVinculoAtual());
+        }
+        drawerPanel.setVisibility(View.VISIBLE);
+        if (drawerScrim != null) {
+            drawerScrim.setVisibility(View.VISIBLE);
+        }
+        if (btnMenuToggle != null) {
+            btnMenuToggle.setContentDescription(getString(R.string.menu_fechar));
+        }
+        drawerPanel.requestFocus();
+    }
+
+    private void fecharGaveta() {
+        if (drawerPanel != null) {
+            drawerPanel.setVisibility(View.GONE);
+        }
+        if (drawerScrim != null) {
+            drawerScrim.setVisibility(View.GONE);
+        }
+        if (btnMenuToggle != null) {
+            btnMenuToggle.setContentDescription(getString(R.string.menu_abrir));
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+            fecharGaveta();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /** Rota secundaria: revela o cartao manual e leva a tela ate ele. */
+    private void abrirPareamentoManual() {
+        if (cardParearManual != null) {
+            cardParearManual.setVisibility(View.VISIBLE);
+            if (btnParearManualToggle != null) {
+                btnParearManualToggle.setText(getString(R.string.config_btn_parear_manual_fechar));
+            }
+            if (configScroll != null) {
+                configScroll.post(() -> configScroll.smoothScrollTo(0, cardParearManual.getTop()));
+            }
+        }
+    }
+
+    /** Retrato do estado em frases de leigo, sem token nem chave na tela. */
+    private void mostrarDiagnostico() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(textoVinculoAtual()).append("\n");
+        sb.append(getString(prefs.isAtivo() ? R.string.diag_sms_on : R.string.diag_sms_off)).append("\n");
+        sb.append(getString(prefs.isConfirmacaoAtiva()
+                ? R.string.diag_confirmacao_on : R.string.diag_confirmacao_off)).append("\n");
+        String ssid = WifiCredentialStore.ssid(this);
+        sb.append("Wi‑Fi da loja: ").append(ssid != null ? ssid : "nenhuma rede guardada").append("\n");
+        String ts = prefs.getLastBackupTimestamp();
+        if (ts == null || ts.isEmpty()) {
+            sb.append("Backup: nenhum recebido pela USB.");
+        } else {
+            sb.append("Backup: ultimo em ").append(ts)
+                    .append(" (").append(prefs.getLastBackupStatus()).append(").");
+        }
+        sb.append("\n").append(getString(prefs.isLicencaValida()
+                ? R.string.diag_licenca_on : R.string.diag_licenca_off));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.menu_item_diagnostico)
+                .setMessage(sb.toString())
+                .setPositiveButton(R.string.confirm_fechar, null)
+                .show();
     }
 
     private void atualizarStatusConfirmacao() {

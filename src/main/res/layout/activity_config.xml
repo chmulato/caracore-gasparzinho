@@ -1,9 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/app_background">
+
+    <!-- Coluna principal: barra, cabecalho da marca e conteudo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+    <!-- Barra superior com o menu -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@color/brand_primary_dark"
+        android:paddingStart="4dp"
+        android:paddingEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/btnMenuToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:padding="12dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:src="@drawable/ic_menu"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/menu_abrir" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/menu_titulo"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/brand_header_text"
+            android:singleLine="true"
+            android:ellipsize="end" />
+    </LinearLayout>
+
 
     <!-- Cabeçalho com a identidade do Gaspar -->
     <LinearLayout
@@ -60,6 +100,7 @@
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/configScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -338,9 +379,47 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Opções técnicas: escondidas por padrão -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/panel_divider"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Precisa de ajuda? -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/config_ajuda_titulo"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/BodyText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/config_ajuda_desc"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/textVersao"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textSize="12sp"
+                android:textColor="@color/text_hint" />
+            <!-- Gancho oculto: a gaveta aciona este botao para abrir as
+                 opcoes tecnicas; ele nao aparece na tela -->
             <Button
                 android:id="@+id/btnOpcoesTecnicasToggle"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:text="@string/config_btn_opcoes_tecnicas"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnOpcoesTecnicasToggleVisible"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/config_btn_opcoes_tecnicas"
@@ -348,6 +427,8 @@
                 android:textColor="@color/text_secondary"
                 android:background="?android:attr/selectableItemBackground"
                 android:layout_marginTop="16dp" />
+
+            <!-- Opções técnicas: escondidas por padrão -->
 
             <LinearLayout
                 android:id="@+id/cardTecnicas"
@@ -495,36 +576,147 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/panel_divider"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="20dp" />
-
-            <!-- Precisa de ajuda? -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/config_ajuda_titulo"
-                android:textSize="16sp"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
-
-            <TextView
-                style="@style/BodyText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/config_ajuda_desc"
-                android:layout_marginTop="8dp" />
-
-            <TextView
-                android:id="@+id/textVersao"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textSize="12sp"
-                android:textColor="@color/text_hint" />
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+
+    <!-- Gaveta: toca fora para fechar -->
+    <View
+        android:id="@+id/drawerScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone" />
+
+    <!-- Menu lateral com as rotas secundarias -->
+    <LinearLayout
+        android:id="@+id/drawerPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:minWidth="264dp"
+        android:maxWidth="320dp"
+        android:layout_gravity="start"
+        android:background="@color/panel_card_background"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@color/brand_primary_dark"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/menu_titulo"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/brand_header_text"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <ImageButton
+                android:id="@+id/btnMenuClose"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:padding="12dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:src="@drawable/ic_menu"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/menu_fechar" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/drawerStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp"
+            android:textSize="13sp"
+            android:textColor="@color/text_hint"
+            android:text="@string/config_vinculo_inativo" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="12dp">
+
+                <Button
+                    android:id="@+id/menuItemVinculo"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:text="@string/menu_item_vinculo" />
+
+                <Button
+                    android:id="@+id/menuItemParearManual"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:text="@string/menu_item_parear_manual" />
+
+                <Button
+                    android:id="@+id/menuItemDiagnostico"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:text="@string/menu_item_diagnostico" />
+
+                <Button
+                    android:id="@+id/menuItemOpcoesTecnicas"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:text="@string/menu_item_opcoes_tecnicas" />
+
+                <Button
+                    android:id="@+id/menuItemAjuda"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:text="@string/menu_item_ajuda" />
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

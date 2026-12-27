@@ -31,10 +31,17 @@ public class CtaQrSimplesTest {
         String layout = ler(LAYOUT);
         int qr = indice(layout, "@+id/btnSetupQr");
         int controle = indice(layout, "@+id/switchAtivo");
-        int backup = indice(layout, "@+id/btnOpcoesTecnicasToggle");
+        int ajuda = indice(layout, "Precisa de ajuda");
+        int token = indice(layout, "@+id/textBackupToken");
+        int toggle = indice(layout, "@+id/btnOpcoesTecnicasToggle");
+        int card = indice(layout, "@+id/cardTecnicas");
         assertTrue("o botao de QR continua na tela", qr > 0);
         assertTrue("o QR vem antes do interruptor de controle (primeira dobra)", qr < controle);
-        assertTrue("o QR vem antes das opcoes tecnicas", qr < backup);
+        assertTrue("o token cru do backup nao pode ficar antes da ajuda", token > ajuda);
+        assertTrue("o botao visivel de opcoes tecnicas fica no fim da lista, atras da ajuda",
+                layout.indexOf("@+id/btnOpcoesTecnicasToggleVisible") > ajuda);
+        assertTrue("a ancora oculta existe para a gaveta", toggle > qr);
+        assertTrue("as opcoes tecnicas nascem escondidas", card > toggle);
         String bloco = trechoAte(layout, qr, "/>", "</Button>");
         assertFalse("o CTA nao pode nascer escondido", bloco.contains("visibility=\"gone\""));
         assertFalse("o CTA nao pode virar botao de barra discreto",
@@ -76,18 +83,22 @@ public class CtaQrSimplesTest {
     @Test
     public void ruidoTecnicoFicaNasOpcoesTecnicas() throws Exception {
         String layout = ler(LAYOUT);
-        int toggle = indice(layout, "@+id/btnOpcoesTecnicasToggle");
         int card = indice(layout, "@+id/cardTecnicas");
+        assertTrue("existe o bloco de opcoes tecnicas", card > 0);
         String abertura = trechoAte(layout, card, ">");
         assertTrue("as opcoes tecnicas nascem escondidas", abertura.contains("visibility=\"gone\""));
+        int ultimoAbre = layout.lastIndexOf("<LinearLayout");
+        int fecha = ultimoAbre > card ? layout.indexOf("</LinearLayout>", ultimoAbre) : -1;
+        assertTrue("o card tecnico tem de fechar", fecha > card);
         String[] idsTecnicos = {
             "@+id/textBackupToken", "@+id/btnCopiarToken",
             "@+id/editGatewaySecretTech", "@+id/cardStatusLicenca", "@+id/btnVerificarUsb"
         };
         for (String id : idsTecnicos) {
             int lugar = indice(layout, id);
-            assertTrue(id + " continua existindo", lugar > 0);
-            assertTrue(id + " tem de ficar depois do botao de opcoes tecnicas", lugar > toggle);
+            assertTrue(id + " continua existindo", lugar > card);
+            assertTrue(id + " tem de morar dentro do bloco escondido (ate " + fecha + ")",
+                    lugar < fecha);
         }
         int qr = indice(layout, "@+id/btnSetupQr");
         int token = indice(layout, "@+id/textBackupToken");

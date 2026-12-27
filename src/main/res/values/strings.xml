@@ -75,6 +75,24 @@
     <string name="config_desvinculado">Computador desligado. Para religar, leia o QR de novo.</string>
     <string name="config_btn_opcoes_tecnicas">Opções técnicas</string>
     <string name="config_btn_opcoes_tecnicas_fechar">Esconder opções técnicas</string>
+
+    <!-- Menu gaveta -->
+    <string name="menu_abrir">Abrir menu</string>
+    <string name="menu_fechar">Fechar menu</string>
+    <string name="menu_titulo">Painel do Gasparzinho</string>
+    <string name="menu_item_vinculo">Status do vínculo</string>
+    <string name="menu_item_parear_manual">Parear manualmente</string>
+    <string name="menu_item_diagnostico">Status e diagnóstico</string>
+    <string name="menu_item_opcoes_tecnicas">Opções técnicas</string>
+    <string name="menu_item_ajuda">Ajuda</string>
+    <string name="diag_vinculo_ativo">Computador: ligado a este celular.</string>
+    <string name="diag_vinculo_inativo">Computador: nenhum ligado ainda.</string>
+    <string name="diag_sms_on">Envio de SMS: ligado.</string>
+    <string name="diag_sms_off">Envio de SMS: pausado.</string>
+    <string name="diag_confirmacao_on">Confirmações: ativas.</string>
+    <string name="diag_confirmacao_off">Confirmações: desligadas.</string>
+    <string name="diag_licenca_on">Licença informada pelo computador: ativa.</string>
+    <string name="diag_licenca_off">Licença informada pelo computador: inativa.</string>
     <!-- Setup por QR -->
     <string name="setup_scan_prompt">Aponte para o QR Code na tela do PDV</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>
