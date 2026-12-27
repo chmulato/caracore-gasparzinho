@@ -1,7 +1,7 @@
 package br.com.caracore.pdv.sms;
 
 /**
- * Payload decodificado do QR de setup Premium+.
+ * Payload decodificado do QR de setup.
  * Formato: CARACORE-SETUP|ip|porta|chaveBase64|token|licenca
  */
 public final class SetupPayload {
