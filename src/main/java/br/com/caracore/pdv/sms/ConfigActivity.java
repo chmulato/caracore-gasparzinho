@@ -308,6 +308,22 @@ public class ConfigActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        // Janela morrendo: nenhuma animacao, transform ou callback da gaveta pode
+        // sobreviver ao detach (onViewDetachedFromWindow nao roda em todo encerramento).
+        if (drawerPanel != null) {
+            drawerPanel.cancelarAnimacoes();
+            drawerPanel.setTranslationX(0f);
+        }
+        if (drawerScrim != null) {
+            drawerScrim.animate().cancel();
+            drawerScrim.animate().setListener(null);
+            drawerScrim.setAlpha(1f);
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_SMS) {

@@ -72,8 +72,11 @@ public class MenuGavetaTest {
         assertTrue("a abertura do painel declara o id da gaveta", abertura.contains("drawerPanel"));
         assertFalse("a gaveta nao pode nascer com largura de tela cheia",
                 abertura.contains("layout_width=\"match_parent\""));
-        assertTrue("a camada scrim existe separada, clicavel e escondida por padrao",
-                trechoAte(layout, indice(layout, "@+id/drawerScrim"), ">").contains("clickable=\"true\""));
+        String fatiaScrim = trechoAte(layout, indice(layout, "@+id/drawerScrim"), ">");
+        assertTrue("a camada scrim existe separada e clicavel",
+                fatiaScrim.contains("clickable=\"true\""));
+        assertTrue("o scrim nasce escondido (so o abrir do painel pode devolve-lo)",
+                fatiaScrim.contains("visibility=\"gone\""));
         String janela = ler(JANELA);
         assertTrue("a janela limita a largura da gaveta em pixels",
                 janela.contains("private void aplicarLimiteDeLarguraDaGaveta()"));
@@ -110,6 +113,13 @@ public class MenuGavetaTest {
                         .contains("animate().setListener(null)"));
         String janela = ler(JANELA);
         assertTrue("a janela vincula o scrim ao painel", janela.contains("vincularScrim("));
+        int destroy = indice(janela, "protected void onDestroy()");
+        assertTrue("a janela tem limpeza explicita em onDestroy", destroy > 0);
+        String corpoDestroy = trechoAte(janela, destroy, "onRequestPermissionsResult");
+        assertTrue("onDestroy cancela as animacoes da gaveta",
+                corpoDestroy.contains("cancelarAnimacoes()"));
+        assertTrue("onDestroy devolve o scrim ao estado de repouso",
+                corpoDestroy.contains("setAlpha(1f)"));
         assertTrue("desanexar (rotacao/janela morrendo) cancela as animacoes",
                 janela.contains("onViewDetachedFromWindow") && janela.contains("cancelarAnimacoes()"));
         assertTrue("a rotacao recomputa o teto sem deixar scrim travado",
@@ -202,38 +212,60 @@ public class MenuGavetaTest {
     }
 
     /**
-     * Guarda comportamental do ciclo abrir - fechar animado - reabrir. O modelo abaixo
-     * replica a semantica do ViewPropertyAnimator (listener persiste entre corridas ate
-     * setListener(null); withEndAction e substituido por corrida e roda mesmo quando a
-     * animacao e cancelada) sobre as constantes e transicoes de estado do
-     * GavetaDragHelper, que e uma View e nao pode nascer em teste JVM puro. Sem o token
-     * de geracao do fecho, a corrida antiga fechava a gaveta reaberta - a regressao
-     * provada pelo Validator em eb79ff4 (X, scrim, arraste e voltar eram o mesmo caminho).
+     * Guarda comportamental do ciclo abrir - fechar animado - reabrir, uma rota
+     * verdadeira por origem do fechamento. O modelo abaixo replica a semantica do
+     * ViewPropertyAnimator (listener persiste entre corridas ate setListener(null);
+     * withEndAction e substituido por corrida e roda mesmo quando a animacao e
+     * cancelada) sobre as constantes e transicoes de estado do GavetaDragHelper,
+     * que e uma View e nao pode nascer em teste JVM puro. O painel E o scrim sao
+     * modelados a parte: um toque no scrim so chega a quem esta VISIBLE, e o
+     * bloqueio provado pelo Validator em f24f71b foi justamente o abrir que tinha
+     * perdido o setVisibility(VISIBLE) do scrim.
      */
     @Test
-    public void cicloAbrirFecharReabrirNaoReacendeFechamentoVelho() {
-        for (int origem = 0; origem < 4; origem++) {
-            String de = new String[] {"X", "scrim", "arraste", "voltar"}[origem];
-            CenarioGaveta c = new CenarioGaveta();
-            c.abrir();
-            c.terminarAnimacao();
-            assertTrue(de + ": gaveta abriu", c.visivel && c.translationX == 0f);
+    public void rotaXFechaEabreSemReacenderFechamentoVelho() {
+        // btnMenuClose mora dentro do painel: o toque so chega com o painel visivel.
+        cicloDeRota("X", c -> {
+            if (!c.visivel) {
+                return false;
+            }
             c.fechar();
-            c.terminarAnimacao();
-            assertTrue(de + ": fechamento animado escondeu", !c.visivel && c.translationX == 0f);
-            assertEquals(de + ": um fechamento por origem", 1, c.fechos);
-            c.abrir();
-            c.terminarAnimacao();
-            assertTrue(de + ": reabrir nao pode ser fechado por callback velho",
-                    c.visivel && c.translationX == 0f);
-            assertEquals(de + ": nenhum fecho extra de ciclo antigo", 1, c.fechos);
+            return true;
+        });
+    }
+
+    @Test
+    public void rotaScrimFechaEabreSemReacenderFechamentoVelho() {
+        // Toque fora: o scrim e uma View separada; GONE nao recebe clique nem foco.
+        cicloDeRota("scrim", c -> {
+            if (!c.scrimVisivel || !c.scrimClicavel) {
+                return false;
+            }
             c.fechar();
-            c.abrir();
-            c.terminarAnimacao();
-            assertTrue(de + ": fechar no meio e reabrir termina aberta",
-                    c.visivel && c.translationX == 0f);
-            assertEquals(de + ": fechar interrompido nao escondeu", 1, c.fechos);
-        }
+            return true;
+        });
+    }
+
+    @Test
+    public void rotaArrasteFechaEabreSemReacenderFechamentoVelho() {
+        // Drag-to-dismiss: curso de 80% da largura decidido pela repouso() real do helper.
+        cicloDeRota("arraste", c -> c.visivel && c.arrastarEAfasta(-80f, -300f));
+    }
+
+    @Test
+    public void rotaVoltarFechaEabreSemReacenderFechamentoVelho() {
+        // onBackPressed consulta isGavetaAberta() (painel VISIBLE) antes de delegar.
+        cicloDeRota("voltar", c -> {
+            if (!c.visivel) {
+                return false;
+            }
+            c.fechar();
+            return true;
+        });
+    }
+
+    @Test
+    public void modeloFielAsConstantesEDefesasDoHelper() {
         // O contrato do modelo bate com o do helper real.
         assertEquals(GavetaDragHelper.ESTADO_FECHADA, CenarioGaveta.FECHADA);
         assertEquals(GavetaDragHelper.ESTADO_ANIMANDO_ABERTURA, CenarioGaveta.ANIMANDO_ABERTURA);
@@ -244,12 +276,52 @@ public class MenuGavetaTest {
             String helper = ler(HELPER);
             assertTrue("fecho com token de geracao", helper.contains("fechoGeracao != meuCiclo"));
             assertTrue("listener limpo por corrida", helper.contains("setListener(null)"));
+            String abrir = trechoAte(helper, indice(helper,
+                    "public void abrir(final float alphaCheio, final Runnable antesDeDeslizar)"),
+                    "public void fechar()");
+            assertTrue("abrir devolve o scrim ao VISIVEL (toque fora vivo)",
+                    abrir.contains("scrim.setVisibility(View.VISIBLE)"));
         } catch (Exception naoAlcancavel) {
             throw new AssertionError(naoAlcancavel);
         }
     }
 
-    /** Modelo JVM do painel: mesmo estado do GavetaDragHelper, com animator falso fiel. */
+    /** Um ciclo completo por rota: abrir, fechar pela origem, reabrir, interromper. */
+    private static void cicloDeRota(String de, RotaDeFechamento rota) {
+        CenarioGaveta c = new CenarioGaveta();
+        assertFalse("a gaveta nasce escondida", c.visivel);
+        assertFalse("o scrim nasce escondido (visibility=\"gone\" no layout)", c.scrimVisivel);
+        c.abrir();
+        c.terminarAnimacao();
+        assertTrue(de + ": gaveta abriu", c.visivel && c.translationX == 0f);
+        assertTrue(de + ": scrim visivel e focavel com a gaveta aberta",
+                c.scrimVisivel && c.scrimClicavel && c.scrimFocavel);
+        assertTrue(de + ": o gesto chegou ao alvo", rota.disparar(c));
+        c.terminarAnimacao();
+        assertTrue(de + ": fechamento animado escondeu painel e scrim",
+                !c.visivel && !c.scrimVisivel && c.translationX == 0f);
+        assertFalse(de + ": scrim nao segue focavel escondido", c.scrimFocavel);
+        assertEquals(de + ": um fechamento por origem", 1, c.fechos);
+        c.abrir();
+        c.terminarAnimacao();
+        assertTrue(de + ": reabrir nao pode ser fechado por callback velho",
+                c.visivel && c.translationX == 0f);
+        assertTrue(de + ": reabrir devolveu o scrim", c.scrimVisivel && c.scrimFocavel);
+        assertEquals(de + ": nenhum fecho extra de ciclo antigo", 1, c.fechos);
+        c.fechar();
+        c.abrir();
+        c.terminarAnimacao();
+        assertTrue(de + ": fechar no meio e reabrir termina aberta",
+                c.visivel && c.translationX == 0f && c.scrimVisivel);
+        assertEquals(de + ": fechar interrompido nao escondeu", 1, c.fechos);
+    }
+
+    /** Origem real do fechamento; devolve true quando o evento alcanca o alvo. */
+    private interface RotaDeFechamento {
+        boolean disparar(CenarioGaveta gaveta);
+    }
+
+    /** Modelo JVM do painel + scrim: mesmo estado do GavetaDragHelper, animator falso fiel. */
     private static final class CenarioGaveta {
 
         static final int FECHADA = GavetaDragHelper.ESTADO_FECHADA;
@@ -262,17 +334,45 @@ public class MenuGavetaTest {
         long fechoGeracao = -1L;
         int fechos = 0;
 
-        // "View"
+        // "View" painel
         boolean visivel = false;
         float translationX = 0f;
+
+        // "View" scrim: nasce gone e nao focavel no layout; clicavel sempre (a visibilidade decide).
+        boolean scrimVisivel = false;
+        boolean scrimFocavel = false;
+        final boolean scrimClicavel = true;
+        float scrimAlpha = 1f;
 
         // ViewPropertyAnimator: listener persiste entre corridas; endAction e por corrida.
         Runnable endAction = null;
         AnimatorFalso listener = null;
         boolean animando = false;
+        boolean aberturaEmCurso = false;
 
         void abrir() {
-            alphaCheio();
+            geracao++;
+            fechoGeracao = -1L;
+            estado = ANIMANDO_ABERTURA;
+            cancelar();
+            visivel = true;
+            // Callback da janela (aoAbrir): scrim focavel/acessivel com a gaveta aberta.
+            scrimFocavel = true;
+            postAbrir();
+        }
+
+        /** Espelho do post() do helper: scrim VISIBLE + alpha 0 antes do deslize. */
+        private void postAbrir() {
+            if (estado != ANIMANDO_ABERTURA) {
+                return;
+            }
+            translationX = -100f;
+            scrimVisivel = true;
+            scrimAlpha = 0f;
+            aberturaEmCurso = true;
+            listener = null;
+            endAction = null;
+            animando = true;
         }
 
         void fechar() {
@@ -283,23 +383,18 @@ public class MenuGavetaTest {
             }
         }
 
-        private void alphaCheio() {
-            geracao++;
-            fechoGeracao = -1L;
-            estado = ANIMANDO_ABERTURA;
-            cancelar();
-            visivel = true;
-            postAbrir();
-        }
-
-        private void postAbrir() {
-            if (estado != ANIMANDO_ABERTURA) {
-                return;
+        /** Arraste horizontal decidido pela funcao pura do produto, no mesmo caminho. */
+        boolean arrastarEAfasta(float translacaoAte, float velocidadePxS) {
+            float alvo = Math.min(0f, Math.max(-100f, translacaoAte));
+            translationX = alvo;
+            scrimAlpha = Math.max(0f, 1f * (1f + alvo / 100f));
+            if (GavetaDragHelper.repouso(alvo, 100, velocidadePxS, 40f)) {
+                fechar();
+                return true;
             }
-            translationX = -100f;
-            listener = null;
-            endAction = null;
-            animando = true;
+            translationX = 0f;
+            scrimAlpha = 1f;
+            return false;
         }
 
         private void fecharAnimado() {
@@ -319,6 +414,9 @@ public class MenuGavetaTest {
                     estado = FECHADA;
                     translationX = 0f;
                     visivel = false;
+                    scrimVisivel = false;
+                    scrimFocavel = false;
+                    scrimAlpha = 1f;
                     fechos++;
                 }
             };
@@ -339,12 +437,16 @@ public class MenuGavetaTest {
             cancelar();
             translationX = 0f;
             visivel = false;
+            scrimVisivel = false;
+            scrimFocavel = false;
+            scrimAlpha = 1f;
             fechos++;
         }
 
         private void cancelar() {
             boolean rodava = animando;
             animando = false;
+            aberturaEmCurso = false;
             if (rodava && listener != null) {
                 listener.onEnd();   // cancel nao dispara onAnimationEnd; corrida nova limpa
             }
@@ -357,6 +459,10 @@ public class MenuGavetaTest {
             }
             animando = false;
             translationX = 0f;
+            if (aberturaEmCurso) {
+                aberturaEmCurso = false;
+                scrimAlpha = 1f;   // o alpha do scrim esmaece na corrida da abertura
+            }
             if (endAction != null) {
                 endAction.run();
             } else if (listener != null) {

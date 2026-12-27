@@ -149,6 +149,9 @@ public final class GavetaDragHelper extends LinearLayout {
                 setTranslationX(-(float) Math.max(getWidth(), 1));
                 if (scrim != null) {
                     scrim.animate().cancel();
+                    // Sem VISIBLE o scrim e morto: nao recebe toque nem foco, e o
+                    // fechamento por toque fora e a acessibilidade caem juntos.
+                    scrim.setVisibility(View.VISIBLE);
                     scrim.setAlpha(0f);
                     scrim.animate().alpha(alphaCheio).setDuration(240L)
                             .setInterpolator(new DecelerateInterpolator()).start();
