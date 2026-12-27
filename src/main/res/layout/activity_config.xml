@@ -580,7 +580,7 @@
     </ScrollView>
     </LinearLayout>
 
-    <!-- Gaveta: toca fora para fechar -->
+    <!-- Camada scrim: fundo escurecido, clicavel; focavel so quando aberto (janela) -->
     <View
         android:id="@+id/drawerScrim"
         android:layout_width="match_parent"
@@ -590,16 +590,17 @@
         android:focusable="false"
         android:visibility="gone" />
 
-    <!-- Menu lateral com as rotas secundarias -->
-    <LinearLayout
+    <!-- Camada drawer: painel com as rotas secundarias; a largura de tela cheia
+         e vedada pela janela, que limita o painel a [264dp..320dp] e, em viewport
+         estreito, a (tela - 56dp), deixando faixa visivel do conteudo a direita -->
+    <br.com.caracore.pdv.sms.GavetaDragHelper
         android:id="@+id/drawerPanel"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:minWidth="264dp"
-        android:maxWidth="320dp"
         android:layout_gravity="start"
         android:background="@color/panel_card_background"
-        android:elevation="8dp"
+        android:elevation="12dp"
         android:orientation="vertical"
         android:visibility="gone">
 
@@ -718,5 +719,5 @@
 
             </LinearLayout>
         </ScrollView>
-    </LinearLayout>
+    </br.com.caracore.pdv.sms.GavetaDragHelper>
 </FrameLayout>

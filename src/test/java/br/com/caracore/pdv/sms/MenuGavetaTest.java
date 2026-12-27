@@ -20,6 +20,7 @@ public class MenuGavetaTest {
 
     private static final String LAYOUT = "src/main/res/layout/activity_config.xml";
     private static final String JANELA = "src/main/java/br/com/caracore/pdv/sms/ConfigActivity.java";
+    private static final String HELPER = "src/main/java/br/com/caracore/pdv/sms/GavetaDragHelper.java";
     private static final String MANIFEST = "src/main/AndroidManifest.xml";
     private static final String[] LAYOUTS = {
         LAYOUT, "src/main/res/layout/activity_confirmation.xml", "src/main/res/layout/activity_wifi.xml"
@@ -43,8 +44,10 @@ public class MenuGavetaTest {
         String layout = ler(LAYOUT);
         int panel = indice(layout, "@+id/drawerPanel");
         assertTrue("a gaveta existe", panel > 0);
-        String abertura = trechoAte(layout, panel, ">");
+        String abertura = layout.substring(panel, Math.min(layout.length(), panel + 400));
         assertTrue("a gaveta nasce escondida", abertura.contains("visibility=\"gone\""));
+        assertFalse("a gaveta nao pode nascer com largura de tela cheia",
+                abertura.contains("layout_width=\"match_parent\""));
         String[] rotas = {
             "@+id/menuItemVinculo", "@+id/menuItemParearManual",
             "@+id/menuItemDiagnostico", "@+id/menuItemOpcoesTecnicas", "@+id/menuItemAjuda"
@@ -60,17 +63,71 @@ public class MenuGavetaTest {
     }
 
     @Test
+    public void gavetaNaoOCupaTelaInteira() throws Exception {
+        String layout = ler(LAYOUT);
+        int tag = indice(layout, "<br.com.caracore.pdv.sms.GavetaDragHelper");
+        assertTrue("o painel e o proprio helper de arraste (camada drawer)", tag > 0);
+        String abertura = layout.substring(tag, Math.min(layout.length(), tag + 400));
+        assertTrue("a abertura do painel declara o id da gaveta", abertura.contains("drawerPanel"));
+        assertFalse("a gaveta nao pode nascer com largura de tela cheia",
+                abertura.contains("layout_width=\"match_parent\""));
+        assertTrue("a camada scrim existe separada, clicavel e escondida por padrao",
+                trechoAte(layout, indice(layout, "@+id/drawerScrim"), ">").contains("clickable=\"true\""));
+        String janela = ler(JANELA);
+        assertTrue("a janela limita a largura da gaveta em pixels",
+                janela.contains("private void aplicarLimiteDeLarguraDaGaveta()"));
+        String metodo = trechoAte(janela, indice(janela, "private void aplicarLimiteDeLarguraDaGaveta()"),
+                "private void abrirGaveta()");
+        assertTrue("o teto reserva uma faixa visivel de 56dp", metodo.contains("56f * densidade"));
+        assertTrue("o teto usa a largura real da tela", metodo.contains("larguraTela - reservaBorda"));
+        assertTrue("o teto fica na faixa de mercado 264-320dp",
+                metodo.contains("320f * densidade") && metodo.contains("264f * densidade"));
+        assertTrue("abrir aplica o teto antes de animar",
+                trechoAte(janela, indice(janela, "private void abrirGaveta()"), "private void fecharGaveta()")
+                        .contains("aplicarLimiteDeLarguraDaGaveta()"));
+    }
+
+    @Test
+    public void fechamentoPorArrasteComSlop() throws Exception {
+        String helper = ler(HELPER);
+        assertTrue("o deslocamento e animado em translationX", helper.contains("translationX"));
+        assertTrue("o scrim esmaece junto", helper.contains("alpha"));
+        assertTrue("o arraste espera o touch slop antes de reclamar o gesto",
+                helper.contains("getScaledTouchSlop"));
+        assertTrue("o descanso usa velocidade ou metade da largura",
+                helper.contains("getXVelocity") && helper.contains("larguraPx / 2f"));
+        assertTrue("o arraste fecha pela acao da janela (esconde scrim e rotulos)",
+                helper.contains("aoFecharPorArraste.run()"));
+        String janela = ler(JANELA);
+        assertTrue("a janela vincula o scrim ao painel", janela.contains("vincularScrim("));
+        assertTrue("desanexar (rotacao/janela morrendo) cancela as animacoes",
+                janela.contains("onViewDetachedFromWindow") && janela.contains("cancelarAnimacoes()"));
+        assertTrue("a rotacao recomputa o teto sem deixar scrim travado",
+                janela.contains("onConfigurationChanged") && janela.contains("reposicionarSeAberto()"));
+    }
+
+    @Test
     public void fechamentoLimpoPorVoltarEScrim() throws Exception {
         String janela = ler(JANELA);
         int back = indice(janela, "public void onBackPressed()");
         assertTrue("a janela intercepta o voltar", back > 0);
         String corpo = trechoAte(janela, back, "super.onBackPressed");
         assertTrue("voltar fecha a gaveta aberta em vez de sair", corpo.contains("fecharGaveta()"));
+        assertTrue("voltar com a gaveta aberta nao sai da ConfigActivity",
+                !corpo.contains("finish()"));
+        int esconder = indice(janela, "private void esconderGaveta()");
+        String corpoEsconder = trechoAte(janela, esconder, "rotuloGavetaFechada");
+        assertTrue("esconder poe o painel em GONE",
+                corpoEsconder.contains("drawerPanel.setVisibility(View.GONE)"));
+        assertTrue("o scrim so e focavel com a gaveta aberta",
+                janela.contains("drawerScrim.setFocusable(true)")
+                        && janela.contains("drawerScrim.setFocusable(false)"));
         int fechar = indice(janela, "private void fecharGaveta()");
-        String corpoFechar = trechoAte(janela, fechar, "onBackPressed");
-        assertTrue("fechar esconde o painel", corpoFechar.contains("View.GONE"));
+        String corpoFechar = trechoAte(janela, fechar, "private void esconderGaveta()");
+        assertTrue("fechar delega ao painel (deslize) ou esconde na hora",
+                corpoFechar.contains("drawerPanel.fechar()") && corpoFechar.contains("esconderGaveta()"));
         assertTrue("fechar devolve o rotulo do botao para abrir",
-                corpoFechar.contains("R.string.menu_abrir"));
+                ler(JANELA).contains("R.string.menu_abrir"));
     }
 
     @Test
@@ -112,6 +169,17 @@ public class MenuGavetaTest {
         String bloco = trechoAte(manifest, activity, ">");
         assertTrue("rotacao nao recria a janela (a gaveta sobrevive)",
                 bloco.contains("android:configChanges="));
+    }
+
+    @Test
+    public void criterioDeRepousoDoArraste() {
+        // Metade da largura ou velocidade fecham; curso curto e toque voltam a abrir.
+        assertTrue(GavetaDragHelper.repouso(-200f, 400, 0f, 40f));
+        assertTrue(GavetaDragHelper.repouso(-60f, 400, -1200f, 40f));
+        assertFalse(GavetaDragHelper.repouso(-30f, 400, 0f, 40f));
+        assertFalse(GavetaDragHelper.repouso(-60f, 400, 400f, 40f));
+        assertFalse(GavetaDragHelper.repouso(0f, 400, -1200f, 40f));
+        assertFalse(GavetaDragHelper.repouso(-400f, 0, -1200f, 40f));
     }
 
     @Test

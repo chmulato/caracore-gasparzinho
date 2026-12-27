@@ -9,7 +9,9 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -46,7 +48,7 @@ public class ConfigActivity extends Activity {
     private View btnMenuToggle;
     private View btnMenuClose;
     private View drawerScrim;
-    private LinearLayout drawerPanel;
+    private GavetaDragHelper drawerPanel;
     private TextView drawerStatus;
     private ScrollView configScroll;
 
@@ -71,7 +73,7 @@ public class ConfigActivity extends Activity {
             btnMenuToggle = findViewById(R.id.btnMenuToggle);
             btnMenuClose = findViewById(R.id.btnMenuClose);
             drawerScrim = findViewById(R.id.drawerScrim);
-            drawerPanel = findViewById(R.id.drawerPanel);
+            drawerPanel = (GavetaDragHelper) findViewById(R.id.drawerPanel);
             drawerStatus = findViewById(R.id.drawerStatus);
             configScroll = findViewById(R.id.configScroll);
 
@@ -143,7 +145,7 @@ public class ConfigActivity extends Activity {
             // Gaveta: abrir, fechar, tocar fora, voltar, e cada rota secundaria.
             if (btnMenuToggle != null) {
                 btnMenuToggle.setOnClickListener(v -> {
-                    if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+                    if (isGavetaAberta()) {
                         fecharGaveta();
                     } else {
                         abrirGaveta();
@@ -158,32 +160,55 @@ public class ConfigActivity extends Activity {
             }
             if (drawerPanel != null) {
                 drawerPanel.setFocusableInTouchMode(true);
+                drawerPanel.vincularScrim(drawerScrim, new Runnable() {
+                    @Override
+                    public void run() {
+                        rotuloGavetaFechada();
+                    }
+                });
+                aplicarLimiteDeLarguraDaGaveta();
+                drawerPanel.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        // Rotacao ou fechamento da janela: nenhuma animacao continua em voo.
+                        drawerPanel.cancelarAnimacoes();
+                        drawerPanel.setTranslationX(0f);
+                        if (drawerScrim != null) {
+                            drawerScrim.animate().cancel();
+                            drawerScrim.setAlpha(1f);
+                        }
+                    }
+                });
             }
             View itemVinculo = findViewById(R.id.menuItemVinculo);
             if (itemVinculo != null) {
                 itemVinculo.setOnClickListener(v -> {
-                    fecharGaveta();
+                    esconderGaveta();
                     Toast.makeText(ConfigActivity.this, textoVinculoAtual(), Toast.LENGTH_LONG).show();
                 });
             }
             View itemParear = findViewById(R.id.menuItemParearManual);
             if (itemParear != null) {
                 itemParear.setOnClickListener(v -> {
-                    fecharGaveta();
+                    esconderGaveta();
                     abrirPareamentoManual();
                 });
             }
             View itemDiagnostico = findViewById(R.id.menuItemDiagnostico);
             if (itemDiagnostico != null) {
                 itemDiagnostico.setOnClickListener(v -> {
-                    fecharGaveta();
+                    esconderGaveta();
                     mostrarDiagnostico();
                 });
             }
             View itemTecnicas = findViewById(R.id.menuItemOpcoesTecnicas);
             if (itemTecnicas != null) {
                 itemTecnicas.setOnClickListener(v -> {
-                    fecharGaveta();
+                    esconderGaveta();
                     Button gancho = findViewById(R.id.btnOpcoesTecnicasToggle);
                     if (gancho != null) {
                         gancho.performClick();
@@ -195,7 +220,7 @@ public class ConfigActivity extends Activity {
             View itemAjuda = findViewById(R.id.menuItemAjuda);
             if (itemAjuda != null) {
                 itemAjuda.setOnClickListener(v -> {
-                    fecharGaveta();
+                    esconderGaveta();
                     Toast.makeText(ConfigActivity.this, R.string.config_ajuda_desc, Toast.LENGTH_LONG).show();
                 });
             }
@@ -443,36 +468,103 @@ public class ConfigActivity extends Activity {
                 ? getString(R.string.config_vinculo_ativo) : getString(R.string.config_vinculo_inativo);
     }
 
+    private boolean isGavetaAberta() {
+        return drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * A gaveta nunca cobre a tela inteira: em viewport estreito ela fica limitada
+     * a (largura da tela - 56dp), preservando uma faixa visivel do conteudo e do
+     * CTA. Em telas normais ela fica na faixa de mercado [264dp..320dp].
+     */
+    private void aplicarLimiteDeLarguraDaGaveta() {
+        if (drawerPanel == null) return;
+        android.graphics.Point tamanho = new android.graphics.Point();
+        getWindowManager().getDefaultDisplay().getSize(tamanho);
+        int larguraTela = Math.max(tamanho.x, 1);
+        float densidade = getResources().getDisplayMetrics().density;
+        if (densidade <= 0f) {
+            densidade = 1f;
+        }
+        int reservaBorda = Math.round(56f * densidade);
+        int desejada = Math.round(320f * densidade);
+        int minimo = Math.round(264f * densidade);
+        // Em telas muito estreitas a faixa visivel encolhe antes do painel estourar.
+        reservaBorda = Math.min(reservaBorda, Math.round(larguraTela * 0.25f));
+        int largura = Math.min(desejada, larguraTela - reservaBorda);
+        if (largura < minimo) {
+            largura = Math.max(160, larguraTela - reservaBorda);
+        }
+        ViewGroup.LayoutParams lp = drawerPanel.getLayoutParams();
+        if (lp != null && lp.width != largura) {
+            lp.width = largura;
+            drawerPanel.setLayoutParams(lp);
+        }
+    }
+
     private void abrirGaveta() {
         if (drawerPanel == null) return;
         if (drawerStatus != null) {
             drawerStatus.setText(textoVinculoAtual());
         }
+        aplicarLimiteDeLarguraDaGaveta();
         drawerPanel.setVisibility(View.VISIBLE);
         if (drawerScrim != null) {
             drawerScrim.setVisibility(View.VISIBLE);
+            // O scrim so recebe acessibilidade enquanto a gaveta esta aberta.
+            drawerScrim.setFocusable(true);
+            drawerScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
         if (btnMenuToggle != null) {
             btnMenuToggle.setContentDescription(getString(R.string.menu_fechar));
         }
+        drawerPanel.abrir(1f);
         drawerPanel.requestFocus();
     }
 
     private void fecharGaveta() {
+        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+            drawerPanel.fechar();
+        } else {
+            esconderGaveta();
+        }
+    }
+
+    /** Esconde as duas camadas sem animacao e devolve os rotulos ao estado fechado. */
+    private void esconderGaveta() {
         if (drawerPanel != null) {
+            drawerPanel.cancelarAnimacoes();
             drawerPanel.setVisibility(View.GONE);
+            drawerPanel.setTranslationX(0f);
         }
         if (drawerScrim != null) {
             drawerScrim.setVisibility(View.GONE);
+            drawerScrim.setAlpha(1f);
+            drawerScrim.setFocusable(false);
+            drawerScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
+        rotuloGavetaFechada();
+    }
+
+    private void rotuloGavetaFechada() {
         if (btnMenuToggle != null) {
             btnMenuToggle.setContentDescription(getString(R.string.menu_abrir));
         }
     }
 
     @Override
+    public void onConfigurationChanged(android.content.res.Configuration novo) {
+        super.onConfigurationChanged(novo);
+        // Rotacao: recomputa o teto de largura e assenta a gaveta sem travar o scrim.
+        aplicarLimiteDeLarguraDaGaveta();
+        if (drawerPanel != null) {
+            drawerPanel.reposicionarSeAberto();
+        }
+    }
+
+    @Override
     public void onBackPressed() {
-        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+        if (isGavetaAberta()) {
             fecharGaveta();
             return;
         }
