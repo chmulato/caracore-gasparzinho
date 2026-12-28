@@ -8,19 +8,24 @@ chip e devolve o comprovante. A licença Premium é digitada na tela de
 configuração ou aplicada pelo QR de pareamento — o app **não lê SMS** desde a
 1.7. Ele expõe ao PDV, via ContentProvider, o HardwareID e o estado da licença.
 
-> **Publicado hoje:** o **1.6 (código 7)**, de 13/11/2026, na
-> [Release Android 1.6](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.6).
-> O **1.5** continua disponível na
-> [Release Android 1.5](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.5).
+> **Publicado hoje:** o **Gasparzinho 1.8 (código 10)** deste repositório, na
+> [Release android-v1.8](https://github.com/chmulato/caracore-gasparzinho/releases/tag/android-v1.8)
+> — APK assinado como artefato da release, compatível com o **Gaspar 1.7.4** no
+> computador, instala por cima sem desinstalar. A validação humana (dedo real)
+> está **declarada pendente** na nota da release (janela 02/01–03/01/2027).
 >
-> **Preparada e ainda não publicada:** a **1.7 (código 8)**, de 15/11/2026.
-> Ela retira a leitura de SMS (licença digitada ou pelo QR), retira o pedido de
-> isenção da economia de bateria, exige token do PDV no aviso de backup, mostra
-> a confirmação só depois do toque na notificação e compila para o Android 15
-> (targetSdk/compileSdk 35, AGP 8.7.3, Gradle 8.9, JDK 17). Gate local verde:
-> build, 27 testes unitários (10 de confirmação, 3 de QR de Wi‑Fi, 8 da licença
-> e 6 do token de backup) e lint sem erros. A prova em emulador está registrada
-> em [STATUS_ATUAL.md](STATUS_ATUAL.md); falta o teste em celular físico.
+> **Histórico datado (repositório antigo, caracore-mascote):** a
+> [1.6 (código 7)](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.6),
+> de 13/11/2026, e a [1.5](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.5)
+> ficaram como registro; a **1.7 (código 8)** — que retirou a leitura de SMS
+> (licença digitada ou pelo QR), retirou o pedido de isenção da economia de
+> bateria, exigiu token do PDV no aviso de backup, passou a mostrar a
+> confirmação só depois do toque na notificação e compila para o Android 15
+> (targetSdk/compileSdk 35, AGP 8.7.3, Gradle 8.9, JDK 17) — foi publicada ali
+> como [android-v1.7](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.7),
+> e o **Gasparzinho 2.0 (código 9)** como
+> [android-v2.0](https://github.com/chmulato/caracore-mascote/releases/tag/android-v2.0).
+> A prova de bancada da 1.8 está registrada em [STATUS_ATUAL.md](STATUS_ATUAL.md).
 
 O envio por ADB (`am start -e number -e body`) foi **encerrado**: a activity de
 envio não é mais exportada e exige permissão interna de assinatura. O teste
@@ -275,7 +280,8 @@ token ausente ou invalido." no log e nada é gravado; token certo grava a data,
 a hora e o status do último backup como antes.
 
 **Compatibilidade:** o PDV que ainda não envia o token continua funcionando com
-o app **1.6 publicado**; com a **1.7**, o aviso de backup desse PDV será
+o app **1.6** (a linha publicada na época); com a **1.7** em diante — incluindo
+a atual **1.8**, que carrega a mesma trava —, o aviso de backup desse PDV será
 recusado até o PDV ser atualizado para mandar `-p br.com.caracore.pdv.sms` e
 `--es token`. O código do PDV (projeto separado) fica em
 `AdbSmsProvider.sendBackupUpdateBroadcast`.
@@ -301,8 +307,8 @@ futuro. O status aparece em vermelho ("Licença Gratuita / Inativa") ou em verde
 `adb_enabled` e indica se a depuração USB está ativa para o PDV.
 
 O app deixou de ter o campo "Número que envia a licença" e o receptor de SMS;
-quem atualiza do 1.6 para a 1.7 precisa digitar a chave uma vez (a chave que já
-estava salva continua valendo).
+quem atualiza do 1.6 para a 1.7 ou para a 1.8 precisa digitar a chave uma vez (a
+chave que já estava salva continua valendo).
 
 Consulta protegida (a partir do 1.5, publicado): o ContentProvider `licenca` exige a permissão de assinatura `br.com.caracore.pdv.sms.permission.SMS_INTERNAL`. Só um aplicativo assinado com a mesma chave deste app lê `hardware_id` (ANDROID_ID), `chave`, `valida` (1 ou 0) e `mes_ano` (YYYYMM extraído da chave). O `adb shell content query` deixa de responder: o shell não tem essa permissão. O APK do 1.4 publicado na [Release Android 1.4](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.4) **não** tem essa trava: nele o provedor está exportado e sem permissão de leitura, medido no APK baixado da release.
 

@@ -16,27 +16,28 @@ concentra a preparação do corte **Gasparzinho 1.8**: compatível com o **Gaspa
 1.7.4**, com o ícone próprio do Gasparzinho, pareamento por QR na primeira
 dobra e menu lateral. A validação técnica em bancada está concluída — 62
 testes automatizados sem falha e APK release assinado exercitado no aparelho
-de teste. A publicação geral está prevista depois da validação humana final,
-na janela de **02/01 a 03/01/2027**.
+de teste. A release **android-v1.8** foi publicada em **28/12/2026** com a
+validação humana (dedo real) **declarada pendente** na nota; o teste do dono
+está marcado para a janela de **02/01 a 03/01/2027**.
 
 A linha **Mascotes 2.0** (Gaspar 2.0 + Gasparzinho 2.0) segue mantida no
 marco de **18/06/2027**, sem antecipação.
 
-> **O que está publicado hoje é a 1.6 (código 7)**, de 13/11/2026, na
-> [Release Android 1.6](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.6).
-> Ela mantém o envelope cifrado, a trava do provedor de licença do 1.5 e
-> acrescenta o ícone e o skin do Gaspar, o painel da senha do Wi‑Fi da loja e a
-> confirmação de operações do PDV no celular. O **1.5**, também publicado,
-> continua disponível; o **1.4** não tem a trava do provedor. O Gaspar **1.7.1**
-> ou mais novo usa o 1.6; o aplicativo **1.2** só atende o Gaspar **1.7.0**.
+> **Versão publicada deste app:** **Gasparzinho 1.8 (código 10)**, na
+> [Release android-v1.8](https://github.com/chmulato/caracore-gasparzinho/releases/tag/android-v1.8),
+> com o APK assinado como artefato da release. É a linha compatível com o
+> **Gaspar 1.7.4** no computador; a assinatura é a mesma das versões
+> anteriores, então instala por cima **sem desinstalar**.
 >
-> **O código deste diretório já é o da 1.7 (código 8), preparada em 15/11/2026 e
-> ainda não publicada.** Ela reduz o que faz os verificadores de segurança
-> desconfiarem do app: deixa de ler SMS (a licença é digitada na tela ou vem no
-> QR de configuração), deixa de pedir isenção da economia de bateria, exige um
-> token do PDV para aceitar aviso de backup, mostra a confirmação de operações
-> só depois que o dono toca na notificação e passa a compilar para o Android 15.
-> Enquanto a 1.7 não for publicada, instale a **1.6**.
+> **Histórico datado (repositório antigo).** As séries anteriores ficaram
+> publicadas em [caracore-mascote](https://github.com/chmulato/caracore-mascote/releases):
+> **1.5** e **1.6 (código 7, de 13/11/2026)**, a **1.7 (código 8)** — que
+> deixou de ler SMS (licença digitada ou pelo QR), deixou de pedir isenção da
+> economia de bateria, exigiu token do PDV no aviso de backup, passou a mostrar
+> a confirmação só depois do toque na notificação e compilou para o Android 15
+> — e o **Gasparzinho 2.0 (código 9)**. Enquanto a 1.8 não estava neste
+> repositório, a referência publicada era a **1.6**; hoje, instale a **1.8**
+> daqui. O aplicativo **1.2** só atende o Gaspar **1.7.0**.
 
 ## Para que serve
 
@@ -126,5 +127,8 @@ verificar-keystore.bat   :: confere a senha do keystore
 - O pareamento usa HTTP na rede local para o diagnóstico inicial; não há TLS.
 - O SMS enviado fica na caixa **Enviadas** do aplicativo de mensagens, como
   qualquer SMS; o Gaspar não controla essa cópia.
-- A 1.6 e a 1.7 foram exercitadas em emulador Android, mas ainda não em celular
-  físico; o lado do computador da confirmação ainda não existe.
+- A 1.8 foi exercitada em celular físico (bancada de 27–28/12: ciclos da
+  gaveta e diálogo com a ponte 1.7.4, este último sem aparelho — ver
+  [STATUS_ATUAL.md](STATUS_ATUAL.md)); o toque humano real (validação com
+  dedo) segue pendente. As 1.6 e 1.7 da série antiga foram exercitadas só em
+  emulador.

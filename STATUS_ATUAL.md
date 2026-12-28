@@ -32,6 +32,39 @@ Documento de acompanhamento do estado da aplicação e da evolução. Atualizado
 > fechamento (`fechoSeq`) em `fechar ciclo`/`GONE`; a lista continua
 > cronológica, mas o rótulo dá a impressão de estar fora de ordem. Planejado:
 > rotular cada contador pelo seu nome na próxima rodada de código.
+>
+> **Acrescentado em 28/12/2026 ao escopo de fechamento — item de
+> pós-entrega, FORA do gate bloqueante:** fica agendado o **smoke test
+> ponta a ponta de compatibilidade Gasparzinho 1.8 ↔ Gaspar 1.7.4** em
+> **bancada isolada**: outro aparelho, perfil/usuário separado ou limpeza
+> completa do aparelho. Assinatura, tag `android-v1.8` e o SHA do APK auditado
+> (`c94c7d86…dabd10`, 2 073 273 B) não aguardam esse teste, e a bancada não
+> pode tocá-los: o artefato auditado não é reinstalado, sobrescrito nem
+> reaproveitado, e o armazenamento que ele produziu no aparelho da auditoria é
+> preservado. Janela proposta: 02/01–03/01/2027, depois do teste de dedo real
+> do dono. **Ciclo corretivo só abre com regressão real de
+> interoperabilidade** (pareamento pelo QR, pedido de SMS computador → celular
+> → computador, tela de confirmação, backup do token). Sem regressão, o
+> resultado é registrado aqui e no card e o item se encerra — não se reabre
+> o binário por ensaio de compatibilidade.
+
+> **Registrado em 28/12/2026 (execução do smoke de compatibilidade 1.8 ↔
+> 1.7.4, leitura do Builder sobre o laudo do Validator):** o ensaio foi
+> executado no mesmo dia, **sem aparelho** — o lado do celular rodou como JVM
+> no computador com as **classes reais da variante release da 1.8** contra a
+> **ponte 1.7.4 real** importada para uma bancada isolada. Provado no fio:
+> leitura cruzada do QR de pareamento (os 6 campos conferem campo a campo),
+> pareamento fechando em `200 paired` com o token morrendo em `403` no reuso
+> (uso único), e cifra cruzada Python ↔ Java com recusa das três iscas (chave
+> errada, nonce repetido, chave duplicada). As três pernas que exigem aparelho
+> — câmera lendo o QR físico, tela de confirmação e backup do token — **não
+> rodaram**: havia um único aparelho, sem segundo perfil, e a chave de tela
+> bloqueada foi respeitada (nenhum toque injetado). **Veredito registrado pelo
+> Validator: nenhuma regressão de interoperabilidade; item encerrado sem
+> reabrir o binário 1.8**, conforme a regra acima. Laudo:
+> `validacao-2026-12-28-gasparzinho-e2e-compat-174-18.md` (custódia das
+> validações, fora deste repositório). Continua pendente só o dedo real do
+> dono (janela 02/01–03/01/2027).
 
 > **Medido em 15/11/2026:** o **código deste diretório é a 1.7 (código 8)**,
 > preparada e provada localmente e **ainda não publicada**. O que está
