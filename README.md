@@ -4,6 +4,24 @@ Este diretório guarda o aplicativo que roda no celular Android e dispara os SMS
 pedidos pelo Gaspar. Ele é a outra metade da ponte local de SMS descrita em
 [wiki.caracore.com.br/gaspar/sms.html](https://wiki.caracore.com.br/gaspar/sms.html).
 
+## Linha 1.8 em oficina pública (27/12/2026)
+
+O Gasparzinho é um projeto aberto: o código, as branches e os testes correm à
+vista aqui no GitHub, e o uso é gratuito — esta é a oficina pública do app do
+celular.
+
+A branch
+[`release/gasparzinho-1.8-compat-1.7.4`](https://github.com/chmulato/caracore-gasparzinho/tree/release/gasparzinho-1.8-compat-1.7.4)
+concentra a preparação do corte **Gasparzinho 1.8**: compatível com o **Gaspar
+1.7.4**, com o ícone próprio do Gasparzinho, pareamento por QR na primeira
+dobra e menu lateral. A validação técnica em bancada está concluída — 62
+testes automatizados sem falha e APK release assinado exercitado no aparelho
+de teste. A publicação geral está prevista depois da validação humana final,
+na janela de **02/01 a 03/01/2027**.
+
+A linha **Mascotes 2.0** (Gaspar 2.0 + Gasparzinho 2.0) segue mantida no
+marco de **18/06/2027**, sem antecipação.
+
 > **O que está publicado hoje é a 1.6 (código 7)**, de 13/11/2026, na
 > [Release Android 1.6](https://github.com/chmulato/caracore-mascote/releases/tag/android-v1.6).
 > Ela mantém o envelope cifrado, a trava do provedor de licença do 1.5 e

@@ -2,6 +2,22 @@
 
 Documento de acompanhamento do estado da aplicação e da evolução. Atualizado conforme mudanças relevantes.
 
+> **Medido em 27/12/2026 (Rodada U, branch `release/gasparzinho-1.8-compat-1.7.4`,
+> commit `a82a0ae`):** o corte **Gasparzinho 1.8** (compatível com o Gaspar 1.7.4,
+> ícone próprio do Gasparzinho) está preparado e **validado em bancada**: gate
+> 8 classes / 62 testes / 0 falhas; APK release assinado com o certificado
+> oficial da casa (2 073 273 B, sha256 `c94c7d86…dabd10`, versionCode 10,
+> versionName 1.8); no aparelho de teste (Moto G50), 15/15 ciclos das 5 rotas
+> de fechamento da gaveta sem sumiço fantasma — veredito do Validator:
+> APROVADO_PARA_HOMOLOGACAO. A licença de sessão (`SessaoGaveta`) agora nomeia
+> na própria tela de diagnóstico qualquer tentativa de esconder a gaveta sem
+> licença. **Pendências até publicar:** validação humana no aparelho (dedo
+> real), decisão sobre resíduos de teste deixados no armazenamento
+> compartilhado do aparelho, homologação rápida com o Gaspar 1.7.4, assinatura
+> offline da versão final, atualização do link de download e publicação.
+> **Janela remanejada: 02/01–03/01/2027.** Nada de tag nem release antes da
+> validação humana; a linha Mascotes 2.0 segue no marco de 18/06/2027.
+
 > **Medido em 15/11/2026:** o **código deste diretório é a 1.7 (código 8)**,
 > preparada e provada localmente e **ainda não publicada**. O que está
 > publicado continua sendo a **1.6 (código 7)**, na
