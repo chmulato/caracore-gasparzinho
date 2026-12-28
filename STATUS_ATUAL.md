@@ -20,6 +20,19 @@ Documento de acompanhamento do estado da aplicação e da evolução. Atualizado
 > **Janela remanejada: 02/01–03/01/2027.** Nada de tag nem release antes da
 > validação humana; a linha Mascotes 2.0 segue no marco de 18/06/2027.
 
+> **Registrado em 28/12/2026 (fechamento de entrega 1.8):** a release
+> `android-v1.8` foi publicada apontando para esta branch com o APK auditado
+> (`c94c7d86…dabd10`, 2 073 273 B) — assinatura conferida contra o keystore
+> da casa. **Validação humana (dedo real) ainda pendente**: declarada na nota
+> da release; 1.8 não deve ser citada como "homologada por humano" até o teste
+> do dono (janela 02/01–03/01/2027). **Achado não bloqueante para o próximo
+> ciclo (sem reabrir o binário):** a trilha do diagnóstico exibe dois
+> contadores diferentes sob o mesmo rótulo `sessao=` — o número da sessão de
+> abertura em `abrir`/`fechar sem abertura` e o número de sequência de
+> fechamento (`fechoSeq`) em `fechar ciclo`/`GONE`; a lista continua
+> cronológica, mas o rótulo dá a impressão de estar fora de ordem. Planejado:
+> rotular cada contador pelo seu nome na próxima rodada de código.
+
 > **Medido em 15/11/2026:** o **código deste diretório é a 1.7 (código 8)**,
 > preparada e provada localmente e **ainda não publicada**. O que está
 > publicado continua sendo a **1.6 (código 7)**, na
