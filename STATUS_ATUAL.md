@@ -9,9 +9,11 @@ Documento de acompanhamento do estado da aplicação e da evolução. Atualizado
 > oficial da casa (2 073 273 B, sha256 `c94c7d86…dabd10`, versionCode 10,
 > versionName 1.8); no aparelho de teste (Moto G50), 15/15 ciclos das 5 rotas
 > de fechamento da gaveta sem sumiço fantasma — veredito do Validator:
-> APROVADO_PARA_HOMOLOGACAO. A licença de sessão (`SessaoGaveta`) agora nomeia
-> na própria tela de diagnóstico qualquer tentativa de esconder a gaveta sem
-> licença. **Pendências até publicar:** validação humana no aparelho (dedo
+> APROVADO_PARA_HOMOLOGACAO. A licença de sessão (`SessaoGaveta`) registra na
+> própria tela de diagnóstico, com autor e ciclo, cada tentativa de esconder a
+> gaveta sem licença que a bancada produzir — no corpo medido nenhuma chegou a
+> isso ("0 bloqueados" na tela é a medição); a recusa em si está provada nos
+> testes automatizados. **Pendências até publicar:** validação humana no aparelho (dedo
 > real), decisão sobre resíduos de teste deixados no armazenamento
 > compartilhado do aparelho, homologação rápida com o Gaspar 1.7.4, assinatura
 > offline da versão final, atualização do link de download e publicação.
