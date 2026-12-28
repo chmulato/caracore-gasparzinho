@@ -93,6 +93,7 @@
     <string name="diag_confirmacao_off">Confirmações: desligadas.</string>
     <string name="diag_licenca_on">Licença informada pelo computador: ativa.</string>
     <string name="diag_licenca_off">Licença informada pelo computador: inativa.</string>
+    <string name="diag_gaveta">Gaveta: %1$d escondimentos aplicados, %2$d bloqueados. Trilha: %3$s</string>
     <!-- Setup por QR -->
     <string name="setup_scan_prompt">Aponte para o QR Code na tela do PDV</string>
     <string name="setup_scan_cancelled">Leitura cancelada.</string>

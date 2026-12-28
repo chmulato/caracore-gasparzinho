@@ -103,9 +103,11 @@ public class MenuGavetaTest {
         assertTrue("o descanso usa velocidade ou metade da largura",
                 helper.contains("getXVelocity") && helper.contains("larguraPx / 2f"));
         assertTrue("o arraste fecha pela acao da janela (esconde scrim e rotulos)",
-                helper.contains("vinculos.aoFechar(true)"));
-        assertTrue("o fim do fechamento usa callback com token, nao listener persistente",
-                helper.contains("withEndAction(") && helper.contains("fechoGeracao != meuCiclo"));
+                helper.contains("vinculos.aoFechar(true, ciclo)"));
+        assertTrue("o fim do fechamento passa pela licenca de sessao, nao por token solto",
+                helper.contains("withEndAction(") && helper.contains("esconderAgora("));
+        assertTrue("GONE direto no painel aberto e recusado e trilhado",
+                helper.contains("isAttachedToWindow() && !esconderAutorizado"));
         assertTrue("toda partida de animacao limpa o listener do ViewPropertyAnimator",
                 helper.contains("setListener(null)"));
         assertTrue("cancelar limpa o listener preso (detach sem callback fantasma)",
@@ -113,6 +115,9 @@ public class MenuGavetaTest {
                         .contains("animate().setListener(null)"));
         String janela = ler(JANELA);
         assertTrue("a janela vincula o scrim ao painel", janela.contains("vincularScrim("));
+        assertTrue("a janela so esconde o painel pela licenca da sessao",
+                janela.contains("esconderGaveta(long ciclo)")
+                        && janela.contains("drawerPanel.esconderAgora("));
         int destroy = indice(janela, "protected void onDestroy()");
         assertTrue("a janela tem limpeza explicita em onDestroy", destroy > 0);
         String corpoDestroy = trechoAte(janela, destroy, "onRequestPermissionsResult");
@@ -135,10 +140,12 @@ public class MenuGavetaTest {
         assertTrue("voltar fecha a gaveta aberta em vez de sair", corpo.contains("fecharGaveta()"));
         assertTrue("voltar com a gaveta aberta nao sai da ConfigActivity",
                 !corpo.contains("finish()"));
-        int esconder = indice(janela, "private void esconderGaveta()");
+        int esconder = indice(janela, "private void esconderGaveta(long ciclo)");
         String corpoEsconder = trechoAte(janela, esconder, "rotuloGavetaFechada");
-        assertTrue("esconder poe o painel em GONE",
-                corpoEsconder.contains("drawerPanel.setVisibility(View.GONE)"));
+        assertTrue("esconder so toca o painel com licenca da sessao",
+                corpoEsconder.contains("drawerPanel.esconderAgora("));
+        assertTrue("esconder nao escreve GONE direto no painel",
+                !corpoEsconder.contains("drawerPanel.setVisibility("));
         assertTrue("o scrim so e focavel com a gaveta aberta",
                 janela.contains("drawerScrim.setFocusable(true)")
                         && janela.contains("drawerScrim.setFocusable(false)"));
@@ -274,7 +281,8 @@ public class MenuGavetaTest {
         // E o fonte do helper carrega a defesa que o modelo exige.
         try {
             String helper = ler(HELPER);
-            assertTrue("fecho com token de geracao", helper.contains("fechoGeracao != meuCiclo"));
+            assertTrue("fecho pela licenca da sessao real, nao por campo solto",
+                    helper.contains("esconderAgora(") && helper.contains("sessao.podeEsconder("));
             assertTrue("listener limpo por corrida", helper.contains("setListener(null)"));
             String abrir = trechoAte(helper, indice(helper,
                     "public void abrir(final float alphaCheio, final Runnable antesDeDeslizar)"),
@@ -284,6 +292,58 @@ public class MenuGavetaTest {
         } catch (Exception naoAlcancavel) {
             throw new AssertionError(naoAlcancavel);
         }
+    }
+
+    /**
+     * Cobertura real do componente de sessao (sem replica): o contrato de licenca
+     * de esconder e a maquina de estados da SessaoGaveta, que o painel e a janela
+     * usam de verdade, sao exercitados aqui classe por classe.
+     */
+    @Test
+    public void sessaoLiberaUmUnicoEsconderPorFechamento() {
+        SessaoGaveta s = new SessaoGaveta();
+        s.abrir();
+        long ciclo = s.fecharInicio();
+        assertTrue("o primeiro pedido do fechamento esconde", s.podeEsconder(ciclo, "endAction"));
+        assertFalse("a reentrada no mesmo ciclo esta bloqueada",
+                s.podeEsconder(ciclo, "esconderGaveta(janela)"));
+        assertEquals(1, s.escondidasAplicadas());
+        assertEquals(1, s.escondidasBloqueadas());
+        assertEquals(SessaoGaveta.FECHADA, s.estado());
+    }
+
+    @Test
+    public void sessaoInvalidaCallbackTardioDepoisDeReabrir() {
+        SessaoGaveta s = new SessaoGaveta();
+        s.abrir();
+        long cicloVelho = s.fecharInicio();
+        s.abrir();
+        assertFalse("callback velho nao esconde a gaveta reaberta",
+                s.podeEsconder(cicloVelho, "callback tardio"));
+        long cicloNovo = s.fecharInicio();
+        assertTrue("o fechamento da sessao nova tem licenca propria",
+                s.podeEsconder(cicloNovo, "endAction"));
+        assertEquals(1, s.escondidasAplicadas());
+        assertEquals(1, s.escondidasBloqueadas());
+        assertTrue("a trilha nomeia o autor bloqueado",
+                trilhaTem(s, "GONE BLOQUEADO sessao=" + cicloVelho + " via callback tardio"));
+    }
+
+    @Test
+    public void sessaoRecusaEscritaSemCicloEaTrilhaFicaEmAnel() {
+        SessaoGaveta s = new SessaoGaveta();
+        assertFalse("ciclo -1 (escrita direta) nunca esconde",
+                s.podeEsconder(-1L, "escrita direta no painel"));
+        s.abrir();
+        for (int i = 0; i < SessaoGaveta.TRILHA_MAXIMA + 8; i++) {
+            long ciclo = s.fecharInicio();
+            assertTrue(s.podeEsconder(ciclo, "ciclo"));
+            s.abrir();
+        }
+        assertEquals("a trilha e um anel limitado", SessaoGaveta.TRILHA_MAXIMA, s.trilha().size());
+        assertEquals("os contadores, porem, somam tudo",
+                SessaoGaveta.TRILHA_MAXIMA + 8, s.escondidasAplicadas());
+        assertFalse("nada vaza segredo na trilha", trilhaContemPalavraProibida(s));
     }
 
     /** Um ciclo completo por rota: abrir, fechar pela origem, reabrir, interromper. */
@@ -301,19 +361,23 @@ public class MenuGavetaTest {
         assertTrue(de + ": fechamento animado escondeu painel e scrim",
                 !c.visivel && !c.scrimVisivel && c.translationX == 0f);
         assertFalse(de + ": scrim nao segue focavel escondido", c.scrimFocavel);
-        assertEquals(de + ": um fechamento por origem", 1, c.fechos);
+        assertEquals(de + ": um fechamento aplicado por origem", 1, c.fechos());
+        assertEquals(de + ": o ciclo aplicado ficou sem licenca de reentrada", 0,
+                c.sessao.escondidasBloqueadas());
         c.abrir();
         c.terminarAnimacao();
         assertTrue(de + ": reabrir nao pode ser fechado por callback velho",
                 c.visivel && c.translationX == 0f);
         assertTrue(de + ": reabrir devolveu o scrim", c.scrimVisivel && c.scrimFocavel);
-        assertEquals(de + ": nenhum fecho extra de ciclo antigo", 1, c.fechos);
+        assertEquals(de + ": nenhum fecho extra de ciclo antigo", 1, c.fechos());
         c.fechar();
         c.abrir();
         c.terminarAnimacao();
         assertTrue(de + ": fechar no meio e reabrir termina aberta",
                 c.visivel && c.translationX == 0f && c.scrimVisivel);
-        assertEquals(de + ": fechar interrompido nao escondeu", 1, c.fechos);
+        assertEquals(de + ": fechar interrompido nao escondeu", 1, c.fechos());
+        assertEquals(de + ": o callback do fechamento interrompido foi bloqueado na sessao",
+                1, c.sessao.escondidasBloqueadas());
     }
 
     /** Origem real do fechamento; devolve true quando o evento alcanca o alvo. */
@@ -321,18 +385,15 @@ public class MenuGavetaTest {
         boolean disparar(CenarioGaveta gaveta);
     }
 
-    /** Modelo JVM do painel + scrim: mesmo estado do GavetaDragHelper, animator falso fiel. */
+    /** Modelo JVM do animator: so a semantica do ViewPropertyAnimator; o estado e a SessaoGaveta real. */
     private static final class CenarioGaveta {
 
-        static final int FECHADA = GavetaDragHelper.ESTADO_FECHADA;
-        static final int ANIMANDO_ABERTURA = GavetaDragHelper.ESTADO_ANIMANDO_ABERTURA;
-        static final int ABERTA = GavetaDragHelper.ESTADO_ABERTA;
-        static final int ANIMANDO_FECHAMENTO = GavetaDragHelper.ESTADO_ANIMANDO_FECHAMENTO;
+        static final int FECHADA = SessaoGaveta.FECHADA;
+        static final int ANIMANDO_ABERTURA = SessaoGaveta.ANIMANDO_ABERTURA;
+        static final int ABERTA = SessaoGaveta.ABERTA;
+        static final int ANIMANDO_FECHAMENTO = SessaoGaveta.ANIMANDO_FECHAMENTO;
 
-        int estado = FECHADA;
-        long geracao = 0L;
-        long fechoGeracao = -1L;
-        int fechos = 0;
+        final SessaoGaveta sessao = new SessaoGaveta();
 
         // "View" painel
         boolean visivel = false;
@@ -350,10 +411,12 @@ public class MenuGavetaTest {
         boolean animando = false;
         boolean aberturaEmCurso = false;
 
+        int fechos() {
+            return sessao.escondidasAplicadas();
+        }
+
         void abrir() {
-            geracao++;
-            fechoGeracao = -1L;
-            estado = ANIMANDO_ABERTURA;
+            sessao.abrir();
             cancelar();
             visivel = true;
             // Callback da janela (aoAbrir): scrim focavel/acessivel com a gaveta aberta.
@@ -363,7 +426,7 @@ public class MenuGavetaTest {
 
         /** Espelho do post() do helper: scrim VISIBLE + alpha 0 antes do deslize. */
         private void postAbrir() {
-            if (estado != ANIMANDO_ABERTURA) {
+            if (!sessao.emAbertura()) {
                 return;
             }
             translationX = -100f;
@@ -376,7 +439,7 @@ public class MenuGavetaTest {
         }
 
         void fechar() {
-            if (estado == ABERTA || estado == ANIMANDO_ABERTURA || visivel) {
+            if (sessao.estaAberta() || visivel) {
                 fecharAnimado();
             } else {
                 fecharNaHora();
@@ -398,26 +461,22 @@ public class MenuGavetaTest {
         }
 
         private void fecharAnimado() {
-            estado = ANIMANDO_FECHAMENTO;
-            final long meuCiclo = ++geracao;
-            fechoGeracao = meuCiclo;
+            final long ciclo = sessao.fecharInicio();
             translationX = 0f;
             cancelar();
             translationX = -100f;
             final Runnable acao = new Runnable() {
                 @Override
                 public void run() {
-                    if (fechoGeracao != meuCiclo) {
+                    // Licenca real da SessaoGaveta do produto: uma vez por ciclo.
+                    if (!sessao.podeEsconder(ciclo, "modelo endAction")) {
                         return;
                     }
-                    fechoGeracao = -1L;
-                    estado = FECHADA;
                     translationX = 0f;
                     visivel = false;
                     scrimVisivel = false;
                     scrimFocavel = false;
                     scrimAlpha = 1f;
-                    fechos++;
                 }
             };
             endAction = acao;
@@ -431,16 +490,13 @@ public class MenuGavetaTest {
         }
 
         private void fecharNaHora() {
-            geracao++;
-            fechoGeracao = -1L;
-            estado = FECHADA;
+            sessao.fecharSemAbertura();
             cancelar();
             translationX = 0f;
             visivel = false;
             scrimVisivel = false;
             scrimFocavel = false;
             scrimAlpha = 1f;
-            fechos++;
         }
 
         private void cancelar() {
@@ -473,6 +529,27 @@ public class MenuGavetaTest {
 
     private abstract static class AnimatorFalso {
         abstract void onEnd();
+    }
+
+    private static boolean trilhaTem(SessaoGaveta s, String agulha) {
+        for (String linha : s.trilha()) {
+            if (linha.contains(agulha)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean trilhaContemPalavraProibida(SessaoGaveta s) {
+        String[] vetadas = {"token", "secret", "senha", "chave", "porta"};
+        for (String linha : s.trilha()) {
+            for (String vedada : vetadas) {
+                if (linha.contains(vedada)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static int ultimoAbertura(String[] linhas, int n) {

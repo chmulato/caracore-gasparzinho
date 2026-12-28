@@ -20,20 +20,21 @@ import android.widget.LinearLayout;
  * avisa a janela quando a gaveta fecha.
  *
  * O ViewPropertyAnimator de um View guarda o listener registrado entre animacoes:
- * um AnimatorListener velho dispara no fim da proxima. Por isso o fim do
- * fechamento usa withEndAction() + token de geracao (fechoGeracao), invalidado a
- * cada abrir/fechar, e cada ciclo registra setListener(null) explicitamente. Sem
- * isso, reabrir a gaveta disparava o "esconder" do fechamento anterior.
+ * um AnimatorListener velho dispara no fim da proxima. Por isso cada ciclo registra
+ * setListener(null) explicitamente e o fim do fechamento usa withEndAction(). A
+ * licenca de esconder, porem, nao fica mais na confianca do token interno: ela mora
+ * na SessaoGaveta, compartilha com a janela e vale uma unica vez por fechamento.
+ * setVisibility(GONE) sem licenca de sessao e recusado e registrado na trilha.
  */
 public final class GavetaDragHelper extends LinearLayout {
 
     /** Velocidade minima (px/s) de fling para a esquerda que dispensa a metade. */
     public static final float VELOCIDADE_FECHAR_POR_PX_S = 800f;
 
-    static final int ESTADO_FECHADA = 0;
-    static final int ESTADO_ANIMANDO_ABERTURA = 1;
-    static final int ESTADO_ABERTA = 2;
-    static final int ESTADO_ANIMANDO_FECHAMENTO = 3;
+    static final int ESTADO_FECHADA = SessaoGaveta.FECHADA;
+    static final int ESTADO_ANIMANDO_ABERTURA = SessaoGaveta.ANIMANDO_ABERTURA;
+    static final int ESTADO_ABERTA = SessaoGaveta.ABERTA;
+    static final int ESTADO_ANIMANDO_FECHAMENTO = SessaoGaveta.ANIMANDO_FECHAMENTO;
 
     /** Callbacks que pertencem a janela: rotulos, acessibilidade do scrim, esconder. */
     public interface Vinculos {
@@ -46,17 +47,18 @@ public final class GavetaDragHelper extends LinearLayout {
          * @param porAnimacao true quando o painel desabou animado (arraste, X, scrim,
          *                    voltar); false quando fechar() foi chamado com a gaveta
          *                    ja escondida (callback imediato, sem listener preso).
+         * @param ciclo       sessao do fechamento concluido; -1 quando nao houve ciclo.
          */
-        void aoFechar(boolean porAnimacao);
+        void aoFechar(boolean porAnimacao, long ciclo);
     }
 
     private View scrim;
     private Vinculos vinculos;
     private float alphaAlvo = 1f;
 
-    private int estado = ESTADO_FECHADA;
-    private long geracao = 0L;
-    private long fechoGeracao = -1L;
+    /** Estado, geracao e licenca de esconder moram na sessao; o painel obedece a ela. */
+    private final SessaoGaveta sessao = new SessaoGaveta();
+    private boolean esconderAutorizado = false;
 
     private final int touchSlop;
     private final float fechamentoMinimoPx;
@@ -115,7 +117,51 @@ public final class GavetaDragHelper extends LinearLayout {
 
     /** Estado logico atual (para as guardas de teste do ciclo abrir-fecha-reabre). */
     public int estadoDaGaveta() {
-        return estado;
+        return sessao.estado();
+    }
+
+    /** A sessao compartilhada com a janela: licenca de esconder, geracao e trilha. */
+    public SessaoGaveta sessaoDaGaveta() {
+        return sessao;
+    }
+
+    /**
+     * Ciclo que a janela usa para esconder por acao do usuario: se a gaveta esta
+     * aberta, abre um fechamento novo; se ja esta escondida, devolve -1.
+     */
+    public long cicloUsuario() {
+        boolean aberta = sessao.estaAberta() || getVisibility() == View.VISIBLE;
+        return aberta ? sessao.fecharInicio() : sessao.fecharSemAbertura();
+    }
+
+    /**
+     * Unica porta para esconder o painel: a sessao libera uma vez por fechamento.
+     * Devolve true quando a escrita aconteceu; recusa tardia fica na trilha.
+     */
+    public boolean esconderAgora(String via, long ciclo) {
+        if (getVisibility() != View.VISIBLE) {
+            sessao.registrar("GONE redundante", ciclo, via);
+            return false;
+        }
+        if (!sessao.podeEsconder(ciclo, via)) {
+            return false;
+        }
+        esconderAutorizado = true;
+        setVisibility(View.GONE);
+        setTranslationX(0f);
+        return true;
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        if (visibility != View.VISIBLE && getVisibility() == View.VISIBLE
+                && isAttachedToWindow() && !esconderAutorizado) {
+            // Pegada de ladrao: GONE sem licenca de sessao nunca toca o painel aberto.
+            sessao.podeEsconder(-1L, "escrita direta no painel");
+            return;
+        }
+        esconderAutorizado = false;
+        super.setVisibility(visibility);
     }
 
     /** Desliza o painel de -largura ate 0 e o scrim de 0 ate alphaCheio. */
@@ -129,9 +175,7 @@ public final class GavetaDragHelper extends LinearLayout {
      */
     public void abrir(final float alphaCheio, final Runnable antesDeDeslizar) {
         this.alphaAlvo = alphaCheio;
-        this.geracao++;
-        this.fechoGeracao = -1L;   // nenhum "esconder" de ciclo antigo pode sobreviver
-        this.estado = ESTADO_ANIMANDO_ABERTURA;
+        sessao.abrir();            // invalida qualquer "esconder" de sessao antiga
         cancelarAnimacoes();
         setVisibility(View.VISIBLE);
         if (vinculos != null) {
@@ -140,7 +184,7 @@ public final class GavetaDragHelper extends LinearLayout {
         post(new Runnable() {
             @Override
             public void run() {
-                if (estado != ESTADO_ANIMANDO_ABERTURA) {
+                if (!sessao.emAbertura()) {
                     return;   // um fechar() mais novo ja assumiu o painel
                 }
                 if (antesDeDeslizar != null) {
@@ -168,23 +212,18 @@ public final class GavetaDragHelper extends LinearLayout {
      * gaveta ja escondida, avisa a janela na hora e nao deixa listener preso.
      */
     public void fechar() {
-        boolean aberta = estado == ESTADO_ABERTA || estado == ESTADO_ANIMANDO_ABERTURA
-                || getVisibility() == View.VISIBLE;
-        this.geracao++;
+        boolean aberta = sessao.estaAberta() || getVisibility() == View.VISIBLE;
         if (!aberta) {
-            fechoGeracao = -1L;
-            estado = ESTADO_FECHADA;
+            sessao.fecharSemAbertura();
             cancelarAnimacoes();
             setTranslationX(0f);
             setVisibility(View.GONE);
             if (vinculos != null) {
-                vinculos.aoFechar(false);
+                vinculos.aoFechar(false, -1L);
             }
             return;
         }
-        estado = ESTADO_ANIMANDO_FECHAMENTO;
-        final long meuCiclo = this.geracao;
-        fechoGeracao = meuCiclo;
+        final long ciclo = sessao.fecharInicio();
         setTranslationX(0f);
         cancelarAnimacoes();
         setTranslationX(-(float) Math.max(getWidth(), 1));
@@ -198,19 +237,16 @@ public final class GavetaDragHelper extends LinearLayout {
                 .withEndAction(new Runnable() {
                     @Override
                     public void run() {
-                        // Token de geracao: um reabrir (ou re-close) invalida este ciclo.
-                        if (fechoGeracao != meuCiclo) {
+                        // Licenca de sessao: vale uma vez e o abrir() seguinte invalida.
+                        // Callback tardio ou reentrada morrem aqui, registrados na trilha.
+                        if (!esconderAgora("endAction do fechamento", ciclo)) {
                             return;
                         }
-                        fechoGeracao = -1L;
-                        estado = ESTADO_FECHADA;
-                        setTranslationX(0f);
-                        setVisibility(View.GONE);
                         if (scrim != null) {
                             scrim.setVisibility(View.GONE);
                         }
                         if (vinculos != null) {
-                            vinculos.aoFechar(true);
+                            vinculos.aoFechar(true, ciclo);
                         }
                     }
                 })
@@ -230,26 +266,27 @@ public final class GavetaDragHelper extends LinearLayout {
     /** Pos-rotacao: recompoe o assentamento sem deixar scrim travado nem estado pendurado. */
     public void reposicionarSeAberto() {
         cancelarAnimacoes();
-        if (estado == ESTADO_ANIMANDO_ABERTURA || estado == ESTADO_ABERTA) {
-            estado = ESTADO_ABERTA;
+        int assento = sessao.estado();
+        if (assento == SessaoGaveta.ANIMANDO_ABERTURA || assento == SessaoGaveta.ABERTA) {
+            sessao.assentarAbertura();
             setTranslationX(0f);
             if (scrim != null) {
                 scrim.setAlpha(alphaAlvo);
             }
-        } else if (estado == ESTADO_ANIMANDO_FECHAMENTO) {
+        } else if (assento == SessaoGaveta.ANIMANDO_FECHAMENTO) {
             if (getTranslationX() < 0f) {
                 // O deslize de volta a -largura ja esta assentado; so fecha na hora.
-                fechoGeracao = -1L;
-                estado = ESTADO_FECHADA;
-                setVisibility(View.GONE);
-                if (scrim != null) {
-                    scrim.setVisibility(View.GONE);
-                }
-                if (vinculos != null) {
-                    vinculos.aoFechar(true);
+                long ciclo = sessao.fechoPendente();
+                if (esconderAgora("reposicionar pos-rotacao", ciclo)) {
+                    if (scrim != null) {
+                        scrim.setVisibility(View.GONE);
+                    }
+                    if (vinculos != null) {
+                        vinculos.aoFechar(true, ciclo);
+                    }
                 }
             } else {
-                estado = ESTADO_ABERTA;
+                sessao.reassumirAberturaPosRotacao();
                 if (scrim != null) {
                     scrim.setAlpha(alphaAlvo);
                 }

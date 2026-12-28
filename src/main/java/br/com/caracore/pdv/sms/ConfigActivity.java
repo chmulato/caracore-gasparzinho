@@ -175,10 +175,11 @@ public class ConfigActivity extends Activity {
                     }
 
                     @Override
-                    public void aoFechar(boolean porAnimacao) {
+                    public void aoFechar(boolean porAnimacao, long ciclo) {
                         // Fim do ciclo de fechamento: esconder e apagar o rastro do
-                        // ViewPropertyAnimator, sem listener nem transform presos.
-                        esconderGaveta();
+                        // ViewPropertyAnimator, sem listener nem transform presos. O
+                        // painel so e tocado se a sessao liberar (ciclo valido, 1 vez).
+                        esconderGaveta(ciclo);
                     }
                 });
                 aplicarLimiteDeLarguraDaGaveta();
@@ -559,10 +560,17 @@ public class ConfigActivity extends Activity {
 
     /** Esconde as duas camadas sem animacao e devolve os rotulos ao estado fechado. */
     private void esconderGaveta() {
-        if (drawerPanel != null) {
+        esconderGaveta(drawerPanel != null ? drawerPanel.cicloUsuario() : -1L);
+    }
+
+    /**
+     * Esconde com a licenca de fechamento da sessao: um GONE de ciclo velho ou de
+     * reentrada nunca toca o painel (fica registrado na trilha). Scrim e rotulos
+     * sao sempre da janela; o painel obedece somente a SessaoGaveta.
+     */
+    private void esconderGaveta(long ciclo) {
+        if (drawerPanel != null && drawerPanel.esconderAgora("esconderGaveta(janela)", ciclo)) {
             drawerPanel.cancelarAnimacoes();
-            drawerPanel.setVisibility(View.GONE);
-            drawerPanel.setTranslationX(0f);
         }
         if (drawerScrim != null) {
             drawerScrim.setVisibility(View.GONE);
@@ -629,6 +637,21 @@ public class ConfigActivity extends Activity {
         }
         sb.append("\n").append(getString(prefs.isLicencaValida()
                 ? R.string.diag_licenca_on : R.string.diag_licenca_off));
+        if (drawerPanel != null) {
+            // Trilha da gaveta para a bancada: quem escondeu, quantas vezes, o que foi bloqueado.
+            SessaoGaveta gaveta = drawerPanel.sessaoDaGaveta();
+            java.util.List<String> linhas = gaveta.trilha();
+            StringBuilder trilha = new StringBuilder();
+            for (int i = Math.max(0, linhas.size() - 5); i < linhas.size(); i++) {
+                if (trilha.length() > 0) {
+                    trilha.append("; ");
+                }
+                trilha.append(linhas.get(i));
+            }
+            sb.append("\n").append(getString(R.string.diag_gaveta,
+                    gaveta.escondidasAplicadas(), gaveta.escondidasBloqueadas(),
+                    trilha.toString()));
+        }
         new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.menu_item_diagnostico)
                 .setMessage(sb.toString())
