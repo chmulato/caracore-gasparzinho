@@ -122,12 +122,16 @@ quadro não prometer proteção que não existe:
   e cada guarda nova de código recebe controle negativo (mutação plantada que
   precisa deixar exatamente o número previsto de testes vermelhos).
 - **DCO:** o [CONTRIBUTING.md](CONTRIBUTING.md) exige a linha `Signed-off-by:`
-  em todo commit a partir de 13/12/2026. O histórico traz 21 commits assinados
-  (herdados do repositório de origem); a série 1.8 anterior a este lote não
-  signou — declarado, não reescrito: histórico público não se reescreve sem
-  ordem da dona.
-- **Wiki:** a aba wiki está habilitada nas configurações do repositório, mas o
-  repositório de wiki não existe (404) — link morto no menu, correção pendente.
+  em todo commit a partir de 13/12/2026. Contando linhas de trailer nos
+  corpos (medido em 30/12/2026): **19 em 70** commits no tronco, **2 em 29**
+  na linha da 1.8 e **24 em 105** somando todos os refs locais — os
+  assinados são herdados do repositório de origem; a série 1.8 anterior a
+  este lote não signou — declarado, não reescrito: histórico público não se
+  reescreve sem ordem da dona.
+- **Wiki:** a aba wiki está habilitada nas configurações do repositório; a
+  URL pública `/wiki` responde **302 → raiz do repositório** (sem conteúdo
+  de wiki) e o **404** aparece apenas no endpoint da API — link morto no
+  menu, correção pendente.
 
 ## 7. Licenças por linha
 

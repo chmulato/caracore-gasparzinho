@@ -437,7 +437,7 @@ confirmação de operação, o comprovante do rádio e a tela de envio interna, 
 contagem caiu da linha anterior; o que ficou cobre o fluxo enxuto da 2.0: QR,
 escuta na rede da loja, entrega remota da caixa de e-mail, cota e trilha por fala.
 A prova em aparelho físico e em caixa de e-mail real continua em
-[docs/validacao-de-campo-gasparzinho-2.md](docs/validacao-de-campo-gasparzinho-2.md),
+[docs/validacao-de-campo-gasparzinho-2.md](https://github.com/chmulato/caracore-gasparzinho/blob/master/docs/validacao-de-campo-gasparzinho-2.md),
 que é o portão da etiqueta e do empacotamento.
 
 ## Assinatura release
