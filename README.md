@@ -1,134 +1,104 @@
-# App Android - Enviar SMS
+<p align="center">
+  <img src="assets/gasparzinho.png" alt="Gasparzinho" width="150">
+</p>
 
-Este diretório guarda o aplicativo que roda no celular Android e dispara os SMS
-pedidos pelo Gaspar. Ele é a outra metade da ponte local de SMS descrita em
-[wiki.caracore.com.br/gaspar/sms.html](https://wiki.caracore.com.br/gaspar/sms.html).
+# Gasparzinho
 
-## Linha 1.8 em oficina pública (27/12/2026)
+### O app que envia pelo celular os SMS pedidos no computador
 
-O Gasparzinho é um projeto aberto: o código, as branches e os testes correm à
-vista aqui no GitHub, e o uso é gratuito — esta é a oficina pública do app do
-celular.
+O Gasparzinho é o aplicativo do celular no sistema Cara Core. Quando o programa
+de vendas da loja pede um SMS, o **Gaspar** — o programa que roda no computador
+— entrega o pedido ao celular pela rede Wi-Fi da loja. O celular envia a
+mensagem pelo chip e conta de volta ao computador o que aconteceu.
 
-A branch
-[`release/gasparzinho-1.8-compat-1.7.4`](https://github.com/chmulato/caracore-gasparzinho/tree/release/gasparzinho-1.8-compat-1.7.4)
-concentra a preparação do corte **Gasparzinho 1.8**: compatível com o **Gaspar
-1.7.4**, com o ícone próprio do Gasparzinho, pareamento por QR na primeira
-dobra e menu lateral. A validação técnica em bancada está concluída — 62
-testes automatizados sem falha e APK release assinado exercitado no aparelho
-de teste. A release **android-v1.8** foi publicada em **28/12/2026** com a
-validação humana (dedo real) **declarada pendente** na nota; o teste do dono
-está marcado para a janela de **02/01 a 03/01/2027**.
+> **Quer ver por dentro?** Hashes, verificação de download, licenças e as
+> guardas reais do repositório estão no [README_NERD.md](README_NERD.md). Esta
+> página continua sendo o guia de uso; a outra é o caderno de transparência.
 
-A linha **Mascotes 2.0** (Gaspar 2.0 + Gasparzinho 2.0) segue mantida no
-marco de **18/06/2027**, sem antecipação.
+|  |  |
+| --- | --- |
+| Versão publicada deste app | **Gasparzinho 1.8** (código 10), publicada em **28/12/2026** — [Release android-v1.8](https://github.com/chmulato/caracore-gasparzinho/releases/tag/android-v1.8) |
+| Compatível com | **Gaspar 1.7.4** no computador (a linha 2.0 tem corte próprio, em oficina) |
+| Linha 2.0 deste app | em preparação no tronco deste repositório; marco **Mascotes 2.0** em **18/06/2027**, sem antecipação |
+| Plataformas | Android **7.0** ou mais novo |
+| Licença do código | **GPL-3.0-or-later** — texto em [LICENSE](LICENSE); detalhe por linha no [README_NERD.md](README_NERD.md) |
+| Marca e mascote | fora da licença do código — **[NOTICE](NOTICE)**; dono: **Cara Core Informática** |
+| Conferência do pacote | tabela de hashes e passo a passo no [README_NERD.md](README_NERD.md) |
 
-> **Versão publicada deste app:** **Gasparzinho 1.8 (código 10)**, na
-> [Release android-v1.8](https://github.com/chmulato/caracore-gasparzinho/releases/tag/android-v1.8),
-> com o APK assinado como artefato da release. É a linha compatível com o
-> **Gaspar 1.7.4** no computador; a assinatura é a mesma das versões
-> anteriores, então instala por cima **sem desinstalar**.
->
-> **Histórico datado (repositório antigo).** As séries anteriores ficaram
-> publicadas em [caracore-mascote](https://github.com/chmulato/caracore-mascote/releases):
-> **1.5** e **1.6 (código 7, de 13/11/2026)**, a **1.7 (código 8)** — que
-> deixou de ler SMS (licença digitada ou pelo QR), deixou de pedir isenção da
-> economia de bateria, exigiu token do PDV no aviso de backup, passou a mostrar
-> a confirmação só depois do toque na notificação e compilou para o Android 15
-> — e o **Gasparzinho 2.0 (código 9)**. Enquanto a 1.8 não estava neste
-> repositório, a referência publicada era a **1.6**; hoje, instale a **1.8**
-> daqui. O aplicativo **1.2** só atende o Gaspar **1.7.0**.
+## O que ele faz
 
-## Para que serve
-
-- Recebe um pedido **cifrado de ponta a ponta** vindo do computador na mesma
-  rede Wi-Fi e abre com a chave que só ele tem.
-- Envia o SMS diretamente pelo chip do celular, sem abrir a tela de mensagens.
-- Devolve ao Gaspar o "aceito" do chip e o "entregue" da operadora.
+- Recebe do computador, **pela rede Wi-Fi da loja e cifrado de ponta a ponta**,
+  o pedido de SMS — nada passa por servidor de internet.
+- Envia a mensagem pelo chip do celular, sem abrir a tela de mensagens.
+- **Devolve ao computador** o "aceito" do chip e o "entregue" da operadora,
+  pelo mesmo canal local. (Quando a operadora não devolve o recibo, o pedido
+  fica em "enviado", que já confirma que o SMS saiu do celular.)
 - Responde na rede local para o Gaspar encontrar o aparelho automaticamente.
-- Lê o QR de pareamento gerado pelo Gaspar para guardar a chave e o endereço.
-- Guarda a senha do Wi‑Fi da loja, mostra/copia/gera QR depois da confirmação do
-  dono e testa se o computador responde.
+- Lê o **QR de pareamento** gerado no Gaspar e grava chave e endereço sozinho
+  — o dono não digita nada no pareamento padrão.
+- Guarda a senha do Wi-Fi da loja e mostra, copia ou gera QR dela depois da
+  confirmação do dono.
 - Pede aprovação de desconto, cancelamento e sangria no celular, com digital,
-  rosto ou PIN, prazo e histórico.
+  rosto ou PIN, prazo e histórico — e manda a resposta de volta ao computador.
 
-O envio por cabo USB (ADB) foi **retirado**: a activity de envio não é mais
-exportada e exige permissão interna de assinatura. O teste manual é feito pela
-janela **Celular / SMS** do Gaspar.
+A versão publicada **1.8 não usa e-mail** para receber pedidos: a porta da
+caixa de e-mail é recurso da linha 2.0, ainda em oficina no tronco deste
+repositório.
 
-## Como preparar o celular
+## Como começar
 
-1. Compile e instale o APK no aparelho (Android 7.0 ou superior).
-2. Abra o aplicativo e conceda a permissão de **Enviar SMS** e, no Android 13
-   ou superior, a de **notificações** (é por ela que o pedido de confirmação
-   aparece).
-3. Mantenha o celular e o computador na mesma rede Wi-Fi.
-4. No Gaspar, abra a janela **Celular / SMS**, clique em **Parear celular** e leia o
-   código com o aplicativo.
-5. Se a licença não vier no QR, digite a chave na tela de configuração do app.
+1. Instale o APK publicado (link na tabela acima ou na
+   [página de releases](https://github.com/chmulato/caracore-gasparzinho/releases))
+   em um celular Android 7.0 ou mais novo. A assinatura é a mesma das versões
+   anteriores, então ele instala **por cima** da 1.7.4 ou da 2.0 sem desinstalar.
+2. Conceda a permissão de **Enviar SMS** e, no Android 13 ou mais novo, a de
+   **notificações** (é por elas que o pedido de confirmação aparece).
+3. Deixe celular e computador na mesma rede Wi-Fi da loja e o Gaspar aberto.
+4. No Gaspar, abra a janela **Celular / SMS**, clique em **Parear celular** e
+   leia o QR com o aplicativo.
+5. Se a chave de licença não vier no QR, digite-a na tela de configuração do
+   app.
 
-A 1.7 **não pede** isenção da economia de bateria. Deixar o app como "Sem
-restrições" nas configurações do aparelho continua recomendado para o serviço
-não ser encerrado em segundo plano, mas a escolha é do dono, nas configurações
-do Android.
+## O que é bom saber
 
-## Como compilar
+- O SMS sai pelo chip e pode ser cobrado conforme o plano da loja.
+- O limite é de até **300 mensagens por dia** no aparelho.
+- O aplicativo **não lê** as mensagens recebidas no celular.
+- O pedido só entra pelo canal cifrado do pareamento; outros aplicativos não
+  conseguem acionar o envio.
+- O envio por cabo (ADB) foi retirado: o teste manual é pela janela
+  **Celular / SMS** do Gaspar.
+- O app não se autoatualiza: trocar de versão é instalar o pacote novo por
+  cima (detalhes no [README_NERD.md](README_NERD.md)).
+- O menu lateral (gaveta) do app mostra status e diagnóstico em linguagem
+  simples, inclusive quem tentou mexer na janela sem licença.
 
-O projeto usa Android Gradle Plugin 8.7.3, Gradle 8.9, compileSdk/targetSdk 35 e
-exige JDK 17 ou superior. As instruções detalhadas de ambiente, assinatura e
-instalação estão em [README-PDV-SMS.md](README-PDV-SMS.md). Os atalhos:
+## Estado de validação (o que já foi provado)
 
-```bat
-build.bat                :: gera o APK de depuração
-build.bat release        :: gera o APK assinado (exige keystore.properties)
-verificar-app.bat        :: confere dispositivo, app instalado e permissão de SMS
-publicar-celular.bat     :: instala o APK no celular conectado por USB
-criar-keystore.bat       :: cria o keystore da assinatura release
-verificar-keystore.bat   :: confere a senha do keystore
-```
+- A 1.8 passou pelo portão automatizado (**8 classes de teste, 62 casos,
+  0 falhas**) e por bancada com aparelho físico em 27–28/12/2026: ciclos da
+  gaveta sem fechamento fantasma e conversa comprovada com a ponte do Gaspar
+  1.7.4 (pareamento, recibo e cifra conferidos).
+- Falta ainda a **validação humana com dedo real** do dono, marcada para a
+  janela de **02/01 a 03/01/2027**; até lá a release declara essa validação
+  como pendente.
+- O histórico datado das séries anteriores (1.5, 1.6, 1.7 e o Gasparzinho 2.0
+  de código 9) está publicado em
+  [caracore-mascote/releases](https://github.com/chmulato/caracore-mascote/releases);
+  o aplicativo **1.2** só atende o Gaspar **1.7.0**.
 
-## Segurança
+## Projeto aberto
 
-- Nenhum keystore, senha ou arquivo `keystore.properties` faz parte deste
-  repositório. Gere os seus com `criar-keystore.bat` e mantenha fora do Git.
-- A chave de pareamento e o token da API ficam na pasta de dados do Gaspar, no
-  perfil do usuário do Windows (ou em `~/.config/caracore/gaspar` no Linux).
-- O celular cria o próprio par de chaves: a privada fica protegida pelo Android
-  Keystore e nunca sai do aparelho; a pública vai ao Gaspar no pareamento. Cada
-  pedido é fechado com a chave do celular (AES-256-GCM) e só vale para o `id`
-  daquele pedido.
-- Por cima, o tráfego na rede local vai cifrado com AES-256-GCM usando o segredo
-  do pareamento. A rede ainda precisa ser confiável: o Gaspar só aceita pedidos
-  da própria máquina e aplica limites de volume.
-- O app não aceita acionamento por outros aplicativos e limita o envio a 300 SMS
-  por dia no próprio aparelho.
-- A partir da 1.7, o app **não lê SMS**: a licença Premium é digitada na tela ou
-  vem no QR de configuração. O aviso de backup só é aceito quando traz o token
-  gerado no próprio painel do celular (ver [README-PDV-SMS.md](README-PDV-SMS.md)).
-- No código deste repositório, o Gaspar não guarda o número nem o texto: a
-  auditoria e o histórico registram só metadados. O Gaspar **1.7.1** publicado
-  já funciona assim. O **1.7.0** ainda grava o número completo e o texto no
-  histórico local; o **1.7.1** é a versão recomendada.
-  O termo completo está em
-  [wiki.caracore.com.br/gaspar/privacidade.html](https://wiki.caracore.com.br/gaspar/privacidade.html).
+O Gasparzinho é um projeto aberto: código, branches e testes correm à vista
+aqui no GitHub, e o uso é gratuito. A branch
+[`release/gasparzinho-1.8-compat-1.7.4`](https://github.com/chmulato/caracore-gasparzinho/tree/release/gasparzinho-1.8-compat-1.7.4)
+concentra a linha 1.8; o tronco `master` é a oficina da linha 2.0. Quem for
+compilar, assinar ou instalar por cabo encontra o passo a passo em
+[BUILD.md](BUILD.md); para contribuir, vale a regra de origem do
+[CONTRIBUTING.md](CONTRIBUTING.md). As guardas reais do repositório — o que
+existe e o que ainda não — estão listadas, medidas e sem promessa, no
+[README_NERD.md](README_NERD.md).
 
-## Limitações conhecidas
-
-- O "entregue" depende da operadora devolver o recibo; quando ela não devolve,
-  o pedido fica em "enviado", que já confirma que o SMS saiu do celular.
-- A licença digitada confere formato e mês, sem assinatura digital.
-- A confirmação de operações aparece como notificação normal: o celular precisa
-  estar desbloqueado e o dono precisa tocar na notificação para abrir a tela.
-  Não há mais tela cheia sobre a tela de bloqueio.
-- O aviso de backup enviado pelo PDV só é aceito quando é endereçado ao app
-  (`-p br.com.caracore.pdv.sms`) e traz o token mostrado no painel; sem isso o
-  Android bloqueia o aviso ou o app o recusa. PDVs que ainda não enviam o token
-  têm o aviso recusado até serem atualizados.
-- O pareamento usa HTTP na rede local para o diagnóstico inicial; não há TLS.
-- O SMS enviado fica na caixa **Enviadas** do aplicativo de mensagens, como
-  qualquer SMS; o Gaspar não controla essa cópia.
-- A 1.8 foi exercitada em celular físico (bancada de 27–28/12: ciclos da
-  gaveta e diálogo com a ponte 1.7.4, este último sem aparelho — ver
-  [STATUS_ATUAL.md](STATUS_ATUAL.md)); o toque humano real (validação com
-  dedo) segue pendente. As 1.6 e 1.7 da série antiga foram exercitadas só em
-  emulador.
+Vitrine oficial de downloads da família Cara Core: https://download.caracore.com.br
+Guia do produto: [SMS no dia a dia](https://wiki.caracore.com.br/gaspar/sms.html) ·
+[Segurança e privacidade](https://wiki.caracore.com.br/gaspar/privacidade.html)
