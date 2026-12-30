@@ -3,7 +3,8 @@
 Roteiro prático para validar em aparelho físico e caixa de e-mail real o que o
 aplicativo já faz. Cada bloco tem três partes: **o que fazer**, **o que já está
 provado** (código e testes de máquina) e **o registrar** (o que anotar aqui ou no
-[STATUS_ATUAL.md](../STATUS_ATUAL.md) para o bloco contar como fechado).
+caderno interno de status — custódia da casa, fora deste repositório — para o
+bloco contar como fechado).
 
 Este roteiro é o portão do que vem depois dele: etiqueta `android-v2.0`,
 empacotamento assinado e publicação são decisões e tarefas de outro papel, e
@@ -246,8 +247,9 @@ substituída por run de CI.
 
 1. Escreva o resultado medido na lista do bloco, com data e aparelho (modelo e
    versão do Android) — sem número de telefone, sem texto de mensagem, sem chave.
-2. Registre o desvio no [STATUS_ATUAL.md](../STATUS_ATUAL.md) em bloco datado e
-   atualize a linha correspondente em [REGRAS-TESTES.md](../REGRAS-TESTES.md)
+2. Registre o desvio no caderno interno de status (custódia da casa, fora deste
+   repositório) em bloco datado e atualize a linha correspondente no caderno
+   interno de regras de teste
    (as que dependem de aparelho são RN-02a/02b, RN-03a/03b, RN-04, RN-27a/27b,
    RN-32, RN-35, RN-36a/36b, RN-37b/37c, RN-45 e a parte de Keystore real das
    RN-46, RN-47 e RN-52).

@@ -67,8 +67,8 @@ depuração. Para assinatura, publicação e solução de problemas, siga as
 A esteira em
 [`.github/workflows/android.yml`](../.github/workflows/android.yml) roda análise
 e testes nas alterações e também pode gerar pacotes de depuração ou de release.
-As regras e os casos cobertos pelos testes estão em
-[REGRAS-TESTES.md](../REGRAS-TESTES.md).
+As regras e os casos cobertos pelos testes estão na custódia interna da casa,
+fora deste repositório público.
 
 ## Guias relacionados
 
@@ -76,5 +76,6 @@ As regras e os casos cobertos pelos testes estão em
 - [Arquivo de versões Android](./arquivo-de-versoes-android.md)
 - [Funções e limites do aplicativo](../README.md)
 - [Build e publicação](../BUILD.md)
-- [Regras de testes](../REGRAS-TESTES.md)
-- [Estado atual e limitações conhecidas](../STATUS_ATUAL.md)
+- [Transparência técnica (releases, hashes, guardas)](../README_NERD.md)
+- Cadernos de regras de teste e de status da aplicação: custódia interna da
+  casa, fora deste repositório

@@ -2,8 +2,9 @@
 
 Referência de ambiente, build, assinatura, instalação por cabo e erros
 conhecidos do aplicativo Android da loja. O que conversa com quem usa o
-aplicativo está no [README.md](README.md), o guia único do app; a visão de cada
-versão está em [STATUS_ATUAL.md](STATUS_ATUAL.md). O conteúdo abaixo foi transferido
+aplicativo está no [README.md](README.md), o guia de uso; a visão de cada
+versão e a trilha de validação moram na custódia interna da casa, fora deste
+repositório público. O conteúdo abaixo foi transferido
 do README sem perda de comando ou de caminho. A seção do painel de Wi-Fi foi conferida
 e reescrita contra o código do aplicativo em 23/11/2026.
 
@@ -60,7 +61,8 @@ manualmente:
 instalar-gradle-wrapper.bat
 ```
 
-O script usa Gradle em GRADLE_89 (ex.: D:\dev\caracore-pdv\tools\gradle-8.9) se
+O script usa o Gradle apontado pela variável GRADLE_89 (a pasta de uma
+distribuição sua, ex.: `C:\tools\gradle-8.9`) se
 existir bin\gradle.bat; caso contrário, baixa Gradle 8.9. Para outro caminho:
 defina GRADLE_89 antes de executar.
 
@@ -91,8 +93,8 @@ nem comprovam cobertura total. O Gradle configura o projeto antes de executar
 os testes e pode ler a configuracao local de assinatura; nao use esse comando
 quando o acesso a ela estiver proibido.
 
-O mapeamento entre as regras inventariadas, testes existentes e lacunas esta em
-[REGRAS-TESTES.md](REGRAS-TESTES.md).
+O mapeamento entre as regras inventariadas, testes existentes e lacunas está na
+custódia interna da casa, fora deste repositório.
 
 ### Cobertura local com JaCoCo
 
@@ -554,8 +556,9 @@ caracore-gasparzinho/
   releases/archive/             pacotes publicados de cada versão
   assets/                       imagem da vitrine e arquivo
   .github/workflows/android.yml build, testes, lint e empacotamento
-  README.md, BUILD.md, STATUS_ATUAL.md, REGISTRO-STATUS.md, REGRAS-TESTES.md,
-  GUARDRAILS.md, CONTRIBUTING.md, LICENSE, NOTICE
+  README.md, README_NERD.md, BUILD.md, CONTRIBUTING.md, LICENSE, NOTICE
+  (os cadernos internos de status, regras de teste e guardas vivem fora deste
+  repositório, na custódia interna da casa)
 ```
 
 ## Erros comuns
@@ -577,7 +580,8 @@ caracore-gasparzinho/
 ## Referências
 
 - [README.md](README.md) – visão do aplicativo para quem usa.
-- [STATUS_ATUAL.md](STATUS_ATUAL.md) – status atual da aplicação e evolução.
+- [README_NERD.md](README_NERD.md) – transparência técnica: releases, hashes,
+  guardas medidas e licenças.
 - [Variáveis de ambiente do Android (ANDROID_HOME)](https://developer.android.com/studio/command-line/variables)
 - [sdkmanager](https://developer.android.com/studio/command-line/sdkmanager)
 - [Assinatura de apps Android](https://developer.android.com/studio/publish/app-signing)
